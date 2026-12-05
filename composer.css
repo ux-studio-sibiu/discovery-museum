@@ -1,0 +1,65 @@
+/* Wall composer: the page's own parts. The panel, its tokens and controls come from the studio's css (vendor/) and
+   the main page's style.css. */
+
+.wall-stage {
+  position: fixed; inset: 0;
+  background: #1a1a1a;
+  touch-action: none;
+
+  canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+
+  /* the cursor says what a press grabs (composer.js hover) */
+  &[data-hover="item"] { cursor: move; }
+  &[data-hover="resize"] { cursor: nwse-resize; }
+  &[data-hover="rotate"] { cursor: grab; }
+
+  /* shown while a file is dragged over the window */
+  .drop-hint {
+    position: absolute; inset: var(--panel-gap);
+    display: grid; place-items: center;
+    border: 2px dashed #ffffff; color: #ffffff;
+    font: 700 12px var(--ui-mono); letter-spacing: .18em; text-transform: uppercase;
+    opacity: 0; pointer-events: none;
+    transition: opacity .12s ease;
+  }
+  &.is-dropping .drop-hint { opacity: 1; }
+
+  /* a passing warning, bottom-left, clear of the panel's corner */
+  .stage-badge {
+    position: absolute; bottom: var(--panel-gap); left: var(--panel-gap);
+    padding: 4px 8px;
+    background: var(--bg); color: var(--ink); border: 2px solid var(--ink);
+    font: 700 10px/1.4 var(--ui-mono); letter-spacing: .1em; text-transform: uppercase;
+    pointer-events: none;
+    opacity: 0; transition: opacity .25s ease;
+  }
+  .stage-badge.is-shown { opacity: 1; transition-duration: .08s; }
+}
+
+/* the pictures to hang: square tiles, as many as fit a row, each the picture itself */
+.picture-picker {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px;
+
+  button {
+    position: relative; aspect-ratio: 1; height: auto; min-width: 0; padding: 0;
+    border: 1px solid var(--ink); background: var(--wash) center / cover no-repeat;
+    cursor: copy;
+  }
+  button:hover { outline: 2px solid var(--ink); outline-offset: 1px; }
+}
+
+/* the picked picture's controls: shown only while one is picked */
+.item-group {
+  .item-controls { display: none; }
+  .item-empty { margin: 0; font-size: 10px; color: var(--muted); }
+  &.has-item .item-controls { display: block; }
+  &.has-item .item-empty { display: none; }
+  h3 #itemDelete { visibility: hidden; }
+  &.has-item h3 #itemDelete { visibility: visible; }
+}
+/* a colour after a slider's value, no label of its own */
+.item-controls .row > output + .nudge-pair + input[type="color"],
+.item-controls .row > output + input[type="color"] { margin-left: 6px; }
+
+.btnrow button, .uploadbtn { border-width: 2px; }
+.btnrow [data-mark]::before { width: 11px; height: 11px; }

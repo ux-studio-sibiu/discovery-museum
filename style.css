@@ -1,0 +1,264 @@
+/* Discovery museum - the page. The panel is the randomize-studio's, copied into vendor/ (panel.css, controls.css);
+   the tokens below are the studio's base.css ones, as interactive-particles carries them. */
+
+:root {
+  --panel: 320px;
+  --panel-max: 90vh;
+  --panel-gap: 20px;
+  --bg: #ffffff;
+  --ink: #000000;
+  --muted: #6b6b6b;
+  --faint: #d4d4d4;
+  --wash: #f4f4f2;
+  --ui-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --ui-sans: "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --icon-minus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg%3E%3Cpath d='M4 9h12v2H4V9z'/%3E%3C/g%3E%3C/svg%3E");   /* minimize the panel */
+  --icon-plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg%3E%3Cpath d='M17 9v2h-6v6H9v-6H3V9h6V3h2v6h6z'/%3E%3C/g%3E%3C/svg%3E");   /* bring it back */
+  --icon-upload: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg%3E%3Cpath d='M8 14V8H5l5-6 5 6h-3v6H8zm-2 2v-6H4v8h12.01v-8H14v6H6z'/%3E%3C/g%3E%3C/svg%3E");   /* upload an image */
+  --icon-randomize: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 118.91 122.88'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M6.41,23.43l49.53,20.15c1.57,0.64,4.17,1.04,5.74,0.4l52.42-21.41c1.57-0.64-0.02-3.49-1.62-4.05L59.62,0 c-0.4-0.14-10.33,3.48-11.72,3.97L4.79,19.38C3.12,19.97,4.26,22.55,6.41,23.43L6.41,23.43z M116.87,94.34l-51.73,28.06 c-1.49,0.81-3.56,0.69-3.56-1.01l-0.01-66.03c0-1.7,0.14-3.36,1.7-4.03l51.92-22.12c1.56-0.66,3.73-0.07,3.72,1.62l-0.34,59.48 C118.56,92,118.36,93.53,116.87,94.34L116.87,94.34z M104.99,71.09c3.52,1.5,4.55,6.77,2.28,11.78c-2.26,5-6.96,7.84-10.48,6.34 c-3.52-1.5-4.55-6.77-2.28-11.78C96.78,72.43,101.47,69.59,104.99,71.09L104.99,71.09z M86.22,57.28c3.65,1.55,4.7,7.01,2.36,12.19 c-2.34,5.18-7.2,8.12-10.85,6.57c-3.65-1.55-4.7-7.01-2.36-12.19C77.71,58.66,82.57,55.72,86.22,57.28L86.22,57.28z M1.81,93.89 l51.26,27.75c1.49,0.81,3.56,0.69,3.56-1.01l0.01-65.42c0-1.7-0.14-3.36-1.7-4.03L3.72,29.22C2.16,28.55,0,29.15,0,30.85 l0.11,59.02C0.11,91.56,0.32,93.08,1.81,93.89L1.81,93.89z M6.91,75.74c3.21-2.04,7.99,0.29,10.66,5.2s2.24,10.56-0.97,12.6 c-3.21,2.04-7.99-0.29-10.66-5.2C3.27,83.42,3.7,77.78,6.91,75.74L6.91,75.74z M22.06,64.37c3.4-2.06,8.45,0.29,11.28,5.26 c2.83,4.97,2.38,10.67-1.02,12.73c-3.4,2.06-8.45-0.29-11.28-5.26C18.2,72.14,18.66,66.44,22.06,64.37L22.06,64.37z M38.12,52.37 c3.42-2.07,8.51,0.29,11.36,5.26c2.85,4.97,2.39,10.68-1.03,12.74c-3.42,2.07-8.51-0.29-11.36-5.26 C34.24,60.14,34.7,54.44,38.12,52.37L38.12,52.37z M59.16,15.48c6.04,0,10.93,2.34,10.93,5.22c0,2.88-4.89,5.22-10.93,5.22 c-6.03,0-10.93-2.34-10.93-5.22C48.23,17.82,53.13,15.48,59.16,15.48L59.16,15.48z'/%3E%3C/svg%3E");   /* a random photo (the studio's dice, as static-background) */
+  --icon-refresh: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 3a7 7 0 0 1 6.32 4H13v2h6V3h-2v2.3A9 9 0 1 0 19 10h-2a7 7 0 1 1-7-7z'/%3E%3C/svg%3E");   /* back to the default image */
+  --icon-trash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg%3E%3Cpath d='M12 4h3c.6 0 1 .4 1 1v1H3V5c0-.6.5-1 1-1h3c.2-1.1 1.3-2 2.5-2s2.3.9 2.5 2zM8 4h3c-.2-.6-.9-1-1.5-1S8.2 3.4 8 4zM4 7h11l-.9 10.1c0 .5-.5.9-1 .9H5.9c-.5 0-.9-.4-1-.9L4 7z'/%3E%3C/g%3E%3C/svg%3E");   /* clear the walls (the studio base.css trash) */
+  --icon-eye-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg%3E%3Cpath d='M17.3 3.3c-.4-.4-1.1-.4-1.6 0l-2.4 2.4c-1.1-.4-2.2-.6-3.3-.6-3.8.1-7.2 2.1-9 5.4.2.4.5.8.8 1.2.8 1.1 1.8 2 2.9 2.7L3 16.1c-.4.4-.5 1.1 0 1.6.4.4 1.1.5 1.6 0L17.3 4.9c.4-.5.4-1.2 0-1.6zm-10.6 9l-1.3 1.3c-1.2-.7-2.3-1.7-3.1-2.9C3.5 9 5.1 7.8 7 7.2c-1.3 1.4-1.4 3.6-.3 5.1zM10.1 9c-.5-.5-.4-1.3.1-1.8.5-.4 1.2-.4 1.7 0L10.1 9zm8.2.5c-.5-.7-1.1-1.4-1.8-1.9l-1 1c.8.6 1.5 1.3 2.1 2.2C15.9 13.4 13 15 9.9 15h-.8l-1 1c.7-.1 1.3 0 1.9 0 3.3 0 6.4-1.6 8.3-4.3.3-.4.5-.8.8-1.2-.3-.3-.5-.7-.8-1zM14 10l-4 4c2.2 0 4-1.8 4-4z'/%3E%3C/g%3E%3C/svg%3E");   /* the zone's plane on / off (the studio tokens.css eye-off) */
+  --icon-eye: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg%3E%3Cpath d='M18.3 9.5C15 4.9 8.5 3.8 3.9 7.2c-1.2.9-2.2 2.1-3 3.4.2.4.5.8.8 1.2 3.3 4.6 9.6 5.6 14.2 2.4.9-.7 1.7-1.4 2.4-2.4.3-.4.5-.8.8-1.2-.3-.4-.5-.8-.8-1.1zm-8.2-2.3c.5-.5 1.3-.5 1.8 0s.5 1.3 0 1.8-1.3.5-1.8 0-.5-1.3 0-1.8zm-.1 7.7c-3.1 0-6-1.6-7.7-4.2C3.5 9 5.1 7.8 7 7.2c-.7.8-1 1.7-1 2.7 0 2.2 1.7 4.1 4 4.1 2.2 0 4.1-1.7 4.1-4v-.1c0-1-.4-2-1.1-2.7 1.9.6 3.5 1.8 4.7 3.5-1.7 2.6-4.6 4.2-7.7 4.2z'/%3E%3C/g%3E%3C/svg%3E");   /* the zone's plane on / off (the studio tokens.css eye) */
+  --icon-download: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg%3E%3Cpath d='M14.01 4v6h2V2H4v8h2.01V4h8zm-2 2v6h3l-5 6-5-6h3V6h4z'/%3E%3C/g%3E%3C/svg%3E");   /* download zones.json (the studio base.css download) */
+  --icon-redo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg%3E%3Cpath d='M8 5h5V2l6 4-6 4V7H8c-2.2 0-4 1.8-4 4s1.8 4 4 4h5v2H8c-3.3 0-6-2.7-6-6s2.7-6 6-6z'/%3E%3C/g%3E%3C/svg%3E");   /* zone edits (the studio base.css redo) */
+  --icon-undo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg%3E%3Cpath d='M12 5H7V2L1 6l6 4V7h5c2.2 0 4 1.8 4 4s-1.8 4-4 4H7v2h5c3.3 0 6-2.7 6-6s-2.7-6-6-6z'/%3E%3C/g%3E%3C/svg%3E");   /* zone edits (the studio base.css undo) */
+  --lbl: 76px;
+  --ctl: 22px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: #000000; color: #f4f4f2; overflow: hidden;
+  font-family: var(--ui-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* the room fills the window; the painted layer sits on it, multiplied so the walls' light and shade carry */
+.stage {
+  position: fixed; inset: 0;
+  touch-action: none; cursor: none;
+
+  canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+
+  /* the picture as one, scaled about the window's centre while drawing zones (main.js setViewZoom) */
+  .view { position: absolute; inset: 0; transform-origin: 50% 50%; isolation: isolate; }
+  /* the whole photo, behind the window's crop of it: shown only when zoomed out, dimmed outside the frame */
+  .room-full { position: absolute; display: none; max-width: none; opacity: .45; pointer-events: none; user-select: none; }
+  .view-frame { position: absolute; inset: 0; display: none; outline: 1px dashed rgba(255, 255, 255, .9); pointer-events: none; }
+  &.is-zoomed .room-full, &.is-zoomed .view-frame { display: block; }
+  /* the paint view draws the photo itself and the paint multiplied onto it (main.js render): no CSS blend */
+
+  /* the brush: the stamp's own spread as a soft radial gradient, solid out to --core (softness), fading to nothing
+     at the brush's size, its strength --strength (flow). Drawn in white and inverted against what is under it
+     (difference), so it reads as a darker cloud on the white walls and a lighter one on the floor. */
+  .brush-cursor {
+    --core: 30%;
+    --strength: .35;
+    position: absolute; left: 0; top: 0;
+    border-radius: 50%; pointer-events: none;
+    background: radial-gradient(closest-side, #ffffff 0, #ffffff var(--core), rgba(255, 255, 255, 0) 100%);
+    mix-blend-mode: difference;
+    opacity: 0; transition: opacity .12s ease;
+  }
+  &.is-pointing .brush-cursor { opacity: var(--strength); }
+
+  /* a passing warning (main.js say), bottom-left, clear of the panel's corner: hidden unless one is up */
+  .stage-badge {
+    position: absolute; bottom: var(--panel-gap); left: var(--panel-gap);
+    padding: 4px 8px;
+    background: var(--bg); color: var(--ink); border: 2px solid var(--ink);
+    font: 700 10px/1.4 var(--ui-mono); letter-spacing: .1em; text-transform: uppercase;
+    pointer-events: none;
+    opacity: 0; transition: opacity .25s ease;
+  }
+  .stage-badge.is-shown { opacity: 1; transition-duration: .08s; }
+}
+
+/* === panel: what this page adds to the studio's === */
+/* A white ring outside the studio's 2px black edge, so the window still reads on a dark stage. */
+.panel { z-index: 10002; outline: 2px solid var(--bg); }
+.panel::before { top: 12px; bottom: -12px; right: -12px; }
+.panel::after { left: 12px; right: -12px; bottom: -12px; }
+
+/* Copy prompt: two overlapping sheets, the mark of static-background's Copy settings. */
+[data-mark="copy"] {
+  --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill-rule='evenodd' d='M7 2h11v12H7zm2 2v8h7V4zM2 6h3v2H4v8h7v-1h2v3H2z'/%3E%3C/svg%3E");
+}
+/* action buttons flash inverted once done */
+.phead #copyPrompt.is-copied { background: var(--bg); color: var(--ink); }
+.grp h3 .iconbtn.is-copied { background: var(--ink); color: var(--bg); }
+.grp h3 .iconbtn.is-reset { background: var(--ink); color: var(--bg); }
+
+/* Fine tuning (shared/fine-tune.js), as interactive-particles draws it */
+.row > .nudge-pair {
+  flex: none; display: grid; grid-template-rows: 1fr 1fr;
+  width: 12px; height: var(--ctl); margin-left: -4px;
+  border: 1px solid var(--ink);
+}
+.nudge-pair button {
+  height: auto; min-width: 0; padding: 0;
+  border: 0; background: var(--bg); color: var(--ink);
+  touch-action: manipulation;
+}
+.nudge-pair button + button { border-top: 1px solid var(--ink); }
+.nudge-pair button::before {
+  content: ""; width: 6px; height: 4px; background: currentColor;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.nudge-pair .nudge-down::before { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.nudge-pair button:hover { background: var(--ink); color: var(--bg); }
+.row:not(.is-tuning) > .nudge-pair { visibility: hidden; }
+.row > output[role="button"] { cursor: pointer; padding: 0 3px; margin-right: -3px; }
+.row > output[role="button"]:hover, .row.is-tuning > output { background: var(--wash); }
+.row > output[role="button"]:focus-visible { outline: 1px solid var(--ink); outline-offset: 1px; }
+
+/* Choice chips, hollow until picked */
+.chips label { color: var(--ink); border-color: var(--ink); }
+.chips label:hover { background: var(--wash); }
+.chips label:has(input:checked):hover { background: var(--ink); }
+/* random photo: the studio dice before the name */
+[data-mark="randomize"] { --mark: var(--icon-randomize); }
+.chips .random-chip { gap: 5px; }
+.chips .random-chip::before { width: 11px; height: 11px; }
+
+/* every section folds (shared/fold.js) */
+.panel .grp > h3:has(> .chev) { cursor: pointer; }
+.panel .grp > h3:has(> .chev):hover { color: var(--muted); }
+.panel .grp > h3 > .chev { margin-right: 2px; }
+.panel .grp > h3 > .chev:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* ===== zones (zones.js): the polygons over the photo, an SVG the size of the window ===== */
+/* drawing zones: the soft edges in red (main.js buildZoneMask), solid at the outline where no picture can show,
+   fading in step with how much can; a little see-through, so the wall's corner stays readable under it */
+.stage .soft-view { display: none; opacity: .8; mix-blend-mode: normal; pointer-events: none; }
+.stage.is-zoning .soft-view { display: block; }
+.stage .zones-view {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; overflow: visible;
+
+  .zone { fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-dasharray: 6 4; filter: drop-shadow(0 0 1px rgba(0, 0, 0, .8)); }
+  .zone-label { display: none; }
+
+  /* while drawing: filled, numbered, with their corners */
+  &.is-editing {
+    .zone { fill: rgba(255, 42, 26, .12); stroke: #ff2a1a; stroke-dasharray: none; filter: none; }
+    .zone.is-selected { fill: rgba(255, 42, 26, .24); stroke-width: 2.5; }
+    .zone-label {
+      display: block; fill: #ff2a1a; text-anchor: middle; dominant-baseline: central;
+      font: 700 14px var(--ui-mono); paint-order: stroke; stroke: #ffffff; stroke-width: 3px;
+    }
+    .node { fill: #ffffff; stroke: #ff2a1a; stroke-width: 1.5; }
+    .node.is-selected { fill: #ff2a1a; stroke: #ffffff; }
+    .node.is-closing { fill: #ff2a1a; stroke: #ffffff; stroke-width: 2; }
+    .node.is-hover { stroke-width: 2; }
+    /* the handle halfway along an edge: drag it to pull out a new corner */
+    .mid { fill: #ff2a1a; fill-opacity: .35; stroke: #ffffff; stroke-width: 1; }
+    .mid.is-hover { fill-opacity: 1; }
+    /* the picked zone's perspective plane, in blue so it never reads as a zone */
+    .plane { fill: rgba(26, 110, 255, .08); stroke: #1a6eff; stroke-width: 1.5; }
+    .plane-grid { stroke: #1a6eff; stroke-width: 1; stroke-opacity: .55; }
+    .plane-node { fill: #ffffff; stroke: #1a6eff; stroke-width: 1.5; }
+    .plane-node.is-hover { fill: #1a6eff; stroke: #ffffff; }
+    .plane-label {
+      fill: #1a6eff; text-anchor: middle; font: 700 9px var(--ui-mono); letter-spacing: .06em; text-transform: uppercase;
+      paint-order: stroke; stroke: #ffffff; stroke-width: 3px;
+    }
+    .draft { fill: none; stroke: #ff2a1a; stroke-width: 1.5; stroke-dasharray: 5 3; }
+  }
+}
+/* drawing zones: a crosshair, no brush */
+.stage.is-zoning { cursor: crosshair; }
+.stage.is-zoning[data-hover="node"], .stage.is-zoning[data-hover="plane"] { cursor: grab; }
+.stage.is-zoning[data-hover="mid"] { cursor: copy; }
+.stage.is-zoning[data-hover="zone"] { cursor: move; }
+.stage.is-zoning[data-hover="edge"] { cursor: grab; }
+.stage.is-zoning:active[data-hover="node"], .stage.is-zoning:active[data-hover="mid"], .stage.is-zoning:active[data-hover="edge"] { cursor: grabbing; }
+.stage.is-zoning .brush-cursor { display: none; }
+
+/* the room's zones, a row each, as cubism's template list: the picked one inverted with its trashcan */
+.zone-list {
+  margin: 2px 0 8px; border: 1px solid var(--ink);
+}
+.zone-row {
+  display: flex; align-items: center; gap: 6px; height: 20px; padding-right: 6px;
+  background: var(--bg); color: var(--muted); font-size: 10px;
+
+  &:hover { background: var(--wash); color: var(--ink); }
+  &.is-selected { background: var(--ink); color: var(--bg); }
+
+  .row-load {
+    flex: 1 1 auto; min-width: 0; justify-content: flex-start; gap: 8px;
+    height: 20px; padding: 0 6px; border: 0; background: transparent; color: inherit;
+    font-size: 10px; font-weight: 400; letter-spacing: .02em; text-transform: none;
+
+    &:hover, &:active { background: transparent; color: inherit; }
+  }
+
+  .row-action {
+    flex: none; width: 18px; min-width: 18px; height: 16px; padding: 0; font-size: 0;
+    background: transparent; color: inherit; border: 1px solid transparent; visibility: hidden;
+
+    &::before { width: 11px; height: 11px; }
+    &:hover { background: var(--bg); color: var(--ink); border-color: var(--bg); }
+  }
+  &.is-selected .row-action, &:hover .row-action, &.is-armed .row-action { visibility: visible; }
+
+  /* armed: one click on the trash, a second deletes */
+  &.is-armed { background: #e0261d; color: #ffffff; }
+  &.is-armed .row-action { background: #ffffff; color: #e0261d; border-color: #ffffff; }
+}
+.zone-empty { margin: 0; padding: 7px 6px; font-size: 10px; color: var(--muted); }
+.phead .iconbtn.is-saved, .grp h3 .iconbtn.is-saved { background: var(--ink); color: var(--bg); }
+
+/* a switch that is a section's header (painting / drawing zones), as interactive-particles draws it */
+.grp h3 .toggle {
+  position: relative;
+  display: inline-flex; align-items: center; gap: 10px;
+  color: var(--ink); cursor: pointer;
+
+  input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+
+  .knob {
+    position: relative; width: 26px; height: 14px;
+    border: 1px solid var(--ink); background: var(--bg);
+    transition: background-color .12s ease;
+  }
+  .knob::before {
+    content: ""; position: absolute; top: 1px; left: 1px;
+    width: 8px; height: 10px; background: var(--ink);
+    transition: transform .14s cubic-bezier(.33, 0, .2, 1), background-color .12s ease;
+  }
+
+  .toggle-label { display: grid; }
+  .toggle-label > span { grid-area: 1 / 1; }
+  .when-on { visibility: hidden; }
+  &:has(input:checked) .when-off { visibility: hidden; }
+  &:has(input:checked) .when-on { visibility: visible; }
+
+  &:hover { color: var(--muted); }
+  &:has(input:checked) .knob { background: var(--ink); }
+  &:has(input:checked) .knob::before { background: var(--bg); transform: translateX(14px); }
+  &:has(input:focus-visible) .knob { outline: 2px solid var(--ink); outline-offset: 2px; }
+}
+
+/* a zone's plane on / off, in its row (main.js renderZoneList): the studio's layer eye, always shown */
+.zone-row .plane-eye { flex: none; color: inherit; }
+.zone-row .plane-eye[aria-pressed="false"] { color: var(--faint); }
+.zone-row.is-selected .plane-eye[aria-pressed="false"] { color: var(--muted); }
+.zone-row .plane-eye:hover { border-color: currentColor; }
+
+/* the room stepper, at the titlebar's left: previous, the room's number, next (main.js stepRoom). The chevrons are
+   dashicons' arrow-left-alt2 / arrow-right-alt2 (effects-collection/icons/js/icons-data.js), drawn as the studio's
+   other marks. */
+[data-mark="prev"] { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M14 5l-5 5 5 5-1 2-7-7 7-7z'/%3E%3C/svg%3E"); }
+[data-mark="next"] { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M6 15l5-5-5-5 1-2 7 7-7 7z'/%3E%3C/svg%3E"); }
+.phead .room-stepper {
+  display: flex; align-items: center; gap: 4px;
+
+  .room-number {
+    min-width: 2.4em; text-align: center;
+    color: var(--bg); font: 700 12px/1 var(--ui-mono); letter-spacing: .08em;
+  }
+}

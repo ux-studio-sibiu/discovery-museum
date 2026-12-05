@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wall Composer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- the randomize-studio's panel, copied in, and the main page's tokens and panel additions (style.css) -->
+<link rel="stylesheet" href="vendor/randomize-studio/css/panel.css">
+<link rel="stylesheet" href="vendor/randomize-studio/css/controls.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="composer.css">
+</head>
+<body>
+  <!-- one zone's wall seen straight on (composer.js): the photo straightened through the zone's plane, the zone lit
+       and the rest dimmed, the pictures hung on it, and the picked one's handles -->
+  <main class="wall-stage">
+    <canvas class="wall"></canvas>
+    <div class="drop-hint">Drop a picture</div>
+    <span class="stage-badge" role="status" aria-live="polite"></span>
+  </main>
+
+  <button id="panelShow" data-mark="plus">Maximize edit panel</button>
+  <aside class="panel" id="panel">
+    <div class="phead">
+      <span class="spacer"></span>
+      <button id="copyJson" class="iconbtn" data-mark="copy" title="Copy every wall's composition to the clipboard as JSON: the same as compositions.json" aria-label="Copy compositions JSON"></button>
+      <button id="downloadJson" class="iconbtn" data-mark="download" title="Download compositions.json, every wall's pictures: put it in rooms/ and they come with the page for anyone (uploads stay in this browser; put them in art/ to share them)" aria-label="Download compositions.json"></button>
+      <button id="panelToggle" class="iconbtn" data-mark="minus" title="Minimize"></button>
+    </div>
+    <div class="pbody">
+      <div class="grp" data-fold="add">
+        <h3><span class="chev"></span>Add a picture</h3>
+        <div class="grp-body">
+          <!-- the art folder's pictures, a tile each (catalog.js ART), then a random photo and an upload -->
+          <div class="picture-picker" role="list" aria-label="Pictures to hang"></div>
+          <div class="btnrow spaced">
+            <button type="button" id="addRandom" data-mark="randomize" title="Hang a random photo (picsum.photos)">Random photo</button>
+            <label class="uploadbtn" data-mark="upload" title="Hang a picture of your own: it is kept in this browser">Upload<input type="file" id="upload" accept="image/*" hidden></label>
+          </div>
+        </div>
+      </div>
+      <div class="grp item-group" data-fold="item">
+        <h3><span class="chev"></span><span class="item-title">Picture</span><button id="itemDelete" class="iconbtn" data-mark="trash" title="Take this picture off the wall (Delete)" aria-label="Delete picture"></button></h3>
+        <div class="grp-body">
+          <p class="item-empty">Pick a picture on the wall, or add one.</p>
+          <div class="item-controls">
+            <div class="row"><label>width</label><input type="range" data-key="width" min="5" max="400" step="1" value="60" title="The picture's outer width, frame included, in cm (roughly: the plane's height sets the scale)"><output>60</output></div>
+            <div class="row"><label>turn</label><input type="range" data-key="rot" min="-45" max="45" step="0.5" value="0" title="Degrees"><output>0</output></div>
+            <div class="row"><label>frame</label><input type="range" data-key="frame" min="0" max="15" step="0.5" value="2" title="The frame's width, cm; 0 for none"><output>2</output><input type="color" data-key="frame-color" value="#1b1b1b" aria-label="Frame colour" title="The frame's colour"></div>
+            <div class="row"><label>passe-partout</label><input type="range" data-key="mat" min="0" max="30" step="0.5" value="6" title="The mat round the picture, cm; 0 for none"><output>6</output><input type="color" data-key="mat-color" value="#f4f1ea" aria-label="Passe-partout colour" title="The mat's colour"></div>
+            <div class="row"><label>depth</label><input type="range" data-key="depth" min="0" max="12" step="0.5" value="2" title="How far the frame stands off the wall, cm: its sides show in the photo's perspective"><output>2</output></div>
+            <div class="row"><label>shadow</label><input type="range" data-key="shadow" min="0" max="1" step="0.05" value="0.5" title="The drop shadow's strength (light from the upper left)"><output>0.50</output></div>
+            <div class="btnrow spaced">
+              <button type="button" id="itemBack" title="Behind the picture under it">to back</button>
+              <button type="button" id="itemFront" title="Over the picture above it">to front</button>
+              <button type="button" id="itemCopy" title="Hang another of this, beside it">duplicate</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="grp" data-fold="wall">
+        <h3><span class="chev"></span>Wall</h3>
+        <div class="grp-body">
+          <div class="row"><label>plane height</label><input type="range" id="planeHeight" min="1" max="8" step="0.1" value="2.8" title="The plane's real height, metres: the scale the sizes are shown in (roughly)"><output>2.8</output></div>
+          <div class="row"><label for="c_snap">snap</label><input id="c_snap" type="checkbox" checked title="Pictures snap to the plane's middle and to each other's centres and edges"></div>
+          <div class="btnrow spaced">
+            <button type="button" id="saveImage" title="Save the wall straight on, with its pictures, as a PNG at the photo's full detail">Save image</button>
+            <button type="button" id="clearWall" title="Take every picture off this wall (Ctrl+Z brings them back)">Clear wall</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <script src="shared/panel-window.js"></script>
+  <script type="module" src="composer.js"></script>
+</body>
+</html>

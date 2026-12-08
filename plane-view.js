@@ -38,9 +38,8 @@ export function frameOf(zoneSquare) {
 
 // where the photographer stood, roughly, in wall units: the photo's centre seen through the plane. A frame's side
 // faces show on the side facing it (compose.js).
-export function footOf(q, iw, ih) {
+export function footOf(q, iw, ih, a = aspectOf(q, iw, ih)) {
   const [p] = toSquare(q, [[iw / 2, ih / 2]]);
-  const a = aspectOf(q);
   return p ? [p[0] * a, p[1]] : [0.5 * a, 0.5];
 }
 
@@ -86,14 +85,15 @@ export function straighten(source, q, w, h, f) {
 export function viewOf(zone, iw, ih) {
   const q = zone.plane.map(([u, v]) => [u * iw, v * ih]);
   const zoneSquare = toSquare(q, zone.points.map(([u, v]) => [u * iw, v * ih]));
-  const aspect = aspectOf(q);
+  // its real proportions (homography.js), corrected by the zone's own width slider (stretch, 1 if absent)
+  const aspect = aspectOf(q, iw, ih) * (zone.stretch ?? 1);
   const f = frameOf(zoneSquare);
   // the plane's height in photo pixels: how much detail the photo gives it
   const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
   const planePx = Math.max(len(q[0], q[3]), len(q[1], q[2]));
   return {
     q, aspect, f, zoneSquare, planePx,
-    foot: footOf(q, iw, ih),
+    foot: footOf(q, iw, ih, aspect),
     // the frame in wall units
     wall: { x0: f.s0 * aspect, y0: f.t0, w: (f.s1 - f.s0) * aspect, h: f.t1 - f.t0 },
     // the zone's outline in wall units

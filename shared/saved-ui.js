@@ -1,8 +1,9 @@
 // Keeps a panel's control values for the tab: every change goes to sessionStorage, one record per page, so a refresh
 // keeps it; closing the tab clears it, and a new visit opens with the HTML defaults. Generic: it reads every named
 // range, colour, checkbox, radio, text field and textarea in the panel, so a new control is remembered without touching this file.
-// Each record carries the HTML defaults it was made under: once the page's defaults change, older records are
-// dropped, so the page opens with its new defaults instead of a look kept from before.
+// Each record carries the HTML defaults it was made under, control by control: a control whose default changed opens
+// with its new default, the others keep their values. A control taken off the page keeps its value in the record,
+// so it comes back with it if the control returns.
 
 const tabKey = `discovery-museum:ui:${location.pathname}`;
 // the saved look a save button once kept (gone): its record is cleared on load, nothing reads it
@@ -22,23 +23,40 @@ function read(panel) {
   return state;
 }
 
-// the panel's HTML defaults, as one string: what a record was made under
+// the panel's HTML defaults, by name (a radio group's as a list, one per choice): what a record was made under
 function defaultsOf(panel) {
-  return JSON.stringify(controls(panel).map(input => [input.name, ['range', 'color', 'text', 'textarea'].includes(input.type) ? input.defaultValue : input.defaultChecked]));
+  const out = {};
+  for (const input of controls(panel)) (out[input.name] ||= []).push(['range', 'color', 'text', 'textarea'].includes(input.type) ? input.defaultValue : input.defaultChecked);
+  return out;
 }
+// a record's defaults by name; older records kept them as one string of [name, default] pairs
+function defaultsIn(record) {
+  let d = record?.defaults;
+  if (typeof d === 'string') {
+    try { d = JSON.parse(d).reduce((out, [name, v]) => ((out[name] ||= []).push(v), out), {}); } catch { d = null; }
+  }
+  return d && typeof d === 'object' ? d : {};
+}
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-// a record's values, if it was made under the current defaults; an older one is removed
+let kept = { defaults: {}, values: {} }; // the record as last read or written, controls no longer on the page included
+
+// the values to put back: each control's, where it was kept under the default it has now
 function load(storage, key, panel) {
   try {
     const record = JSON.parse(storage.getItem(key));
-    if (record?.defaults === defaultsOf(panel)) return record.values;
-    storage.removeItem(key);
-  } catch {}
-  return null;
+    if (!record) return null;
+    kept = { defaults: defaultsIn(record), values: record.values ?? {} };
+    const now = defaultsOf(panel), out = {};
+    for (const name of Object.keys(now)) if (name in kept.values && same(kept.defaults[name], now[name])) out[name] = kept.values[name];
+    return out;
+  } catch { return null; }
 }
 
+// the panel's values over the record: a control missing from the page keeps its value and default there
 function store(storage, key, panel) {
-  try { storage.setItem(key, JSON.stringify({ defaults: defaultsOf(panel), values: read(panel) })); return true; } catch { return false; }
+  kept = { defaults: { ...kept.defaults, ...defaultsOf(panel) }, values: { ...kept.values, ...read(panel) } };
+  try { storage.setItem(key, JSON.stringify(kept)); return true; } catch { return false; }
 }
 
 // Set controls to new values, firing the same events a person would, so the page's own handlers apply them.

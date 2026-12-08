@@ -94,14 +94,16 @@ function textureOf(img) {
   return tex;
 }
 
-export function warpArt({ img, plane, zone, W, H, fit: givenFit, bare = false }) {
+// aspect: the plane's width over its height, as the zone's view has it (plane-view.js viewOf); without it, as the
+// plane looks on the canvas
+export function warpArt({ img, plane, zone, W, H, fit: givenFit, bare = false, aspect: givenAspect }) {
   if (!gl && !setup()) return null;
   if (glCanvas.width !== W || glCanvas.height !== H) { glCanvas.width = W; glCanvas.height = H; }
   gl.viewport(0, 0, W, H);
 
   const m = squareToQuad(plane);
   const inv = invert(m);
-  const aspect = aspectOf(plane);
+  const aspect = givenAspect ?? aspectOf(plane);
   // which side of the horizon the plane is on: w at the plane's centre
   const c = apply(m, 0.5, 0.5);
   const sign = Math.sign(inv[6] * c[0] + inv[7] * c[1] + inv[8]) || 1;

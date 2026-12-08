@@ -15,7 +15,6 @@
   --icon-minus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg%3E%3Cpath d='M4 9h12v2H4V9z'/%3E%3C/g%3E%3C/svg%3E");   /* minimize the panel */
   --icon-plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg%3E%3Cpath d='M17 9v2h-6v6H9v-6H3V9h6V3h2v6h6z'/%3E%3C/g%3E%3C/svg%3E");   /* bring it back */
   --icon-upload: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg%3E%3Cpath d='M8 14V8H5l5-6 5 6h-3v6H8zm-2 2v-6H4v8h12.01v-8H14v6H6z'/%3E%3C/g%3E%3C/svg%3E");   /* upload an image */
-  --icon-randomize: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 118.91 122.88'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M6.41,23.43l49.53,20.15c1.57,0.64,4.17,1.04,5.74,0.4l52.42-21.41c1.57-0.64-0.02-3.49-1.62-4.05L59.62,0 c-0.4-0.14-10.33,3.48-11.72,3.97L4.79,19.38C3.12,19.97,4.26,22.55,6.41,23.43L6.41,23.43z M116.87,94.34l-51.73,28.06 c-1.49,0.81-3.56,0.69-3.56-1.01l-0.01-66.03c0-1.7,0.14-3.36,1.7-4.03l51.92-22.12c1.56-0.66,3.73-0.07,3.72,1.62l-0.34,59.48 C118.56,92,118.36,93.53,116.87,94.34L116.87,94.34z M104.99,71.09c3.52,1.5,4.55,6.77,2.28,11.78c-2.26,5-6.96,7.84-10.48,6.34 c-3.52-1.5-4.55-6.77-2.28-11.78C96.78,72.43,101.47,69.59,104.99,71.09L104.99,71.09z M86.22,57.28c3.65,1.55,4.7,7.01,2.36,12.19 c-2.34,5.18-7.2,8.12-10.85,6.57c-3.65-1.55-4.7-7.01-2.36-12.19C77.71,58.66,82.57,55.72,86.22,57.28L86.22,57.28z M1.81,93.89 l51.26,27.75c1.49,0.81,3.56,0.69,3.56-1.01l0.01-65.42c0-1.7-0.14-3.36-1.7-4.03L3.72,29.22C2.16,28.55,0,29.15,0,30.85 l0.11,59.02C0.11,91.56,0.32,93.08,1.81,93.89L1.81,93.89z M6.91,75.74c3.21-2.04,7.99,0.29,10.66,5.2s2.24,10.56-0.97,12.6 c-3.21,2.04-7.99-0.29-10.66-5.2C3.27,83.42,3.7,77.78,6.91,75.74L6.91,75.74z M22.06,64.37c3.4-2.06,8.45,0.29,11.28,5.26 c2.83,4.97,2.38,10.67-1.02,12.73c-3.4,2.06-8.45-0.29-11.28-5.26C18.2,72.14,18.66,66.44,22.06,64.37L22.06,64.37z M38.12,52.37 c3.42-2.07,8.51,0.29,11.36,5.26c2.85,4.97,2.39,10.68-1.03,12.74c-3.42,2.07-8.51-0.29-11.36-5.26 C34.24,60.14,34.7,54.44,38.12,52.37L38.12,52.37z M59.16,15.48c6.04,0,10.93,2.34,10.93,5.22c0,2.88-4.89,5.22-10.93,5.22 c-6.03,0-10.93-2.34-10.93-5.22C48.23,17.82,53.13,15.48,59.16,15.48L59.16,15.48z'/%3E%3C/svg%3E");   /* a random photo (the studio's dice, as static-background) */
   --icon-refresh: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 3a7 7 0 0 1 6.32 4H13v2h6V3h-2v2.3A9 9 0 1 0 19 10h-2a7 7 0 1 1-7-7z'/%3E%3C/svg%3E");   /* back to the default image */
   --icon-trash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg%3E%3Cpath d='M12 4h3c.6 0 1 .4 1 1v1H3V5c0-.6.5-1 1-1h3c.2-1.1 1.3-2 2.5-2s2.3.9 2.5 2zM8 4h3c-.2-.6-.9-1-1.5-1S8.2 3.4 8 4zM4 7h11l-.9 10.1c0 .5-.5.9-1 .9H5.9c-.5 0-.9-.4-1-.9L4 7z'/%3E%3C/g%3E%3C/svg%3E");   /* clear the walls (the studio base.css trash) */
   --icon-eye-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg%3E%3Cpath d='M17.3 3.3c-.4-.4-1.1-.4-1.6 0l-2.4 2.4c-1.1-.4-2.2-.6-3.3-.6-3.8.1-7.2 2.1-9 5.4.2.4.5.8.8 1.2.8 1.1 1.8 2 2.9 2.7L3 16.1c-.4.4-.5 1.1 0 1.6.4.4 1.1.5 1.6 0L17.3 4.9c.4-.5.4-1.2 0-1.6zm-10.6 9l-1.3 1.3c-1.2-.7-2.3-1.7-3.1-2.9C3.5 9 5.1 7.8 7 7.2c-1.3 1.4-1.4 3.6-.3 5.1zM10.1 9c-.5-.5-.4-1.3.1-1.8.5-.4 1.2-.4 1.7 0L10.1 9zm8.2.5c-.5-.7-1.1-1.4-1.8-1.9l-1 1c.8.6 1.5 1.3 2.1 2.2C15.9 13.4 13 15 9.9 15h-.8l-1 1c.7-.1 1.3 0 1.9 0 3.3 0 6.4-1.6 8.3-4.3.3-.4.5-.8.8-1.2-.3-.3-.5-.7-.8-1zM14 10l-4 4c2.2 0 4-1.8 4-4z'/%3E%3C/g%3E%3C/svg%3E");   /* the zone's plane on / off (the studio tokens.css eye-off) */
@@ -43,7 +42,9 @@ body {
   canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 
   /* the picture as one, scaled about the window's centre while drawing zones (main.js setViewZoom) */
-  .view { position: absolute; inset: 0; transform-origin: 50% 50%; isolation: isolate; }
+  .view { position: absolute; inset: 0; transform-origin: 50% 50%; isolation: isolate; transition: opacity .45s ease; }
+  /* the first room, hidden until its walls' first layer is drawn (main.js setRoom), then faded in */
+  &.is-loading .view { opacity: 0; }
   /* the whole photo, behind the window's crop of it: shown only when zoomed out, dimmed outside the frame */
   .room-full { position: absolute; display: none; max-width: none; opacity: .45; pointer-events: none; user-select: none; }
   .view-frame { position: absolute; inset: 0; display: none; outline: 1px dashed rgba(255, 255, 255, .9); pointer-events: none; }
@@ -114,15 +115,6 @@ body {
 .row > output[role="button"]:hover, .row.is-tuning > output { background: var(--wash); }
 .row > output[role="button"]:focus-visible { outline: 1px solid var(--ink); outline-offset: 1px; }
 
-/* Choice chips, hollow until picked */
-.chips label { color: var(--ink); border-color: var(--ink); }
-.chips label:hover { background: var(--wash); }
-.chips label:has(input:checked):hover { background: var(--ink); }
-/* random photo: the studio dice before the name */
-[data-mark="randomize"] { --mark: var(--icon-randomize); }
-.chips .random-chip { gap: 5px; }
-.chips .random-chip::before { width: 11px; height: 11px; }
-
 /* every section folds (shared/fold.js) */
 .panel .grp > h3:has(> .chev) { cursor: pointer; }
 .panel .grp > h3:has(> .chev):hover { color: var(--muted); }
@@ -170,11 +162,11 @@ body {
 }
 /* drawing zones: a crosshair, no brush */
 .stage.is-zoning { cursor: crosshair; }
-.stage.is-zoning[data-hover="node"], .stage.is-zoning[data-hover="plane"] { cursor: grab; }
+.stage.is-zoning[data-hover="node"], .stage.is-zoning[data-hover="plane"] { cursor: move; } /* a corner: always move (ui-conventions) */
 .stage.is-zoning[data-hover="mid"] { cursor: copy; }
 .stage.is-zoning[data-hover="zone"] { cursor: move; }
 .stage.is-zoning[data-hover="edge"] { cursor: grab; }
-.stage.is-zoning:active[data-hover="node"], .stage.is-zoning:active[data-hover="mid"], .stage.is-zoning:active[data-hover="edge"] { cursor: grabbing; }
+.stage.is-zoning:active[data-hover="mid"], .stage.is-zoning:active[data-hover="edge"] { cursor: grabbing; }
 .stage.is-zoning .brush-cursor { display: none; }
 
 /* the room's zones, a row each, as cubism's template list: the picked one inverted with its trashcan */
@@ -248,6 +240,31 @@ body {
 .zone-row .plane-eye[aria-pressed="false"] { color: var(--faint); }
 .zone-row.is-selected .plane-eye[aria-pressed="false"] { color: var(--muted); }
 .zone-row .plane-eye:hover { border-color: currentColor; }
+/* a variant's initial-state box: a black box with a white checkmark on the initial state (the first row; ringed white
+   when that row is picked, so it shows on the black), an empty gray box on the others */
+[data-mark="check"] { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M1.5 10.5l2.1-2.1 4 4L16.4 3.6l2.1 2.1L7.6 16.6z'/%3E%3C/svg%3E"); }
+.zone-row .row-tool.start-mark {
+  width: 14px; min-width: 14px; height: 14px; margin: 0 3px;
+  background: transparent; border: 1px solid var(--faint);
+
+  &::before { width: 9px; height: 9px; visibility: hidden; }
+  &:hover { background: transparent; border-color: currentColor; }
+  &[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  &[aria-pressed="true"]::before { visibility: visible; }
+}
+/* a variant's pool box, the same box: the dice in it while the variant is in the random pool, empty when left out */
+.zone-row .row-tool.pool-mark {
+  width: 14px; min-width: 14px; height: 14px; margin: 0 3px;
+  background: transparent; border: 1px solid var(--faint);
+
+  &::before { width: 10px; height: 10px; visibility: hidden; }
+  &:hover { background: transparent; border-color: currentColor; }
+  &[aria-pressed="true"]::before { visibility: visible; }
+  &[hidden], &[hidden]::before { display: inline-flex; visibility: hidden; } /* the initial state's: its place kept, so the boxes line up */
+}
+.zone-row.is-selected .row-tool.pool-mark { border-color: var(--muted); }
+.zone-row.is-selected .row-tool.start-mark { border-color: var(--muted); }
+.zone-row.is-selected .row-tool.start-mark[aria-pressed="true"] { border-color: var(--bg); }
 
 /* the room stepper, at the titlebar's left: previous, the room's number, next (main.js stepRoom). The chevrons are
    dashicons' arrow-left-alt2 / arrow-right-alt2 (effects-collection/icons/js/icons-data.js), drawn as the studio's
@@ -261,4 +278,243 @@ body {
     min-width: 2.4em; text-align: center;
     color: var(--bg); font: 700 12px/1 var(--ui-mono); letter-spacing: .08em;
   }
+}
+
+/* the visitors' room navigation (index.html .room-nav): bottom centre over the room, a group of three black buttons
+   joined edge to edge (previous, the room's number that clears the walls, next), with the panel's halo: a flat white
+   ring outside its black edge */
+.room-nav {
+  position: fixed; left: 50%; bottom: 20px; z-index: 20; translate: -50% 0;
+  display: flex; align-items: stretch;
+  background: var(--ink); border: 2px solid var(--ink); outline: 2px solid var(--bg);
+
+  button {
+    height: 38px; margin: 0; padding: 0;
+    background: var(--ink); color: var(--bg); border: 0; border-radius: 0; cursor: pointer;
+
+    & + button { border-left: 1px solid var(--bg); }
+    &:hover { background: var(--bg); color: var(--ink); }
+  }
+  .iconbtn {
+    width: 38px;
+
+    &::before { width: 14px; height: 14px; }
+  }
+  .room-number {
+    min-width: 4em; padding: 0 12px; text-align: center;
+    font: 700 13px/1 var(--ui-mono); letter-spacing: .08em;
+
+    &.is-reset { background: var(--bg); color: var(--ink); } /* cleared: a flash, inverted */
+  }
+}
+
+/* the brush row: what the brush is now (size, flow), then its button, which drops the brush's sliders down under it
+   (main.js), as the composer's shadow dial: a popover with the panel's black edge and white ring, over everything */
+.brush-row .brush-sum { flex: 1 1 auto; min-width: 0; color: var(--muted); font-size: 11px; }
+.brush-row > .row-cog { flex: none; margin-left: 6px; }
+.brush-row > .row-cog::before { width: 13px; height: 13px; }
+.brush-row > .row-cog.is-open { background: var(--ink); color: var(--bg); }
+[data-mark="brush"] { --mark: var(--icon-brush); }
+.brush-pop {
+  position: fixed; inset: auto; margin: 0; padding: 8px 10px 6px;
+  width: 260px; translate: -100% 0;
+  background: var(--bg); color: var(--ink); border: 2px solid var(--ink);
+  outline: 2px solid #ffffff; /* the white ring outside the black edge, on the dark stage */
+}
+:root {
+  --icon-brush: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M14.48 11.06L7.41 3.99l1.5-1.5c.5-.56 2.3-.47 3.51.32 1.21.8 1.43 1.28 2.91 2.1 1.18.64 2.45 1.26 4.45.85zm-.71.71L6.7 4.7 4.93 6.47c-.39.39-.39 1.02 0 1.41l1.06 1.06c.39.39.39 1.03 0 1.42-.6.6-1.43 1.11-2.21 1.69-.35.26-.7.53-1.01.84C1.43 14.23.4 16.08 1.4 17.07c.99 1 2.84-.03 4.18-1.36.31-.31.58-.66.85-1.02.57-.78 1.08-1.61 1.69-2.21.39-.39 1.02-.39 1.41 0l1.06 1.06c.39.39 1.02.39 1.41 0z'/%3E%3C/svg%3E");
+}
+/* ===== the composed walls' pictures' places, in the wall's perspective (wall-pictures.js) =====
+   Each an empty rectangle mapped onto its four corners on screen by a matrix3d: the picture itself is in the paint.
+   They never take the pointer: the page tests it against their corners itself. Hidden ones give nothing away; once
+   found (painted in), a picture of the wall's current layer shimmers on hover and takes the focus ring. Not while drawing zones. */
+.stage .wall-pictures { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.stage.is-zoning .wall-pictures { display: none; }
+.wall-picture {
+  position: absolute; left: 0; top: 0; transform-origin: 0 0;
+  pointer-events: none;
+
+  &:focus-visible { outline: 3px solid #ffffff; outline-offset: 4px; }
+
+  /* the hint: a soft light running round the picture's edge */
+  .wp-hint {
+    position: absolute; inset: 0; opacity: 0;
+    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .9), 0 0 24px 6px rgba(255, 255, 255, .55);
+    transition: opacity .3s ease;
+  }
+  &.is-hinted .wp-hint { opacity: 1; animation: wp-shimmer 1.6s ease-in-out infinite; }
+
+  /* a video, playing in the picture's window (wall-pictures.js) over its frame painted in: seen where it is painted
+     (a mask of its paint) until found, then whole; faded in once its first frame is there */
+  .wp-video {
+    position: absolute; overflow: hidden; opacity: 0;
+    transition: opacity .6s ease;
+
+  }
+  .wp-video.is-playing { opacity: 1; }
+  /* the video the window is drawn from: in the page (so the browser does not take it for unseen and pause it), a
+     speck in the picture's corner, all but transparent */
+  .wp-source { position: absolute; left: 0; top: 0; width: 2px; height: 2px; opacity: .01; pointer-events: none; }
+}
+@keyframes wp-shimmer { 50% { opacity: .35; } }
+
+/* over a revealed picture the pointer is a hand and the brush ring steps aside: a click opens it, a drag still paints */
+.stage[data-hover="picture"] { cursor: pointer; }
+.stage[data-hover="picture"] .brush-cursor { opacity: 0; }
+
+/* the picture large: a white page, the picture contained (as big as fits, never cropped) between a previous and a
+   next button, a close button top right and "n / total" below. A click on the white closes it. */
+.picture-view {
+  position: fixed; inset: 0; z-index: 20000;
+  background: #ffffff;
+  cursor: zoom-out;
+
+  /* a fixed box inside the margins (clear of the buttons and the count), the picture contained in it: whole, as big
+     as fits, whatever the window's or the picture's proportions */
+  /* sized and placed by wall-pictures.js fitBig: the picture whole, as big as fits inside 64 / 88 / 48 / 88 px of
+     margin, its torn edge a mask stretched over it */
+  img, video {
+    position: absolute; display: block; max-width: none;
+    object-fit: fill; cursor: default;
+    mask-size: 100% 100%; mask-repeat: no-repeat; -webkit-mask-size: 100% 100%; -webkit-mask-repeat: no-repeat;
+  }
+  [hidden] { display: none; }
+  .picture-close, .picture-prev, .picture-next {
+    position: absolute; width: 40px; height: 40px; padding: 0;
+    background: var(--bg); color: var(--ink); border: 2px solid var(--ink);
+    cursor: pointer;
+  }
+  .picture-close:hover, .picture-prev:hover, .picture-next:hover { background: var(--ink); color: var(--bg); }
+  .picture-close:focus-visible, .picture-prev:focus-visible, .picture-next:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .picture-close { top: 16px; right: 16px; }
+  .picture-close::before { width: 16px; height: 16px; transform: rotate(45deg); }
+  .picture-prev, .picture-next { top: 50%; margin-top: -20px; }
+  .picture-prev { left: 24px; }
+  .picture-next { right: 24px; }
+  .picture-prev::before, .picture-next::before { width: 18px; height: 18px; }
+  .picture-count {
+    position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+    color: var(--ink); font: 700 11px var(--ui-mono); letter-spacing: .12em;
+  }
+  [hidden] { display: none; }
+}
+.picture-view[hidden] { display: none; }
+
+/* ===== the zone rows' tools (main.js renderZoneList): on the picked row, a cog (its edge settings) and the wall
+   composer; on every row, the plane's eye and a trashcan. The marks are dashicons' admin-generic and format-image
+   (effects-collection/icons/js/icons-data.js), drawn as the studio's other marks. ===== */
+[data-mark="settings"] { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M18 12h-2.18c-.17.7-.44 1.35-.81 1.93l1.54 1.54-2.1 2.1-1.54-1.54c-.58.36-1.23.63-1.91.79V19H8v-2.18c-.68-.16-1.33-.43-1.91-.79l-1.54 1.54-2.12-2.12 1.54-1.54c-.36-.58-.63-1.23-.79-1.91H1V9.03h2.17c.16-.7.44-1.35.8-1.94L2.43 5.55l2.1-2.1 1.54 1.54c.58-.37 1.24-.64 1.93-.81V2h3v2.18c.68.16 1.33.43 1.91.79l1.54-1.54 2.12 2.12-1.54 1.54c.36.59.64 1.24.8 1.94H18V12zm-8.5 1.5c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3z'/%3E%3C/svg%3E"); }
+[data-mark="compose"] { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M2.25 1h15.5c.69 0 1.25.56 1.25 1.25v15.5c0 .69-.56 1.25-1.25 1.25H2.25C1.56 19 1 18.44 1 17.75V2.25C1 1.56 1.56 1 2.25 1zM17 17V3H3v14h14zM10 6c0-1.1-.9-2-2-2s-2 .9-2 2 .9 2 2 2 2-.9 2-2zm3 5s0-6 3-6v10c0 .55-.45 1-1 1H5c-.55 0-1-.45-1-1V8c2 0 3 4 3 4s1-3 3-3 3 2 3 2z'/%3E%3C/svg%3E"); }
+.zone-row .row-tool {
+  flex: none; width: 20px; min-width: 20px; height: 16px; padding: 0; font-size: 0;
+  background: transparent; color: inherit; border: 1px solid transparent;
+
+  &::before { width: 12px; height: 12px; }
+  &:hover, &[aria-expanded="true"] { background: var(--bg); color: var(--ink); border-color: var(--bg); }
+}
+
+/* the picked zone's edge settings: opened by its cog, in the list just under its row (main.js placeZoneSettings) */
+.zone-settings {
+  padding: 8px 8px 4px 14px;
+  border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink);
+  background: var(--wash);
+}
+.zone-settings[hidden] { display: none; }
+.zone-list > .zone-settings:last-child { border-bottom: 0; }
+
+/* the panel's scrollbar room is kept whether a scrollbar shows or not, so a group folding open or shut never
+   shifts the controls sideways (both pages) */
+.panel .pbody { scrollbar-gutter: stable; }
+
+/* ===== people standing in the room (people.js) =====
+   Each a silhouette with its feet on a point of the photo: the element sits on that point, drawn up and to both sides
+   of it. Shown over the paint, never while drawing zones; they take the pointer only while placing. */
+.stage .people { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: var(--people-opacity, 1); }
+/* the room left behind, over the new one, fading away (main.js startCrossfade): a subtle crossfade between rooms */
+.stage .room-fade {
+  position: absolute; inset: 0; pointer-events: none;
+  transition: opacity .45s ease;
+  &.is-fading { opacity: 0; }
+}
+.stage.is-zoning .people { display: none; }
+.stage.is-placing { cursor: default; }
+.stage.is-placing .brush-cursor { display: none; }
+/* Painting, a person is hidden until the page lets it in (main.js: the walls painted 10% for the first, 20% for the
+   second...), then fades in gently. Placing, all show at once, each with its number. */
+.person {
+  position: absolute; transform: translate(-50%, -100%);
+  opacity: 0; transition: opacity 2.4s ease;
+  &.is-shown { opacity: 1; }
+  img { display: block; height: 100%; width: auto; max-width: none; user-select: none; }
+  &.is-flipped img { transform: scaleX(-1); }
+
+  /* its number (its order: the first comes in first), on its chest */
+  .badge {
+    position: absolute; left: 50%; top: 22%; transform: translateX(-50%); display: none;
+    min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box;
+    background: #ffffff; color: #000000; border: 1.5px solid #000000; border-radius: 9px;
+    font: 700 10px/15px var(--ui-mono); text-align: center; pointer-events: none;
+  }
+
+  /* sizing handles at its top corners, shown on the picked one */
+  .handle {
+    position: absolute; top: -5px; width: 10px; height: 10px; display: none;
+    background: #ffffff; border: 1.5px solid #1a6eff; cursor: ns-resize;
+  }
+  .handle.left { left: -5px; }
+  .handle.right { right: -5px; }
+}
+.people.is-placing .person { pointer-events: auto; cursor: move; opacity: 1; transition: none; }
+.people.is-placing .person .badge { display: block; }
+.people.is-placing .person.is-picked .badge { background: #1a6eff; color: #ffffff; border-color: #1a6eff; }
+.people.is-placing .person:hover { outline: 1px dashed rgba(26, 110, 255, .8); outline-offset: 2px; }
+.people.is-placing .person.is-picked { outline: 1.5px solid #1a6eff; outline-offset: 2px; }
+.people.is-placing .person.is-picked .handle { display: block; }
+
+/* the + box: the people list's last row, an empty thumbnail (a dotted square the size of the rows' tiles) dropping
+   down the silhouettes to add */
+.people-add {
+  padding: 3px 3px 3px 9px; /* in line with the rows' thumbnails (the row's 3px, then its button's 6px) */
+  .zone-row + & { border-top: 1px solid var(--wash); }
+  .add-box {
+    width: 40px; height: 40px; min-width: 0; padding: 0; margin: 0; font-size: 0;
+    display: grid; place-items: center;
+    background: none; border: 2px dotted var(--ink); color: var(--ink); cursor: pointer;
+    &::before { width: 14px; height: 14px; margin: 0; }
+    &:hover, &[aria-expanded="true"] { background: var(--wash); }
+    &:focus-visible { outline: 2px dashed var(--ink); outline-offset: 1px; }
+  }
+}
+/* the silhouettes to add: square tiles, as many as fit a row, dropped down under the + box. In the flow, pushing the
+   list down, so the panel's scrolling body never cuts it off */
+.people-picker {
+  margin-top: 6px; padding: 6px; background: var(--bg); border: 1px solid var(--ink); box-shadow: 4px 4px 0 rgba(0, 0, 0, .15);
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px;
+  &[hidden] { display: none; }
+  button {
+    position: relative; aspect-ratio: 1; min-width: 0; height: auto; padding: 0; margin: 0;
+    border: 1px solid var(--ink); background: var(--bg); cursor: copy;
+  }
+  button:hover { background: var(--wash); }
+}
+/* a silhouette in its square (the picker's tiles, the list's thumbnails): as large as fits, laid over the square, not
+   sizing it */
+:is(.people-picker button, .people-list .row-thumb) img {
+  position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); object-fit: contain; pointer-events: none;
+}
+
+/* the room's people, in order (the zone list's rows): drag a row by its thumbnail to move it up or down, a click
+   picks that person, the trash takes it out. The order is the order they come in while painting. */
+.people-list {
+  .zone-row { cursor: pointer; height: auto; padding: 3px 6px 3px 3px; }
+  .zone-row .row-load { height: auto; }
+  .zone-row + .zone-row { border-top: 1px solid var(--wash); }
+  /* its silhouette in a square the size of the + box's tiles: the handle */
+  .row-thumb {
+    flex: none; position: relative; width: 40px; height: 40px; cursor: grab; touch-action: none;
+    border: 1px solid currentColor; background: var(--bg);
+  }
+  &.is-sorting, &.is-sorting .row-thumb { cursor: grabbing; }
+  .zone-row.is-dragged { outline: 1px dashed currentColor; outline-offset: -2px; }
+  .when { margin-left: auto; color: inherit; opacity: .7; }
 }

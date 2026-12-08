@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" preserveAspectRatio="none">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+      <!-- 1. slow wobble of the whole edge -->
+      <feTurbulence type="fractalNoise" baseFrequency="0.004 0.006" numOctaves="2" seed="27" result="n1"/>
+      <feDisplacementMap in="SourceGraphic" in2="n1" scale="44" xChannelSelector="R" yChannelSelector="G" result="d1"/>
+      <!-- 2. torn chunks -->
+      <feTurbulence type="fractalNoise" baseFrequency="0.035 0.045" numOctaves="3" seed="34" result="n2"/>
+      <feDisplacementMap in="d1" in2="n2" scale="30" xChannelSelector="G" yChannelSelector="R" result="d2"/>
+      <!-- 3. fine paper fibres -->
+      <feTurbulence type="fractalNoise" baseFrequency="0.22 0.28" numOctaves="4" seed="40" result="n3"/>
+      <feDisplacementMap in="d2" in2="n3" scale="16" xChannelSelector="R" yChannelSelector="B" result="d3"/>
+      <!-- keep the edge crisp: no blur, hard alpha -->
+      <feComponentTransfer in="d3"><feFuncA type="discrete" tableValues="0 1"/></feComponentTransfer>
+    </filter>
+  </defs>
+  <rect x="40" y="36" width="1120" height="828" fill="#fff" filter="url(#rough)"/>
+</svg>

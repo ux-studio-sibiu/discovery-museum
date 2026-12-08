@@ -1,1 +1,1108 @@
-{}
+{
+  "01": {
+    "bpnjhdod": {
+      "items": [],
+      "variants": [
+        {
+          "items": [
+            {
+              "id": "ts2tw6jn",
+              "src": "art/uploads/mxdc3ued-74cft.jpg",
+              "x": 0.9024182481171308,
+              "y": 0.5662774673263383,
+              "w": 0.4499257735802863,
+              "h": 0.2752611851195605,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.25,
+              "mount": "plain",
+              "frameW": 0.0088,
+              "edge": 1,
+              "shadowDir": 82,
+              "matW": 0.0025
+            }
+          ],
+          "background": {
+            "src": "art/uploads/mxczfff9-mt5kq.jpg",
+            "scale": 0.47,
+            "opacity": 0.24,
+            "tone": -0.13
+          }
+        },
+        {
+          "items": [
+            {
+              "id": "yng3vjdi",
+              "src": "art/uploads/mxdfd2cm-9a87o.webp",
+              "x": 0.8744075292771835,
+              "y": 0.5226398790756371,
+              "w": 0.38101144402364495,
+              "h": 0.47438679848565213,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.5,
+              "frameW": 0.0088,
+              "mount": "paper",
+              "edge": 1,
+              "crop": {
+                "zoom": 1,
+                "x": -1,
+                "y": 0
+              }
+            }
+          ],
+          "background": {
+            "src": "art/uploads/mxdfod05-d1qqi.avif",
+            "opacity": 0.27,
+            "scale": 0.32
+          }
+        },
+        {
+          "items": [
+            {
+              "id": "9i1iwse3",
+              "src": "art/uploads/mxd9tyi6-f0xsc.mp4",
+              "x": 0.8718188089775554,
+              "y": 0.5096372387105178,
+              "w": 0.7565476953266875,
+              "h": 0.4252258709096137,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.5,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 1
+            }
+          ],
+          "background": {
+            "src": "art/uploads/mxc8vg4e-vkqye.jpg",
+            "opacity": 0.37,
+            "scale": 0.41
+          }
+        }
+      ],
+      "initial": 0
+    },
+    "1y2iiv76": {
+      "items": [
+        {
+          "id": "nzrrdv3m",
+          "src": "art/raum.jpg",
+          "x": 0.6012055751688482,
+          "y": 0.5,
+          "w": 0.2920698461439585,
+          "h": 0.15027340368884406,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0,
+            "color": "#ffffff"
+          },
+          "depth": 0,
+          "shadow": 0.3,
+          "mount": "plain",
+          "frameW": 0.0088,
+          "edge": 2,
+          "shadowDir": 254,
+          "matW": 0.00625,
+          "crop": {
+            "zoom": 1
+          },
+          "visible": true
+        }
+      ],
+      "variants": [
+        {
+          "items": [
+            {
+              "id": "cxu3n5fr",
+              "src": "art/uploads/mxdbluwd-ix39z.webp",
+              "x": 0.9673516254557203,
+              "y": 0.347049191833108,
+              "w": 0.24501482824221976,
+              "h": 0.262369092808223,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.00375,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.25,
+              "frameW": 0.0088,
+              "mount": "paper",
+              "edge": 4,
+              "shadowDir": 278
+            },
+            {
+              "id": "nw5cbbzj",
+              "src": "art/uploads/mxdbm41v-1j964.webp",
+              "x": 0.615467134533275,
+              "y": 0.6603632028751488,
+              "w": 0.4888404922058326,
+              "h": 0.250399391841001,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.25,
+              "frameW": 0.0088,
+              "mount": "paper",
+              "edge": 4,
+              "shadowDir": 277
+            },
+            {
+              "id": "gdh17uc4",
+              "src": "art/uploads/mxdbmtol-o5v8h.webp",
+              "x": 0.6574679410533324,
+              "y": 0.347049191833108,
+              "w": 0.15333266728611858,
+              "h": 0.16252676019935,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.01375,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.25,
+              "frameW": 0.0088,
+              "mount": "paper",
+              "edge": 4,
+              "shadowDir": 261
+            },
+            {
+              "id": "0063eqes",
+              "src": "art/uploads/mxdbndhm-frnxs.webp",
+              "x": 0.3412281805746105,
+              "y": 0.347049191833108,
+              "w": 0.21997256391967582,
+              "h": 0.2354970897548323,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.00375,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.25,
+              "frameW": 0.0088,
+              "mount": "paper",
+              "edge": 4,
+              "shadowDir": 269
+            }
+          ],
+          "background": {
+            "src": "art/uploads/mxczfff9-mt5kq.jpg",
+            "scale": 0.47,
+            "opacity": 0.24,
+            "tone": -0.12
+          }
+        },
+        {
+          "items": [
+            {
+              "id": "p0oye3ps",
+              "src": "art/uploads/mxdfb3kn-dacd5.jpg",
+              "x": 0.5496370829271354,
+              "y": 0.5181149132398896,
+              "w": 0.85610116854362,
+              "h": 0.4171932703798598,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.0025,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.4,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 1,
+              "shadowDir": 275
+            }
+          ],
+          "background": {
+            "src": "art/uploads/mxd1fknn-g1epk.jpg",
+            "scale": 0.43,
+            "opacity": 0.3
+          }
+        },
+        {
+          "items": [
+            {
+              "id": "3ida139f",
+              "src": "art/uploads/mxd9rbtg-6lajm.webp",
+              "x": 0.6026313824250772,
+              "y": 0.5,
+              "w": 0.6195548654311668,
+              "h": 0.6195548654311668,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.025,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.4,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 2,
+              "shadowDir": 261
+            }
+          ],
+          "background": {
+            "src": "art/uploads/mxd6ewga-6vmn4.jpg",
+            "opacity": 0.67,
+            "scale": 0.66,
+            "x": -0.305,
+            "y": 0.4996
+          }
+        }
+      ],
+      "initial": 0
+    }
+  },
+  "03": {
+    "vb88ljs4": {
+      "items": [
+        {
+          "id": "h6tipogc",
+          "src": "art/raum.jpg",
+          "x": 0.6456724754551804,
+          "y": 0.46954165950950444,
+          "w": 0.4242971377202978,
+          "h": 0.21830591518590522,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0,
+            "color": "#f4f1ea"
+          },
+          "depth": 0,
+          "shadow": 0.5,
+          "matW": 0.022000000000000002,
+          "frameW": 0.0088,
+          "mount": "plain",
+          "visible": true
+        }
+      ],
+      "variants": [
+        {
+          "items": [
+            {
+              "id": "218hrb46",
+              "src": "art/uploads/mxdafbbd-4dkuc.jpg",
+              "x": 0.7507029178997091,
+              "y": 0.6820498631512055,
+              "w": 0.22417336794939918,
+              "h": 0.22417336794939918,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.5,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 4
+            },
+            {
+              "id": "685zdrwy",
+              "src": "art/uploads/mxdafnld-f24j3.jpg",
+              "x": 0.38436688611184644,
+              "y": 0.40161629289820083,
+              "w": 0.23258344108090534,
+              "h": 0.2740830960120663,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.5,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 4
+            },
+            {
+              "id": "k24y7gi3",
+              "src": "art/uploads/mxdafwpl-fbki1.jpg",
+              "x": 0.9834841716593279,
+              "y": 0.6938668461712191,
+              "w": 0.1902918071297249,
+              "h": 0.25665157533854016,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.5,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 4,
+              "crop": {
+                "zoom": 1.11
+              }
+            },
+            {
+              "id": "k5hwt4a1",
+              "src": "art/uploads/mxdagjdo-8dzm1.jpg",
+              "x": 0.49087488577251903,
+              "y": 0.6864719838257624,
+              "w": 0.20909343802537378,
+              "h": 0.21532912660028525,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.5,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 4
+            },
+            {
+              "id": "b85aszg9",
+              "src": "art/uploads/mxdaho4z-5rnj0.jpg",
+              "x": 0.6456724754551804,
+              "y": 0.41619464092753156,
+              "w": 0.2178559710495174,
+              "h": 0.2567278167029791,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.5,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 4
+            },
+            {
+              "id": "3t0h45z1",
+              "src": "art/uploads/mxdahu1c-9trbq.jpg",
+              "x": 0.8760547471772033,
+              "y": 0.4220953493023186,
+              "w": 0.17035122670404743,
+              "h": 0.24492639995340504,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.5,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 4
+            }
+          ],
+          "background": {
+            "src": "art/uploads/mxdak3mr-cy6hg.jpg",
+            "opacity": 0.21,
+            "scale": 0.84
+          }
+        }
+      ],
+      "initial": 0
+    },
+    "mumaf74l": {
+      "items": [],
+      "variants": [
+        {
+          "items": [
+            {
+              "id": "f83hbawd",
+              "src": "art/uploads/mxdaofx2-9dlb5.webp",
+              "x": 0.5971771922524731,
+              "y": 0.6450873891542377,
+              "w": 0.484354891761881,
+              "h": 0.5252626531912574,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.0275,
+                "color": "#e8e8e8"
+              },
+              "depth": 0,
+              "shadow": 0.25,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 3,
+              "shadowDir": 275,
+              "blend": "normal"
+            },
+            {
+              "id": "ctit7dgw",
+              "src": "art/uploads/mxdap7s0-id7rk.webp",
+              "x": 1.4237915786327642,
+              "y": 0.5826065701836992,
+              "w": 0.2151580252914427,
+              "h": 0.22365467131007535,
+              "rot": 0,
+              "frame": {
+                "w": 0.0088,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.01125,
+                "color": "#f4f1ea"
+              },
+              "depth": 0,
+              "shadow": 0.25,
+              "shadowDir": 87
+            },
+            {
+              "id": "y72csmz8",
+              "src": "art/uploads/mxdapkya-3ox6v.webp",
+              "x": 1.4237915786327642,
+              "y": 0.2812847787804462,
+              "w": 0.17538283468474933,
+              "h": 0.17928023101107707,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.2,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 2,
+              "shadowDir": 40
+            },
+            {
+              "id": "w00ba1jf",
+              "src": "art/uploads/mxdaq98s-tggl0.webp",
+              "x": 0.9517302996278525,
+              "y": 0.17627281887652335,
+              "w": 0.5507832667288286,
+              "h": 0.16697674712439778,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.5,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 2,
+              "shadowDir": 323
+            },
+            {
+              "id": "nobx68gu",
+              "src": "art/uploads/mxdaqp6h-bty0f.webp",
+              "x": 0.5397295039088812,
+              "y": 0.1785630137874507,
+              "w": 0.17072097530410996,
+              "h": 0.16239635730254312,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.2,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 2,
+              "shadowDir": 357
+            },
+            {
+              "id": "5jlvjgcg",
+              "src": "art/uploads/mxdar7lq-svwlp.webp",
+              "x": 0.22629158661866078,
+              "y": 0.1785630137874507,
+              "w": 0.3661576403707722,
+              "h": 0.20142322395388568,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.3,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 2,
+              "shadowDir": 0
+            },
+            {
+              "id": "jka35wvu",
+              "src": "art/uploads/mxdduody-1lajp.webp",
+              "x": 0.16636299544708144,
+              "y": 0.44988740196281585,
+              "w": 0.22961256812703204,
+              "h": 0.1928291999383239,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.25,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 3,
+              "shadowDir": 275
+            },
+            {
+              "id": "04kym44s",
+              "src": "art/uploads/mxddv830-31yi7.webp",
+              "x": 0.16636299544708144,
+              "y": 0.6727208617471095,
+              "w": 0.18870147794743575,
+              "h": 0.1584719656968093,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.25,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 3,
+              "shadowDir": 275
+            }
+          ],
+          "background": {
+            "src": "art/uploads/mxcad41y-cfr7i.jpg",
+            "opacity": 0.21,
+            "scale": 0.37,
+            "x": 0.3797,
+            "y": -0.0462
+          }
+        }
+      ],
+      "initial": 0
+    }
+  },
+  "04": {
+    "cfg4zb4q": {
+      "items": [
+        {
+          "id": "lih7448t",
+          "src": "art/uploads/mxd7nbxr-uofo7.jpg",
+          "x": 0.19646873883632915,
+          "y": 0.617323797095491,
+          "w": 0.248497805770104,
+          "h": 0.28661499089900017,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0.00125,
+            "color": "#ffffff"
+          },
+          "depth": 0,
+          "shadow": 0.25,
+          "mount": "paper",
+          "frameW": 0.0088,
+          "edge": 1,
+          "shadowDir": 278
+        },
+        {
+          "id": "eaki6pkk",
+          "src": "art/picsum/mlbae3x0-1600x1848.jpg",
+          "x": 1.402003511606224,
+          "y": 0.585700033239145,
+          "w": 0.19373563715494255,
+          "h": 0.22336746318630804,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0.00125,
+            "color": "#ffffff"
+          },
+          "depth": 0,
+          "shadow": 0.3,
+          "mount": "paper",
+          "frameW": 0.0088,
+          "edge": 1,
+          "shadowDir": 80
+        }
+      ],
+      "background": {
+        "src": "art/uploads/mxd7vmru-kgaoz.jpg",
+        "opacity": 0.39,
+        "scale": 0.41,
+        "rot": 12
+      },
+      "variants": [
+        {
+          "items": [
+            {
+              "id": "patkcvyc",
+              "src": "art/wall-textures/images%20(3).jpeg",
+              "x": 0.22416969563161734,
+              "y": 0.5494137602719312,
+              "w": 0.20118207291757936,
+              "h": 0.28286262396415046,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.00625,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.5,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 1
+            },
+            {
+              "id": "b4kmrxf8",
+              "src": "art/uploads/mxd83lfd-7z9g2.jpg",
+              "x": 1.4078617830419011,
+              "y": 0.5494137602719312,
+              "w": 0.20118207291757936,
+              "h": 0.28286262396415046,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.00625,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.5,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 1
+            }
+          ],
+          "background": {
+            "src": "art/uploads/mxd80yhw-vxl30.jpg",
+            "scale": 0.37,
+            "opacity": 0.08,
+            "x": 0.0015,
+            "y": 0
+          }
+        }
+      ]
+    },
+    "qkfttooz": {
+      "items": [
+        {
+          "id": "04v9xxi9",
+          "src": "art/images.jpeg",
+          "x": 0.439070491997507,
+          "y": 0.5,
+          "w": 0.45529943315224586,
+          "h": 0.6151107030112006,
+          "rot": 0,
+          "frame": {
+            "w": 0.0088,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0.0125,
+            "color": "#f4f1ea"
+          },
+          "depth": 0,
+          "shadow": 0.4,
+          "shadowDir": 267
+        }
+      ],
+      "background": {
+        "src": "art/uploads/mxd7qu02-8gy1o.jpg",
+        "rot": -45,
+        "scale": 0.5
+      },
+      "variants": [
+        {
+          "items": [
+            {
+              "id": "699u4od6",
+              "src": "art/218.webp",
+              "x": 0.439070491997507,
+              "y": 0.5,
+              "w": 0.39054662201109375,
+              "h": 0.5603936550885417,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.00625,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.5,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 3
+            }
+          ],
+          "background": {
+            "src": "art/uploads/mxd81s2z-y3g4o.avif",
+            "scale": 0.68,
+            "rot": 0,
+            "mirror": true,
+            "opacity": 0.2
+          }
+        }
+      ]
+    }
+  },
+  "09": {
+    "ysm8md3j": {
+      "items": [
+        {
+          "id": "idqzfs49",
+          "src": "art/raum.jpg",
+          "x": 0.6323876747134054,
+          "y": 0.5,
+          "w": 0.9542907068044318,
+          "h": 0.4909938992793251,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0,
+            "color": "#f4f1ea"
+          },
+          "depth": 0,
+          "shadow": 0.5,
+          "matW": 0.022000000000000002,
+          "frameW": 0.0088,
+          "mount": "plain",
+          "visible": true
+        }
+      ],
+      "variants": [
+        {
+          "items": [
+            {
+              "id": "lowut2lm",
+              "src": "art/uploads/mxd8ij1e-4asri.webp",
+              "x": 0.6347417168668781,
+              "y": 0.5,
+              "w": 0.9793517376227601,
+              "h": 0.6484596539361586,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.5,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 2
+            }
+          ],
+          "background": {
+            "src": "art/uploads/mxd8jaia-jkgko.webp",
+            "scale": 0.39,
+            "mirror": true,
+            "opacity": 0.13,
+            "x": 0.0021,
+            "y": 0
+          }
+        }
+      ],
+      "initial": 0
+    },
+    "mjq3mr76": {
+      "items": [],
+      "variants": [
+        {
+          "items": [
+            {
+              "id": "wdw7pzv1",
+              "src": "art/uploads/mxd8dioy-nhgg5.webp",
+              "x": 0.6152810106455039,
+              "y": 0.5,
+              "w": 0.6288931415718535,
+              "h": 0.759950604157917,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.00375,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.5,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 2
+            },
+            {
+              "id": "0r6ozw0y",
+              "src": "art/uploads/mxd8e0hb-schqx.webp",
+              "x": 1.5717466962755653,
+              "y": 0.45858018444201887,
+              "w": 0.6747296496747829,
+              "h": 0.5676491448917597,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.00375,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.5,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 2
+            },
+            {
+              "id": "yt15n0nh",
+              "src": "art/uploads/mxd8emqe-y8wso.webp",
+              "x": 2.4888723130737125,
+              "y": 0.5829014752336666,
+              "w": 0.5848764358212984,
+              "h": 0.5135179019218542,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.00375,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.5,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 2
+            },
+            {
+              "id": "pw2s6pp4",
+              "src": "art/uploads/mxd8ex4a-vkwkb.webp",
+              "x": 2.2286310283079196,
+              "y": 0.07834744075233824,
+              "w": 0.3074810709653064,
+              "h": 0.37481977978225545,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.00375,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.5,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 2
+            },
+            {
+              "id": "p5mq8vpv",
+              "src": "art/uploads/mxd8fie8-w706o.webp",
+              "x": 4.352916396377857,
+              "y": 0.45858018444201887,
+              "w": 0.761212666806613,
+              "h": 0.619910054854918,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.00375,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.5,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 2
+            },
+            {
+              "id": "znwdwmql",
+              "src": "art/uploads/mxd8gopa-etcyu.webp",
+              "x": 2.692544792611166,
+              "y": 0.07834744075233824,
+              "w": 0.3841656960585836,
+              "h": 0.31610346112983717,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.00375,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.5,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 2
+            },
+            {
+              "id": "5g3bzgp8",
+              "src": "art/uploads/mxd9dv91-2r02w.webp",
+              "x": 3.4333470909139994,
+              "y": 0.45858018444201887,
+              "w": 0.6289375034505232,
+              "h": 0.5063217381224067,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.022000000000000002,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.5,
+              "mount": "paper",
+              "frameW": 0.0088,
+              "edge": 1
+            }
+          ],
+          "background": {
+            "src": "art/uploads/mxd8jaia-jkgko.webp",
+            "scale": 0.16,
+            "mirror": true,
+            "opacity": 0.13,
+            "x": 0.0021,
+            "y": 0,
+            "rot": 90
+          }
+        }
+      ],
+      "initial": 0
+    }
+  },
+  "06": {}
+}

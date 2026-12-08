@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" preserveAspectRatio="none">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+      <!-- 1. long, slow wobble -->
+      <feTurbulence type="fractalNoise" baseFrequency="0.0025 0.0035" numOctaves="2" seed="41" result="n1"/>
+      <feDisplacementMap in="SourceGraphic" in2="n1" scale="50" xChannelSelector="R" yChannelSelector="G" result="d1"/>
+      <!-- 2. large, zoomed-in irregularities -->
+      <feTurbulence type="fractalNoise" baseFrequency="0.014 0.018" numOctaves="2" seed="48" result="n2"/>
+      <feDisplacementMap in="d1" in2="n2" scale="34" xChannelSelector="G" yChannelSelector="R" result="d2"/>
+      <!-- 3. only a light grain -->
+      <feTurbulence type="fractalNoise" baseFrequency="0.07 0.09" numOctaves="2" seed="54" result="n3"/>
+      <feDisplacementMap in="d2" in2="n3" scale="7" xChannelSelector="R" yChannelSelector="B" result="d3"/>
+      <!-- smooth the outline, then cut it crisp again -->
+      <feGaussianBlur in="d3" stdDeviation="3"/>
+      <feComponentTransfer><feFuncA type="discrete" tableValues="0 1"/></feComponentTransfer>
+    </filter>
+  </defs>
+  <rect x="40" y="36" width="1120" height="828" fill="#fff" filter="url(#rough)"/>
+</svg>

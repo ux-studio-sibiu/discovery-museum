@@ -1,5 +1,5 @@
-/* Zones: polygons drawn by hand over a room photo, one per wall (up to MAX a room). A stroke that starts inside a
-   zone stays inside it.
+/* Zones: polygons drawn by hand over a room photo, one per wall (up to MAX a room). A stroke paints every zone it
+   passes over, each with its own artwork (main.js partFor).
 
    Points are kept as shares of the photo's own width and height (u, v), so a zone stays on its wall whatever the
    window's size and however the photo is cropped to cover it. The page hands over the two conversions.
@@ -15,6 +15,7 @@
    - Delete removes the picked zone
    - a zone's perspective plane (togglePlane shows / hides it; always in use): drag its square corners to where a rectangle on
      that wall shows in the photo; corners snap to the zones' corners
+   - drag a blue plane edge to move it parallel, as a zone's edge (it stops short of collapsing: a plane keeps four)
 
    createZoneEditor({ svg, toPx, toUv, onChange, onMessage }) -> { zones, setZones, setEditing, zoneAt,
    select, remove, down, move, up, dblclick, contextmenu, key, render } */
@@ -101,7 +102,7 @@ export function createZoneEditor({ svg, toPx, toUv, onChange = () => {}, onMessa
   }
 
   // what the pointer is over, for the cursor and the highlight
-  ed.hoverKind = p => (draft ? 'draft' : hitPlane(p) >= 0 ? 'plane' : hitNode(p) ? 'node' : hitMid(p) ? 'mid' : hitEdge(p) ? 'edge' : ed.zoneAt(p[0], p[1]) >= 0 ? 'zone' : 'empty');
+  ed.hoverKind = p => (draft ? 'draft' : hitPlane(p) >= 0 ? 'plane' : hitPlaneEdge(p) >= 0 ? 'edge' : hitNode(p) ? 'node' : hitMid(p) ? 'mid' : hitEdge(p) ? 'edge' : ed.zoneAt(p[0], p[1]) >= 0 ? 'zone' : 'empty');
 
   // ---- the perspective plane: four corners standing for a rectangle on the zone's wall (top left, top right,
   // bottom right, bottom left), shown and edited for the picked zone only. Strokes in the zone paint the picture
@@ -112,6 +113,14 @@ export function createZoneEditor({ svg, toPx, toUv, onChange = () => {}, onMessa
     if (!planeShown(z) || !ed.editing) return -1;
     const q = planePx(z);
     for (let i = 0; i < 4; i++) if (Math.hypot(q[i][0] - p[0], q[i][1] - p[1]) < NODE_HIT) return i;
+    return -1;
+  }
+  // the picked zone's plane edge under a point (i: from corner i to corner i + 1), or -1
+  function hitPlaneEdge(p) {
+    const z = ed.zones[ed.selected];
+    if (!planeShown(z) || !ed.editing) return -1;
+    const q = planePx(z);
+    for (let i = 0; i < 4; i++) if (segmentDistance(p[0], p[1], q[i], q[(i + 1) % 4]) < EDGE_HIT) return i;
     return -1;
   }
   // a new plane: the zone's own four corners where it has four, else its bounding box
@@ -165,6 +174,7 @@ export function createZoneEditor({ svg, toPx, toUv, onChange = () => {}, onMessa
       // a plane switched off under the old eye (planeOff) comes back in use, hidden
       ...(z.plane || z.planeOff ? { plane: (z.plane || z.planeOff).map(p => [...p]) } : {}),
       ...(z.planeHidden || (!z.plane && z.planeOff) ? { planeHidden: true } : {}),
+      ...(z.stretch && z.stretch !== 1 ? { stretch: z.stretch } : {}), // its wall's width correction (the composer)
     }));
     // every zone paints through a plane: one from before that rule gets one now, from its own corners
     for (const z of ed.zones) if (!z.plane) z.plane = planeFor(z);
@@ -310,6 +320,15 @@ export function createZoneEditor({ svg, toPx, toUv, onChange = () => {}, onMessa
       ed.render();
       return;
     }
+    // then its blue edges, moved parallel as a zone's are; drawn over the zone's, they take the press where the two
+    // lie together (hide the plane to reach the zone's edge under it)
+    const pe = hitPlaneEdge(p);
+    if (pe >= 0) {
+      begin();
+      drag = { kind: 'plane-edge', zone: ed.selected, i: pe, start: p, orig: planePx(ed.zones[ed.selected]) };
+      ed.render();
+      return;
+    }
     const node = hitNode(p);
     if (node) {
       ed.selected = node.zone;
@@ -374,40 +393,80 @@ export function createZoneEditor({ svg, toPx, toUv, onChange = () => {}, onMessa
       const dx = p[0] - drag.start[0], dy = p[1] - drag.start[1];
       ed.zones[drag.zone].points = drag.orig.map(([x, y]) => toUv(x + dx, y + dy));
       if (drag.origPlane) ed.zones[drag.zone].plane = drag.origPlane.map(([x, y]) => toUv(x + dx, y + dy));
-    } else if (drag?.kind === 'edge') {
+    } else if (drag?.kind === 'edge' || drag?.kind === 'plane-edge') {
       moveEdge(p);
     } else if (drag?.kind === 'plane') {
       // snapping to any zone's corners: a plane corner usually sits on a wall's corner
       ed.zones[drag.zone].plane[drag.i] = toUv(...snap(p));
     }
     if (ed.editing) ed.render();
+    // mid-drag, a shape changed: what follows it live (the edge masks, the composer) can redraw; the undo step and
+    // everything else wait for the drop ('edit')
+    if (['node', 'move', 'edge', 'plane-edge', 'plane'].includes(drag?.kind)) onChange('drag');
   };
 
   // The dragged edge keeps its direction and moves only across itself (the pointer's travel along the edge's normal);
   // each end becomes where the moved line meets the edge before / after it, so the neighbours keep their direction
   // too. A neighbour parallel to the edge (no meeting point) lets that end simply shift with it.
+  // The same for a zone's outline (drag.kind 'edge') and for its plane ('plane-edge'). Worked out each time from the
+  // shape as it was when the drag began, so going back undoes what going on did.
+  //
+  // Nothing may hang off inside out. When the moved line passes the far corner of a neighbouring edge, that edge is
+  // used up: its corner goes, and the end carries on along the next edge round the outline (a zone keeps three corners
+  // at least). When the two ends cross, the edge has shrunk to nothing: both ends sit where the lines they slide on
+  // meet, one corner (merged on release). A plane must keep its four corners, so its edge simply goes no further.
   function moveEdge(p) {
+    const onPlane = drag.kind === 'plane-edge';
     const pts = drag.orig, n = pts.length, i = drag.i, j = (i + 1) % n;
-    const a = pts[i], b = pts[j], prev = pts[(i - 1 + n) % n], next = pts[(j + 1) % n];
+    const a = pts[i], b = pts[j];
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     const nx = -(b[1] - a[1]) / len, ny = (b[0] - a[0]) / len; // the edge's normal
-    let d = (p[0] - drag.start[0]) * nx + (p[1] - drag.start[1]) * ny;
-    // Where the neighbouring edges meet, the dragged edge has shrunk to nothing: it stops there, its two corners one
-    // (merged on release, as any corners dropped together), and never goes on past it, which would turn the zone
-    // inside out. Only on the side the neighbours close towards; on the other they part and the edge just grows.
-    const apex = meet(prev, a, b, next);
-    let collapsed = false;
-    if (apex) {
-      const dApex = (apex[0] - a[0]) * nx + (apex[1] - a[1]) * ny;
-      if (dApex !== 0 && Math.sign(d) === Math.sign(dApex) && Math.abs(d) >= Math.abs(dApex)) { d = dApex; collapsed = true; }
-    }
+    const d = (p[0] - drag.start[0]) * nx + (p[1] - drag.start[1]) * ny;
     const a2 = [a[0] + nx * d, a[1] + ny * d], b2 = [b[0] + nx * d, b[1] + ny * d];
-    const newA = collapsed ? apex : meet(a2, b2, prev, a) ?? a2;
-    const newB = collapsed ? apex : meet(a2, b2, b, next) ?? b2;
+    const removed = new Set();
+
+    // one end: from corner `start`, stepping round the outline (-1 back from a, +1 on from b), the first neighbouring
+    // edge the moved line meets within or beyond its near part; corners it cuts off on the way are removed
+    const endFrom = (start, step, other) => {
+      let k = start;
+      for (;;) {
+        const far = (k + step + n) % n; // the neighbouring edge runs from `far` to corner k
+        const canDrop = !onPlane && far !== other && !removed.has(far) && n - removed.size - 1 >= 3;
+        const q = meet(a2, b2, pts[far], pts[k]);
+        if (!q) {
+          // parallel to the moved line: passed already (it lies between where the edge was and where it is now), it is
+          // cut off too; else the end shifts across with the line
+          const s = (pts[far][0] - a[0]) * nx + (pts[far][1] - a[1]) * ny;
+          if (canDrop && Math.sign(s) === Math.sign(d) && Math.abs(s) < Math.abs(d)) { removed.add(far); k = far; continue; }
+          const sk = (pts[k][0] - a[0]) * nx + (pts[k][1] - a[1]) * ny;
+          return { q: [pts[k][0] + nx * (d - sk), pts[k][1] + ny * (d - sk)], line: [pts[far], pts[k]], t: 1 };
+        }
+        const ex = pts[k][0] - pts[far][0], ey = pts[k][1] - pts[far][1];
+        const t = ((q[0] - pts[far][0]) * ex + (q[1] - pts[far][1]) * ey) / (ex * ex + ey * ey || 1); // 0 at far, 1 at k
+        if (t >= 0 || !canDrop) return { q, line: [pts[far], pts[k]], t };
+        removed.add(far); // passed: that corner is cut off
+        k = far;
+      }
+    };
+    const A = endFrom(i, -1, j);
+    const B = endFrom(j, 1, i);
+    if (onPlane && (A.t < 0.02 || B.t < 0.02)) return; // a plane would lose a corner: it goes no further
+
+    let newA = A.q, newB = B.q;
+    // the ends crossed: the edge has shrunk to nothing, both at the meeting of the lines they slide on
+    if ((newB[0] - newA[0]) * (b[0] - a[0]) + (newB[1] - newA[1]) * (b[1] - a[1]) <= 0) {
+      if (onPlane) return;
+      const apex = meet(...A.line, ...B.line);
+      if (apex) newA = newB = apex;
+    }
+
+    const out = [];
+    for (let k = 0; k < n; k++) {
+      if (removed.has(k)) continue;
+      out.push(toUv(...(k === i ? newA : k === j ? newB : pts[k])));
+    }
     const z = ed.zones[drag.zone];
-    z.points = pts.map(q => toUv(...q));
-    z.points[i] = toUv(...newA);
-    z.points[j] = toUv(...newB);
+    if (onPlane) z.plane = out; else z.points = out;
   }
 
   // where line p1-p2 meets line p3-p4, or null when they are (nearly) parallel or meet absurdly far away

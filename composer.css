@@ -1,21 +1,38 @@
 /* Wall composer: the page's own parts. The panel, its tokens and controls come from the studio's css (vendor/) and
    the main page's style.css. */
 
+/* the walls, a row per variant, on one canvas filling the stage: the view moves by the camera (composer.js), dragged
+   and zoomed, never scrolled */
 .wall-stage {
   position: fixed; inset: 0;
+  overflow: hidden;
   background: #1a1a1a;
   touch-action: none;
 
-  canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  canvas { position: absolute; left: 0; top: 0; display: block; }
 
-  /* the cursor says what a press grabs (composer.js hover) */
+  /* the cursor says what a press grabs (composer.js hover): another wall is picked */
+  &[data-hover="wall"] { cursor: pointer; }
   &[data-hover="item"] { cursor: move; }
+  &[data-hover="background"] { cursor: move; } /* the background photo: a drag moves it across the wall */
+  &[data-hover="vertex"] { cursor: move; } /* a corner drags: the move cursor (ui-conventions) */
+  &[data-hover="pan"] { cursor: grab; }
+  &.is-panning, &.is-panning[data-hover] { cursor: grabbing; }
   &[data-hover="resize"] { cursor: nwse-resize; }
+  &[data-hover="resize-ne"] { cursor: nesw-resize; } /* the group box's top right and bottom left corners */
+  &[data-hover="add"] { cursor: copy; } /* Ctrl held over a picture: a click adds it to the pick (or takes it out) */
   &[data-hover="rotate"] { cursor: grab; }
+  /* Alt held: an eyedropper, the wall's settings copied; Ctrl+Alt: a syringe, injected into another wall; with
+     nothing copied yet, not allowed. The design system's copy / paste cursors (design-system/css/components.css,
+     from stop-motion-studio's colourCopy.ts): dark on a white outline, the tip the hotspot, a system cursor where an
+     svg one is refused. */
+  &[data-hover="copy"] { cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'24'%20height%3D'24'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cg%20stroke%3D'white'%20stroke-width%3D'4.5'%3E%3Cpath%20d%3D'm2%2022%201-1h3l9-9M3%2021v-3l9-9'%2F%3E%3Cpath%20d%3D'm15%206%203.4-3.4a2.1%202.1%200%201%201%203%203L18%209l.4.4a2.1%202.1%200%201%201-3%203l-3.8-3.8a2.1%202.1%200%201%201%203-3l.4.4Z'%2F%3E%3C%2Fg%3E%3Cg%20stroke%3D'%231f1c19'%20stroke-width%3D'2'%3E%3Cpath%20d%3D'm2%2022%201-1h3l9-9M3%2021v-3l9-9'%2F%3E%3Cpath%20fill%3D'%231f1c19'%20d%3D'm15%206%203.4-3.4a2.1%202.1%200%201%201%203%203L18%209l.4.4a2.1%202.1%200%201%201-3%203l-3.8-3.8a2.1%202.1%200%201%201%203-3l.4.4Z'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") 2 22, copy; }
+  &[data-hover="paste"] { cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'24'%20height%3D'24'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20stroke%3D'white'%20stroke-width%3D'4.5'%20d%3D'M18%202l4%204M17%207l3-3M19%209%208.7%2019.3c-1%201-2.5%201-3.4%200l-.6-.6c-1-1-1-2.5%200-3.4L15%205M9%2011l4%204M5%2019l-3%203M14%204l6%206'%2F%3E%3Cpath%20fill%3D'%231f1c19'%20d%3D'M9%2011%204.7%2015.3c-1%201-1%202.4%200%203.4l.6.6c1%201%202.4%201%203.4%200L13%2015Z'%2F%3E%3Cpath%20stroke%3D'%231f1c19'%20stroke-width%3D'2'%20d%3D'M18%202l4%204M17%207l3-3M19%209%208.7%2019.3c-1%201-2.5%201-3.4%200l-.6-.6c-1-1-1-2.5%200-3.4L15%205M9%2011l4%204M5%2019l-3%203M14%204l6%206'%2F%3E%3C%2Fsvg%3E") 2 22, crosshair; }
+  &[data-hover="blocked"] { cursor: not-allowed; }
 
   /* shown while a file is dragged over the window */
   .drop-hint {
-    position: absolute; inset: var(--panel-gap);
+    position: fixed; inset: var(--panel-gap);
     display: grid; place-items: center;
     border: 2px dashed #ffffff; color: #ffffff;
     font: 700 12px var(--ui-mono); letter-spacing: .18em; text-transform: uppercase;
@@ -26,7 +43,7 @@
 
   /* a passing warning, bottom-left, clear of the panel's corner */
   .stage-badge {
-    position: absolute; bottom: var(--panel-gap); left: var(--panel-gap);
+    position: fixed; bottom: var(--panel-gap); left: var(--panel-gap);
     padding: 4px 8px;
     background: var(--bg); color: var(--ink); border: 2px solid var(--ink);
     font: 700 10px/1.4 var(--ui-mono); letter-spacing: .1em; text-transform: uppercase;
@@ -40,13 +57,30 @@
 .picture-picker {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px;
 
-  button {
+  .image-tile:not(.action-tile) {
     position: relative; aspect-ratio: 1; height: auto; min-width: 0; padding: 0;
     border: 1px solid var(--ink); background: var(--wash) center / cover no-repeat;
     cursor: copy;
   }
-  button:hover { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .image-tile:not(.action-tile):hover { outline: 2px solid var(--ink); outline-offset: 1px; }
 }
+
+/* The picker's last two tiles bring a picture in: a random one (the studio's dice), then an upload. Dotted squares,
+   the mark over the name, a grey wash under the pointer. Copied from the design system's image picker
+   (casedeschise/design-system/css/components.css, .image-tile.action-tile). */
+.picture-picker .image-tile.action-tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  width: 100%; height: auto; min-width: 0; aspect-ratio: 1; margin: 0; padding: 0; box-sizing: border-box;
+  background: none; border: 2px dotted var(--ink); border-radius: 0; color: var(--ink);
+  font: 700 9px var(--ui-mono); letter-spacing: .1em; text-transform: uppercase;
+  cursor: pointer;
+}
+.picture-picker .image-tile.action-tile::before { width: 16px; height: 16px; margin: 0; }
+.picture-picker .image-tile.action-tile .tile-name { text-align: center; line-height: 1.25; }
+.picture-picker .image-tile.action-tile:hover { background: var(--wash); color: var(--ink); }
+/* the keyboard's ring only */
+.picture-picker .image-tile.action-tile:focus-visible, .picture-picker .image-tile.action-tile:has(:focus-visible) { outline: 2px dashed var(--ink); outline-offset: 1px; }
+.picture-picker .image-tile.random-tile.is-loading { cursor: progress; opacity: .5; } /* a photo on its way */
 
 /* the picked picture's controls: shown only while one is picked */
 .item-group {
@@ -54,12 +88,116 @@
   .item-empty { margin: 0; font-size: 10px; color: var(--muted); }
   &.has-item .item-controls { display: block; }
   &.has-item .item-empty { display: none; }
-  h3 #itemDelete { visibility: hidden; }
-  &.has-item h3 #itemDelete { visibility: visible; }
+  h3 :is(#itemDelete, #itemBack, #itemFront) { visibility: hidden; }
+  &.has-item h3 :is(#itemDelete, #itemBack, #itemFront) { visibility: visible; }
 }
 /* a colour after a slider's value, no label of its own */
 .item-controls .row > output + .nudge-pair + input[type="color"],
 .item-controls .row > output + input[type="color"] { margin-left: 6px; }
 
+/* the picture's stacking, in its title (no icon for it in the sets, so drawn here as the studio's 20 x 20 marks):
+   two overlapping squares, the one that ends up on top solid. To front: the front one solid over an outlined back
+   one; to back: the back one solid, behind an outlined front one. */
+[data-mark="to-front"] { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M1 1H12V12H1Z M2.5 2.5V10.5H10.5V2.5Z M8 8H19V19H8Z'/%3E%3C/svg%3E"); }
+[data-mark="to-back"] { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M1 1H12V6.5H6.5V12H1Z M8 8H19V19H8Z M9.5 9.5V17.5H17.5V9.5Z'/%3E%3C/svg%3E"); }
+
 .btnrow button, .uploadbtn { border-width: 2px; }
 .btnrow [data-mark]::before { width: 11px; height: 11px; }
+
+/* mount: passe-partout or paper; the torn edge's choice shows only for paper */
+.item-group .edge-row { display: none; }
+.item-group.is-paper .edge-row { display: flex; }
+.item-group.is-paper .frame-row { display: none; } /* paper hangs unframed */
+/* plain: straight on the wall, nothing round it to set */
+.item-group.is-plain :is(.frame-row, .mat-row, .shadow-row) { display: none; }
+.edge-chips label { min-width: 26px; justify-content: center; }
+
+/* the wall's background: one button for the photo, its thumbnail at its start (a hatched square while there is
+   none), then the colour and remove */
+.bg-row {
+  gap: 8px;
+  .bg-pick { flex: 1 1 auto; justify-content: flex-start; padding-left: 2px; }
+  .bg-thumb {
+    flex: none; width: 30px; height: calc(var(--ctl) - 6px);
+    border: 1px solid var(--ink);
+    background: repeating-linear-gradient(45deg, var(--wash) 0 4px, var(--bg) 4px 8px);
+  }
+  .bg-thumb.has-image { background: var(--wash) center / cover no-repeat; }
+  .bg-pick:hover .bg-thumb { border-color: var(--bg); }
+  #bgRemove[hidden] { display: none; }
+}
+.bg-option[hidden] { display: none; }
+
+/* the picked picture itself: its thumb (a click replaces it), then the dice */
+.pic-row {
+  gap: 8px;
+  .pic-thumb {
+    flex: none; width: 34px; height: 26px; cursor: pointer;
+    border: 1px solid var(--ink);
+    background: var(--wash) center / cover no-repeat;
+  }
+  .pic-thumb:hover { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .pic-thumb:has(:focus-visible) { outline: 2px dashed var(--ink); outline-offset: 1px; }
+  #picRandom.is-loading { cursor: progress; opacity: .5; }
+}
+
+/* moving the picture in its window (crop mode, a double-click on it): a hand */
+.wall-stage[data-hover="crop"] { cursor: grab; }
+.wall-stage.is-cropping[data-hover="crop"] { cursor: grabbing; }
+.wall-stage[data-hover="side-x"] { cursor: ew-resize; }
+.wall-stage[data-hover="side-y"] { cursor: ns-resize; }
+
+/* the shadow row's cog, after its fine-tune arrows: opens the shadow dial */
+.row > .row-cog { order: 1; flex: none; margin-left: 6px; }
+.row > .row-cog::before { width: 12px; height: 12px; }
+
+/* the cog open: drawn pressed, as the zone rows' tools */
+.row > .row-cog.is-open { background: var(--ink); color: var(--bg); }
+
+/* The shadow dial (composer.js), dropping down under the shadow row's cog, its right edge on the cog's: a ring with
+   the picture in its middle and its shadow falling the knob's way; the knob's angle is the direction, its distance
+   from the middle the strength. A popover, so it sits over everything. */
+.shadow-pop {
+  position: fixed; inset: auto; margin: 0; padding: 8px 8px 6px;
+  translate: -100% 0;
+  background: var(--bg); color: var(--ink); border: 2px solid var(--ink);
+  outline: 2px solid #ffffff; /* the white ring outside the black edge, on the dark stage */
+  font: 700 9px var(--ui-mono); letter-spacing: .1em; text-transform: uppercase;
+
+  .dial {
+    position: relative; width: 112px; height: 112px;
+    border: 2px solid var(--ink); border-radius: 50%; box-sizing: border-box;
+    background: repeating-conic-gradient(from -2deg, var(--ink) 0 4deg, transparent 4deg 45deg); /* a tick every 45 degrees */
+    touch-action: none; cursor: move; /* a dragged point: the move cursor (ui-conventions) */
+  }
+  /* the inner rim: where the ticks stop */
+  .dial::after {
+    content: ""; position: absolute; inset: 6px; border-radius: 50%;
+    background: var(--bg); pointer-events: none;
+  }
+  .dial-picture, .dial-shadow {
+    position: absolute; left: 50%; top: 50%; z-index: 1;
+    width: 28px; height: 34px; margin: -17px 0 0 -14px;
+    pointer-events: none;
+  }
+  .dial-picture { background: var(--wash); border: 3px solid var(--ink); box-sizing: border-box; }
+  .dial-shadow { background: #000000; filter: blur(3px); }
+  .dial-knob {
+    position: absolute; left: 50%; top: 50%; z-index: 2;
+    width: 10px; height: 10px; margin: -5px 0 0 -5px;
+    background: var(--ink); border: 2px solid var(--bg); border-radius: 50%; box-sizing: border-box;
+    box-shadow: 0 0 0 1px var(--ink);
+    pointer-events: none;
+  }
+
+  .dial-readout { display: flex; justify-content: space-between; margin: 6px 0 0; }
+}
+
+/* the variants' rows dragged up or down by their names (composer.js startVariantDrag): the dragged row dashed, a line
+   where it would land */
+.variant-list {
+  &.is-sorting, &.is-sorting .row-load { cursor: grabbing; }
+  .zone-row.is-dragged { outline: 1px dashed currentColor; outline-offset: -2px; }
+  .zone-row.is-drop-above { box-shadow: inset 0 2px 0 var(--ink); }
+  .zone-row.is-drop-below { box-shadow: inset 0 -2px 0 var(--ink); }
+}

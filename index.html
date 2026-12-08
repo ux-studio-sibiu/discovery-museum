@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Discovery Museum</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"> <!-- the raum project's favicon, copied in -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -14,13 +15,16 @@
 </head>
 <body>
   <!-- the room photo, the paint (multiplied onto it, kept to the zones or the white walls), the soft-edge overlay and the zones while drawing, the brush -->
-  <main class="stage">
+  <main class="stage is-loading">
     <!-- the picture, shrunk as one while drawing zones (zoomed out): the whole photo dimmed behind, for the parts the
          window crops off, then the window's own layers, framed -->
     <div class="view">
       <img class="room-full" alt="">
       <canvas class="room"></canvas>
       <canvas class="paint"></canvas>
+      <div class="wall-pictures"></div>
+      <!-- people standing in the room, in front of the walls (people.js) -->
+      <div class="people"></div>
       <canvas class="soft-view"></canvas>
       <div class="view-frame"></div>
     </div>
@@ -29,10 +33,19 @@
     <span class="stage-badge" role="status" aria-live="polite"></span>
   </main>
 
+  <!-- the visitors' room navigation, bottom centre over the room (outside the panel, so it stays when the panel is
+       minimized): a group of three buttons, the same previous / next as the titlebar's stepper, in the rooms' order,
+       and between them the room's number, which clears the walls (as the brush's trashcan does) -->
+  <nav class="room-nav" aria-label="Rooms">
+    <button type="button" class="iconbtn room-prev" data-mark="prev" title="The previous room (left arrow)" aria-label="Previous room"></button>
+    <button type="button" class="room-number room-clear" aria-live="polite" title="Clear the walls: start this room afresh" aria-label="Clear the walls">01</button>
+    <button type="button" class="iconbtn room-next" data-mark="next" title="The next room (right arrow)" aria-label="Next room"></button>
+  </nav>
+
   <button id="panelShow" data-mark="plus">Maximize edit panel</button>
   <aside class="panel" id="panel">
     <div class="phead">
-      <!-- the room: the previous / next photo, in the same shuffled order as the arrow keys (main.js stepRoom). The
+      <!-- the room: the previous / next photo, in the rooms' own order, as the arrow keys (main.js stepRoom). The
            room itself is the hidden input below the stepper, kept for the tab with the other controls. -->
       <div class="room-stepper">
         <button id="roomPrev" class="iconbtn" data-mark="prev" title="The previous room (left arrow)" aria-label="Previous room"></button>
@@ -46,35 +59,57 @@
     </div>
     <div class="pbody">
       <div class="grp" data-fold="brush">
-        <h3><span class="chev"></span>Brush<button id="clearPaint" class="iconbtn" data-mark="trash" title="Clear the walls: every stroke goes" aria-label="Clear the walls"></button></h3>
+        <h3><span class="chev"></span>Brush<button id="copyBrush" class="iconbtn" data-mark="copy" title="Copy the brush settings to the clipboard as JSON: size, flow, softness, spacing, scatter and people every" aria-label="Copy brush settings JSON"></button><button id="clearPaint" class="iconbtn" data-mark="trash" title="Clear the walls: every stroke goes" aria-label="Clear the walls"></button></h3>
         <div class="grp-body">
-          <!-- what each press paints: an artwork from art/, or a fresh random photo (picsum.photos, a new /seed/ each time) -->
-          <div class="row"><label>artwork</label><div class="chips">
-            <label title="Each press paints a random artwork from the art folder"><input type="radio" name="artwork" value="folder" checked>art folder</label>
-            <label data-mark="randomize" class="random-chip" title="Each press paints a fresh random photo from picsum.photos (needs a connection)"><input type="radio" name="artwork" value="random">random photo</label>
-          </div></div>
-          <div class="row"><label>size</label><input type="range" name="size" min="10" max="600" step="1" value="160" title="The brush's diameter, in screen pixels"><output>160</output></div>
-          <div class="row"><label>flow</label><input type="range" name="flow" min="0.01" max="1" step="0.01" value="0.1" title="How much of the artwork one stamp lays down: low needs many strokes for a full reveal"><output>0.10</output></div>
-          <div class="row"><label>softness</label><input type="range" name="softness" min="0" max="1" step="0.01" value="0.7" title="0 a hard-edged cloud, 1 all feather"><output>0.70</output></div>
-          <div class="row"><label>spacing</label><input type="range" name="spacing" min="0.02" max="1.5" step="0.01" value="0.25" title="The gap between stamps along a stroke, as a share of the size: low lays paint on fast, high leaves dotted trails"><output>0.25</output></div>
-          <div class="row"><label>scatter</label><input type="range" name="scatter" min="0" max="1" step="0.01" value="0.15" title="Stamps wander off the line, as a share of the size"><output>0.15</output></div>
+          <!-- the brush's own settings, dropping down under the brush button as the composer's shadow dial does (main.js):
+               a popover, so it sits over everything; a click outside or Esc closes it. The row reads the size and flow. -->
+          <div class="row brush-row"><label>brush</label><span class="brush-sum"></span><button type="button" id="brushButton" class="iconbtn row-cog" popovertarget="brushPop" data-mark="brush" title="The brush: size, flow, softness, spacing and scatter" aria-label="Brush settings"></button></div>
+          <div id="brushPop" class="brush-pop" popover>
+            <div class="row"><label>size</label><input type="range" name="size" min="10" max="600" step="1" value="230" title="The brush's diameter, in screen pixels"><output>230</output></div>
+            <div class="row"><label>flow</label><input type="range" name="flow" min="0.01" max="1" step="0.01" value="0.39" title="How much of the artwork one stamp lays down: low needs many strokes for a full reveal"><output>0.39</output></div>
+            <div class="row"><label>softness</label><input type="range" name="softness" min="0" max="1" step="0.01" value="0.7" title="0 a hard-edged cloud, 1 all feather"><output>0.70</output></div>
+            <div class="row"><label>spacing</label><input type="range" name="spacing" min="0.02" max="1.5" step="0.01" value="0.22" title="The gap between stamps along a stroke, as a share of the size: low lays paint on fast, high leaves dotted trails"><output>0.22</output></div>
+            <div class="row"><label>scatter</label><input type="range" name="scatter" min="0" max="1" step="0.01" value="0.15" title="Stamps wander off the line, as a share of the size"><output>0.15</output></div>
+          </div>
+          <div class="row"><label>people every</label><input type="range" name="people-step" min="5" max="50" step="5" value="20" title="How much painting brings a person in, in % of the walls: the first comes in at this much, the next at twice as much, and so on up to 40%; after that one comes or goes every this much more paint"><output>20</output></div>
         </div>
       </div>
-      <!-- zones: a polygon per wall, drawn by hand and kept per room (zones.js); a stroke stays in the zone it starts in -->
+      <!-- zones: a polygon per wall, drawn by hand and kept per room (zones.js); a stroke paints every zone it passes over -->
       <div class="grp" data-fold="zones" data-fold-name="zones">
-        <h3><span class="chev"></span><label class="toggle" title="Switch between painting and drawing the room's zones. Drawing: click each corner, then the first one (or double-click, or Enter) to close; drag corners, edges (they move parallel) or whole zones; drag the dot on a hovered edge to add a corner; right-click a corner to remove it; Delete removes the picked zone; Ctrl+Z / Ctrl+Shift+Z undo and redo"><input type="checkbox" name="edit-zones" role="switch"><span class="toggle-label"><span class="when-off">painting zones</span><span class="when-on">drawing zones</span></span><span class="knob"></span></label><button id="undoZones" class="iconbtn" data-mark="undo" title="Undo the last zone edit (Ctrl+Z while drawing zones)" aria-label="Undo zone edit" disabled></button><button id="redoZones" class="iconbtn" data-mark="redo" title="Redo (Ctrl+Shift+Z or Ctrl+Y while drawing zones)" aria-label="Redo zone edit" disabled></button><button id="copyZones" class="iconbtn" data-mark="copy" title="Copy every room's zones to the clipboard as JSON: the same as zones.json" aria-label="Copy zones JSON"></button><button id="downloadZones" class="iconbtn" data-mark="download" title="Download zones.json, every room's zones: put it in rooms/ and they come with the page for anyone" aria-label="Download zones.json"></button></h3>
+        <h3><span class="chev"></span><label class="toggle" title="Switch between painting and drawing the room's zones. Drawing: click each corner, then the first one (or double-click, or Enter) to close; drag corners, edges (they move parallel) or whole zones; drag the dot on a hovered edge to add a corner; right-click a corner to remove it; Delete removes the picked zone; Ctrl+Z / Ctrl+Shift+Z undo and redo"><input type="checkbox" name="edit-zones" role="switch"><span class="toggle-label"><span class="when-off">painting zones</span><span class="when-on">drawing zones</span></span><span class="knob"></span></label><button id="composeWalls" class="iconbtn" data-mark="compose" title="Compose the walls: each zone's wall straight on, in a page of its own, to hang pictures on. Strokes in a zone then reveal its wall" aria-label="Compose the walls" disabled></button><button id="copyZones" class="iconbtn" data-mark="copy" title="Copy every room's zones to the clipboard as JSON: the same as zones.json" aria-label="Copy zones JSON"></button><button id="downloadZones" class="iconbtn" data-mark="download" title="Download zones.json, every room's zones: put it in rooms/ and they come with the page for anyone" aria-label="Download zones.json"></button></h3>
         <div class="grp-body">
-          <div class="zone-list" role="list"></div>
           <!-- no name: the view, not a setting; it applies only while drawing zones (the wheel over the photo too) -->
-          <div class="row"><label>zoom out</label><input type="range" id="zoneZoom" min="0.25" max="1" step="0.01" value="1" title="While drawing zones: shrink the view to reach past the window's edges (the wheel over the photo does it too); the photo the window crops off shows dimmed"><output>1.00</output></div>
-          <!-- the wall composer (composer.html) for the picked zone, if its plane is on: its wall straight on, pictures
-               hung on it. Each zone's plane goes on and off by the eye in its row (main.js renderZoneList). -->
-          <div class="row"><label>wall</label><div class="btnrow">
-            <button type="button" id="planeFront" title="Open this zone's wall seen straight on, in a page of its own, to hang pictures on it (frames, passe-partouts, shadows). Strokes in the zone then reveal that wall" hidden>compose wall</button>
-          </div></div>
-          <!-- no name: the value is each zone's own, saved with the zones (main.js showZoneSoft) -->
-          <div class="row"><label>padding</label><input type="range" id="zonePad" min="0" max="0.1" step="0.002" value="0"><output>0.000</output></div>
-          <div class="row"><label>soft edges</label><input type="range" id="zoneSoft" min="0" max="0.2" step="0.005" value="0.04"><output>0.040</output></div>
+          <div class="row"><label>zoom</label><input type="range" id="zoneZoom" min="0.25" max="1.5" step="0.01" value="1" title="While drawing zones: below 1 shrinks the view to reach past the window's edges (the photo the window crops off shows dimmed), above 1 enlarges it for fine corners; the wheel over the photo does it too"><output>1.00</output></div>
+          <!-- the room's zones, a row each (main.js renderZoneList): its name, then on the picked one a cog (its edge
+               settings, below) and the wall composer (composer.html), then on every one its plane's eye and a trashcan -->
+          <div class="zone-area">
+            <div class="zone-list" role="list"></div>
+            <!-- the picked zone's edge settings, dropped below its row by the cog. No names: the values are the zone's
+                 own, saved with the zones (main.js showZoneSoft) -->
+            <div class="zone-settings" role="dialog" aria-label="Zone edges" hidden>
+              <div class="row"><label>padding</label><input type="range" id="zonePad" min="0" max="0.1" step="0.002" value="0"><output>0.000</output></div>
+              <div class="row"><label>soft edge</label><input type="range" id="zoneSoft" min="0" max="0.2" step="0.005" value="0.04"><output>0.040</output></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- people: silhouettes standing in the room for scale, kept per room (people.js). The switch places them: drag one
+           by its feet, its top handles (or the wheel) size it, F mirrors it, Delete removes it. Painting, they fade
+           in one by one as the walls fill: the first at 10% painted, the second at 20%, and so on -->
+      <div class="grp" data-fold="people">
+        <h3><span class="chev"></span><label class="toggle" title="Switch between painting and placing people. Placing: drag a person to move it; its top corners (or the wheel over it) size it, its feet staying put; F mirrors it, arrows nudge it, Delete removes it, Esc lets go"><input type="checkbox" name="edit-people" role="switch"><span class="toggle-label"><span class="when-off">people</span><span class="when-on">placing people</span></span><span class="knob"></span></label><button id="clearPeople" class="iconbtn" data-mark="trash" title="Take every person out of this room" aria-label="Remove all people"></button><button id="copyPeople" class="iconbtn" data-mark="copy" title="Copy every room's people to the clipboard as JSON: the same as people.json" aria-label="Copy people JSON"></button><button id="downloadPeople" class="iconbtn" data-mark="download" title="Download people.json, every room's people: put it in rooms/ and they come with the page for anyone" aria-label="Download people.json"></button></h3>
+        <div class="grp-body">
+          <!-- the room's people in order, a row each (main.js renderPeopleList): drag a thumbnail to reorder; the order is
+               when each comes in while painting, the first at 10% of the walls painted, the next at 20%... The last row
+               is the + box, an empty thumbnail: it drops down a tile per silhouette, and a click on one stands it in
+               the room, last in the order, and switches to placing -->
+          <div class="zone-list people-list" role="list" aria-label="People in this room, in the order they come in">
+            <div class="people-add">
+              <button type="button" class="add-box" data-mark="plus" aria-haspopup="true" aria-expanded="false" title="Add a person to this room" aria-label="Add a person"></button>
+              <div class="people-picker" role="list" aria-label="People to add" hidden></div>
+            </div>
+          </div>
+          <div class="row"><label>opacity</label><input type="range" name="people-opacity" min="0.1" max="1" step="0.01" value="1" title="How dark the people are: 1 solid black"><output>1.00</output></div>
         </div>
       </div>
     </div>

@@ -20,6 +20,7 @@
      hint(entry)        // the shimmer on one found picture (null: none)
      reveal(key)        // one found: clickable and focusable from then on
      isRevealed(key)
+     revealedKeys(), setReveals(keys)   // the found ones, read and set as a whole (the brush's undo)
      paintMask(entry, mask, share) // a hidden video seen through this canvas's alpha (its window's paint), share
                                    // of it painted (0 to 1)
      resetReveals()     // every picture hidden again (the paint was cleared, or another room)
@@ -325,6 +326,13 @@ export function createWallPictures({ layer }) {
     if (entry) showState(entry);
   };
   api.isRevealed = key => revealed.has(key);
+  // the found ones, as keys, and exactly those found (the brush's undo and redo)
+  api.revealedKeys = () => [...revealed];
+  api.setReveals = keys => {
+    revealed.clear();
+    for (const key of keys) revealed.add(key);
+    for (const entry of api.entries) showState(entry);
+  };
   api.resetReveals = () => {
     revealed.clear();
     for (const entry of api.entries) showState(entry);

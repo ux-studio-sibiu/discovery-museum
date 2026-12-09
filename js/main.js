@@ -23,6 +23,7 @@ import { createPeople, SHAPES, shapeSrc } from './people.js';
 import { viewOf } from './plane-view.js';
 import { variantOf, poolOf, initialOf } from './variants.js';
 import { createPeopleList } from './people-list.js';
+import { createStrokeHistory } from './stroke-history.js';
 import { drawComposition, loadImagesOf, loadEdges, pictureCorners } from './compose.js';
 
 const STAMP_COUNT = 5; // cloud stamps to pick from, one per stroke
@@ -70,8 +71,43 @@ function canvasOf(map, id) {
   if (!c) { c = document.createElement('canvas'); c.width = W; c.height = H; map.set(id, c); }
   return c;
 }
+// Undo and redo of brush strokes (stroke-history.js): each stroke's paint, and what it set off, taken back and brought
+// back. A new room, the walls cleared or the window resized start a fresh history.
+const strokes = createStrokeHistory({
+  layersOf: id => (zones?.zones.some(z => z.id === id) ? { layer: canvasOf(zoneLayers, id), touch: canvasOf(zoneTouches, id), base: zoneBases.get(id) } : null),
+  setBase: (id, on) => (on ? canvasOf(zoneBases, id) : (zoneBases.delete(id), null)),
+  settle: id => { for (const job of [...fills]) if (!id || job.zone === id) job.finish(); },
+  readState: () => ({
+    ink, shuffling: shuffling && { ...shuffling },
+    shown: people.list.filter(p => people.isShown(p)),
+    revealed: wallPictures.revealedKeys(),
+    variant: new Map(zoneVariant), layerNo: new Map(zoneLayerNo),
+  }),
+  writeState: s => {
+    ink = s.ink;
+    shuffling = s.shuffling && { ...s.shuffling };
+    // the walls whose variant the step changed: their compositions laid anew, and the pictures with them
+    const changed = zones.zones.filter(z => zoneVariant.get(z.id) !== s.variant.get(z.id) || layerNoOf(z) !== (s.layerNo.get(z.id) ?? 0));
+    zoneVariant.clear();
+    for (const [id, v] of s.variant) zoneVariant.set(id, v);
+    zoneLayerNo.clear();
+    for (const [id, n] of s.layerNo) zoneLayerNo.set(id, n);
+    for (const z of changed) prepareZone(z);
+    wallPictures.setReveals(s.revealed);
+    if (changed.length) buildWallPictures();
+    people.show(s.shown.filter(p => people.list.includes(p)));
+    strokeParts = null;
+    queueVideoMasks();
+    queueRender();
+  },
+  onChange: () => {
+    document.getElementById('undoStroke').disabled = !strokes.canUndo;
+    document.getElementById('redoStroke').disabled = !strokes.canRedo;
+  },
+});
 // every wall back to the room's variant: nothing kept under its paint, no touches counted
 function resetTurns() {
+  strokes.reset();
   zoneLayerNo.clear();
   zoneBases.clear();
   zoneTouches.clear();
@@ -347,6 +383,7 @@ function resize() {
   });
 
   W = w; H = h;
+  strokes.reset();
   for (const c of [roomCanvas, paintView, zoneMask, softView, layerTemp, compose]) { c.width = W; c.height = H; }
   for (const [c, copy] of oldLayers) {
     c.width = W; c.height = H;
@@ -410,6 +447,8 @@ function partFor(i) {
       g.fillRect(0, 0, W, H);
       g.globalCompositeOperation = 'source-over';
     }
+    const b = zoneBox(i);
+    strokes.touch(z.id, b); // as it was, for undo, before the stroke's first dab here
     part = { z, ctx: canvasOf(zoneLayers, z.id).getContext('2d'), touch: canvasOf(zoneTouches, z.id).getContext('2d'), base: zoneBases.get(z.id)?.getContext('2d'), clip: zonePath(i), art: c, pattern: null };
   }
   strokeParts.set(i, part);
@@ -520,6 +559,7 @@ function dab(x, y) {
     const part = partFor(i);
     if (!part) return;
     fillDab(part, part.ctx, part.clip, s, left, top);
+    strokes.grow(part.z.id, { x0: left, y0: top, x1: left + s, y1: top + s });
     laid = true;
     // the brush's footprint, whatever it laid (bare wall round the pictures lays nothing): what zoneShare counts
     part.touch.save();
@@ -609,6 +649,7 @@ stage.addEventListener('pointerdown', e => {
   peopleTimer = setInterval(() => { if (drawing) revealPeople(); }, PEOPLE_EVERY);
   last = toCanvas(e);
   carry = 0;
+  strokes.begin();
   scatterDab(last.x, last.y);
   queueRender();
 });
@@ -667,20 +708,22 @@ const endStroke = e => {
   const p = press;
   press = null;
   if (e.type === 'pointerup' && p?.entry && Math.hypot(e.clientX - p.x, e.clientY - p.y) < CLICK_MOVE && performance.now() - p.t < CLICK_TIME) {
+    strokes.end(); // what the press laid all the same
     wallPictures.open(p.entry);
     return;
   }
   // on every wall the stroke crossed: a picture brushed in far enough shows, and a wall touched past TURN in sight
   // (or with PIECES_TURN of its pictures' area covered) turns to another variant, for the next stroke to paint over it
+  const turned = [];
   if (painted && strokeParts) {
-    let turned = false;
     for (const part of strokeParts.values()) {
       if (!part) continue;
       checkReveals(part);
-      if (readyToTurn(part.z) && turnVariant(part.z)) turned = true;
+      if (readyToTurn(part.z) && turnVariant(part.z)) turned.push(part.z.id);
     }
-    if (turned) buildWallPictures();
+    if (turned.length) buildWallPictures();
   }
+  if (painted) strokes.end(turned); // one undo step: the stroke, its fills and its turns (the people after it count too)
   if (painted) revealPeople(); // the walls fuller: the next people in, in order
 };
 stage.addEventListener('pointerup', endStroke);
@@ -713,8 +756,16 @@ addEventListener('keydown', e => {
     e.preventDefault();
     return;
   }
-  if (params['edit-zones'] && zones.key(e)) e.preventDefault();
+  if (params['edit-zones'] && zones.key(e)) { e.preventDefault(); return; }
+  // painting: Ctrl+Z takes back the last stroke, Ctrl+Shift+Z or Ctrl+Y brings it back (the zones tab has its own)
+  const key = e.key.toLowerCase();
+  if (!params['edit-zones'] && !params['edit-people'] && (e.ctrlKey || e.metaKey) && (key === 'z' || key === 'y')) {
+    e.preventDefault();
+    if (key === 'y' || e.shiftKey) strokes.redo(); else strokes.undo();
+  }
 });
+document.getElementById('undoStroke').addEventListener('click', () => strokes.undo());
+document.getElementById('redoStroke').addEventListener('click', () => strokes.redo());
 
 // ---- zones: kept per room, by the room's file name ----
 // rooms/zones.json (downloaded from the panel and put there) gives every visitor the zones; what is drawn here is
@@ -1299,7 +1350,7 @@ async function turnFoundWalls() {
     if (visibleArt.get(z.id) !== entry || zoneBases.has(z.id) || !zones.zones.includes(z)) continue;
     if (turnVariant(z)) turned = true;
   }
-  if (turned) buildWallPictures();
+  if (turned) { strokes.reset(); buildWallPictures(); }
 }
 
 // ---- the composed walls' pictures as crisp elements (wall-pictures.js): hidden until brushed in past REVEAL of
@@ -1496,6 +1547,7 @@ function fillIn(part, corners) {
   const x0 = Math.max(0, Math.floor(Math.min(...xs))), y0 = Math.max(0, Math.floor(Math.min(...ys)));
   const bw = Math.min(W, Math.ceil(Math.max(...xs))) - x0, bh = Math.min(H, Math.ceil(Math.max(...ys))) - y0;
   if (bw <= 0 || bh <= 0) return;
+  strokes.grow(part.z.id, { x0, y0, x1: x0 + bw, y1: y0 + bh }); // the stroke's undo step takes the fill in too
   const mw = Math.max(1, Math.round(bw * FILL_SCALE)), mh = Math.max(1, Math.round(bh * FILL_SCALE));
   const n = mw * mh;
   // the artwork under the picture, kept: the zone's artwork canvas is laid anew for the next stroke (another variant,

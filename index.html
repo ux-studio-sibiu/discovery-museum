@@ -67,7 +67,7 @@
     <div class="pbody">
       <div class="pane" id="pane-brush" role="tabpanel" aria-labelledby="tab-brush">
       <div class="grp" data-section="brush">
-        <h3>Brush<button id="clearPaint" class="iconbtn" data-mark="trash" title="Clear the walls: every stroke goes" aria-label="Clear the walls"></button></h3>
+        <h3>Brush<button id="undoStroke" class="iconbtn" data-mark="undo" title="Undo the last stroke (Ctrl+Z)" aria-label="Undo stroke" disabled></button><button id="redoStroke" class="iconbtn" data-mark="redo" title="Redo the stroke (Ctrl+Shift+Z)" aria-label="Redo stroke" disabled></button><button id="clearPaint" class="iconbtn" data-mark="trash" title="Clear the walls: every stroke goes" aria-label="Clear the walls"></button></h3>
         <div class="grp-body">
           <!-- the brush's own settings, dropping down under the brush button as the composer's shadow dial does (main.js):
                a popover, so it sits over everything; a click outside or Esc closes it. The row reads the size and flow. -->

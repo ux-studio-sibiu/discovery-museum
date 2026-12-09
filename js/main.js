@@ -24,6 +24,7 @@ import { viewOf } from './plane-view.js';
 import { variantOf, poolOf, initialOf } from './variants.js';
 import { createPeopleList } from './people-list.js';
 import { createStrokeHistory } from './stroke-history.js';
+import { mountComposer } from './composer-app.js';
 import { drawComposition, loadImagesOf, loadEdges, pictureCorners } from './compose.js';
 
 const STAMP_COUNT = 5; // cloud stamps to pick from, one per stroke
@@ -491,6 +492,7 @@ let roomToken = 0;
 async function setRoom(index) {
   const room = ROOMS[index];
   if (!room) return;
+  if (composer && composer.room !== room.name) { unmountComposer(); composeZone = null; } // what it kept is kept first
   const token = ++roomToken;
   const fade = roomImage ? startCrossfade() : null; // not on the first room
   try {
@@ -517,6 +519,7 @@ async function setRoom(index) {
     showZoneSoft();
     showComposeButton();
     buildZoneMask();
+    if (params.compose && !composer) mountRoomComposer(); // composing: on the new room's walls
     await Promise.race([
       compositionsReady.then(() => { if (token === roomToken) { pickVariants(); return prepareCompositions(); } }),
       new Promise(r => setTimeout(r, ROOM_WAIT)),
@@ -749,6 +752,7 @@ document.querySelector('.room-nav .room-prev').addEventListener('click', () => s
 document.querySelector('.room-nav .room-next').addEventListener('click', () => stepRoom(1));
 
 addEventListener('keydown', e => {
+  if (params.compose) return; // composing: the composer's keys (composer-app.js), its arrows stepping the rooms too
   if (e.target.closest?.('input, textarea')) return; // a focused slider or field keeps its own arrows
   if (params['edit-people'] && people.key(e)) { e.preventDefault(); return; } // the picked person's keys (arrows nudge it)
   if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -1200,13 +1204,55 @@ function togglePlane(i) {
 
 // ---- the wall composer: the picked zone's wall seen straight on, in a page of its own (composer.html), where
 // pictures are hung on it. What is saved there is what strokes in that zone reveal here (see compositions below). ----
+// zone i's wall in the compose tab (the zones list's compose button)
 function openComposer(i) {
   const z = zones.zones[i];
+  if (!z?.plane) return;
+  composeZone = z.id;
+  if (params.compose) mountRoomComposer(); // open already: on that wall now
+  else setMode('compose', true);
+}
+
+// ---- the compose tab: the wall composer (composer-app.js) in the page, over the room, its sections in the tab's pane.
+// Mounted when the tab opens, on the wall last edited in this room (or the zone picked, or the first with a plane), and
+// taken away when it closes: then the walls take on what it saved. Another room is a new mount. composer.html is the
+// same composer on a page of its own. ----
+const composerHost = document.querySelector('.composer-host');
+let composer = null;
+let composeZone = null; // the wall to open on: the last one edited in this room, or the one asked for
+function mountRoomComposer() {
+  unmountComposer(false);
   const room = ROOMS[params.room]?.name;
-  if (!z?.plane || !room) return;
+  if (!room || !zones) return;
   keepZoneIds(room); // the composer finds the zone by its id, so it must be kept first
-  const tab = window.open(`composer.html?room=${encodeURIComponent(room)}&zone=${encodeURIComponent(z.id)}`, '_blank');
-  if (!tab) say('Allow pop-ups for this page to open the composer');
+  const ids = zones.zones.map(z => z.id);
+  if (!ids.includes(composeZone)) composeZone = zones.zones[composeTarget()]?.id ?? null;
+  composer = mountComposer({
+    host: composerHost,
+    panelBody: document.getElementById('pane-compose'),
+    panel,
+    room,
+    zone: composeZone,
+    onRoom: name => { // its arrows: the page's own room stepper, which mounts it again on the new room
+      const input = panel.querySelector('input[name="room"]');
+      input.value = Math.max(0, ROOMS.findIndex(r => r.name === name));
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+    onShow: ({ zone }) => { composeZone = zone; },
+  });
+}
+// taken away: what it kept is taken on by the walls (take), unless it is mounted again at once
+function unmountComposer(take = true) {
+  if (!composer) return;
+  composer.destroy();
+  composer = null;
+  if (take) { takeZones(localStorage.getItem(ZONES_KEY)); takeCompositions(); }
+}
+function setComposing(on) {
+  document.body.classList.toggle('is-composing', on);
+  if (on && params['edit-zones']) setMode('edit-zones', false); // one mode at a time
+  if (on && params['edit-people']) setMode('edit-people', false);
+  if (on) mountRoomComposer(); else unmountComposer();
 }
 
 // ---- compositions: per room and zone, the pictures hung on its wall (compose.js). A stroke started in a zone
@@ -1626,19 +1672,28 @@ function fillIn(part, corners) {
   raf = requestAnimationFrame(tick);
 }
 
+// The composer's saved changes, taken on: from composer.html in another tab (the storage event), or from the compose
+// tab as it closes (a page gets no storage event for its own changes).
+// the walls' compositions as saved now: laid on the walls again
+function takeCompositions() {
+  compositionsReady = loadMerged('rooms/compositions.json', COMPOSITIONS_KEY).then(all => {
+    compositions = all;
+    for (const [id, v] of startVariant) if (v >= variantsOf(id)) startVariant.set(id, 0); // that variant was deleted in the composer
+    for (const [id, v] of zoneVariant) if (v > (storedAt(id)?.variants?.length ?? 0)) zoneVariant.delete(id);
+    prepareCompositions();
+  });
+  return compositionsReady;
+}
 addEventListener('storage', e => {
-  if (e.key === COMPOSITIONS_KEY) {
-    compositionsReady = loadMerged('rooms/compositions.json', COMPOSITIONS_KEY).then(all => {
-      compositions = all;
-      for (const [id, v] of startVariant) if (v >= variantsOf(id)) startVariant.set(id, 0); // that variant was deleted in the composer
-      for (const [id, v] of zoneVariant) if (v > (storedAt(id)?.variants?.length ?? 0)) zoneVariant.delete(id);
-      prepareCompositions();
-    });
-  } else if (e.key === ZONES_KEY) {
-    // the composer set a zone's edges (padding, soft edge) or moved its corners: this room's zones take them on, by
-    // id, and repaint
+  if (e.key === COMPOSITIONS_KEY) takeCompositions();
+  else if (e.key === ZONES_KEY) takeZones(e.newValue);
+});
+// the zones as saved (json): the composer set a zone's edges (padding, soft edge), its width or moved its corners:
+// this room's zones take them on, by id, and repaint
+function takeZones(json) {
+  {
     let stored = {};
-    try { stored = JSON.parse(e.newValue) || {}; } catch { return; }
+    try { stored = JSON.parse(json) || {}; } catch { return; }
     const room = ROOMS[params.room]?.name;
     let changed = false, reshaped = false;
     for (const s of stored[room] || []) {
@@ -1655,7 +1710,7 @@ addEventListener('storage', e => {
     queueZoneMask();
     if (reshaped) { zones.render(); prepareCompositions(); queueRender(); }
   }
-});
+}
 
 // soft edge: the picked zone's, or every zone's in the room when none is picked. Not a named control: its value
 // belongs to the zones (saved with them), not to the panel
@@ -1763,10 +1818,16 @@ function onChange(e) {
     case 'size': showBrushSum(); break;
     case 'edit-zones':
       if (params['edit-zones'] && params['edit-people']) setMode('edit-people', false); // one or the other
+      if (params['edit-zones'] && params.compose) setMode('compose', false);
       setZoning(params['edit-zones']);
       showModeTab();
       break;
-    case 'edit-people': setPlacing(params['edit-people']); showModeTab(); break;
+    case 'edit-people':
+      if (params['edit-people'] && params.compose) setMode('compose', false);
+      setPlacing(params['edit-people']);
+      showModeTab();
+      break;
+    case 'compose': setComposing(params.compose); showModeTab(); break;
     case 'people-opacity': showPeopleOpacity(); break;
     case 'people-step': renderPeopleList(); break; // the list's "at X% painted" follows
   }
@@ -1831,11 +1892,12 @@ addEventListener('resize', resize);
 fineTune(panel);
 // The side tabs set the mode: brush paints (neither mode), zones draws zones, people places people. A mode set
 // elsewhere (a zone's plane shown, the + box) opens its tab.
-const modeTab = { 'edit-zones': 'tab-zones', 'edit-people': 'tab-people' };
+const modeTab = { 'edit-zones': 'tab-zones', 'edit-people': 'tab-people', compose: 'tab-compose' };
 const pickTab = sideTabs(panel, tab => {
-  if (tab.id === 'tab-brush') { setMode('edit-zones', false); setMode('edit-people', false); }
+  if (tab.id === 'tab-brush') { setMode('edit-zones', false); setMode('edit-people', false); setMode('compose', false); }
   if (tab.id === 'tab-zones') setMode('edit-zones', true);
   if (tab.id === 'tab-people') setMode('edit-people', true);
+  if (tab.id === 'tab-compose') setMode('compose', true);
 });
 function showModeTab() {
   const on = Object.keys(modeTab).find(name => params[name]);
@@ -1853,6 +1915,8 @@ renderZoneList();
 showPeopleOpacity();
 setRoom(params.room).then(() => {
   if (params['edit-zones'] && params['edit-people']) setMode('edit-people', false);
+  if (params.compose && (params['edit-zones'] || params['edit-people'])) setMode('compose', false);
   setZoning(params['edit-zones']);
   setPlacing(params['edit-people']);
+  if (params.compose) setComposing(true); // the tab was left composing
 });

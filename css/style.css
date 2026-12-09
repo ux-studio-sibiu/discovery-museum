@@ -81,6 +81,9 @@ body {
 /* === panel: what this page adds to the studio's === */
 /* A white ring outside the studio's 2px black edge, so the window still reads on a dark stage. */
 .panel { z-index: 10002; outline: 2px solid var(--bg); }
+/* the compose tab open: the composer's walls (composer-app.js, css/composer.css) instead of the room, and none of
+   the room's own parts over them (its navigation, the brush) */
+body.is-composing :is(.stage, .room-nav) { visibility: hidden; }
 .panel::before { top: 12px; bottom: -12px; right: -12px; }
 .panel::after { left: 12px; right: -12px; bottom: -12px; }
 

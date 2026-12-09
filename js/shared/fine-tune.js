@@ -40,7 +40,7 @@ function makeArrow(input, direction, name) {
 
 // The pair stays hidden (its room kept, so nothing shifts) until the value is clicked: then that row shows it,
 // and only that one. A click anywhere outside the row, or Esc, hides it again.
-export function fineTune(panel) {
+export function fineTune(panel, { signal } = {}) { // signal: takes its document listeners away again
   let open = null; // the row whose arrows show
   const show = row => {
     if (open === row) return;
@@ -69,6 +69,6 @@ export function fineTune(panel) {
     output.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
   }
 
-  document.addEventListener('pointerdown', e => { if (open && !open.contains(e.target)) show(null); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') show(null); });
+  document.addEventListener('pointerdown', e => { if (open && !open.contains(e.target)) show(null); }, { signal });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') show(null); }, { signal });
 }

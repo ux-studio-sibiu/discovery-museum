@@ -2,21 +2,22 @@
 // a drag into moving the view. The page keeps its own view (an offset it reads and writes) and its own cursor.
 
 // Space held down, not while typing (nor, where skip says so, on a focused button, which Space presses). when: only
-// then is it taken (the main page: while drawing zones). onChange(held) says when it starts and stops.
-export function holdSpace({ when = () => true, skip = 'input[type="text"], textarea, [contenteditable="true"]', onChange = () => {} } = {}) {
+// then is it taken (the main page: while drawing zones). onChange(held) says when it starts and stops. signal: an
+// AbortSignal that takes its listeners away (the composer, mounted and taken away again).
+export function holdSpace({ when = () => true, skip = 'input[type="text"], textarea, [contenteditable="true"]', onChange = () => {}, signal } = {}) {
   let held = false;
   const set = on => { if (held !== on) { held = on; onChange(on); } };
   addEventListener('keydown', e => {
     if (e.code !== 'Space' || !when() || e.target.closest?.(skip)) return;
     e.preventDefault(); // no page scroll, and no button pressed by it
     set(true);
-  }, true);
+  }, { capture: true, signal });
   addEventListener('keyup', e => {
     if (e.code !== 'Space' || !held) return;
     e.preventDefault(); // a focused button would take the Space as a click on its way up
     set(false);
-  }, true);
-  addEventListener('blur', () => set(false));
+  }, { capture: true, signal });
+  addEventListener('blur', () => set(false), { signal });
   return () => held;
 }
 

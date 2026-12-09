@@ -1,5 +1,6 @@
-/* Wall composer: the page's own parts. The panel, its tokens and controls come from the studio's css (vendor/) and
-   the main page's style.css. */
+/* Wall composer (composer-app.js): its own parts, on composer.html and in the main page's compose tab. The panel, its
+   tokens and controls come from the studio's css (vendor/) and style.css. Its sections sit in .composer-body: rules
+   that would reach the main page's own panel are kept to it. */
 
 /* the walls, a row per variant, on one canvas filling the stage: the view moves by the camera (composer.js), dragged
    and zoomed, never scrolled */
@@ -102,8 +103,8 @@
 [data-mark="to-front"] { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M1 1H12V12H1Z M2.5 2.5V10.5H10.5V2.5Z M8 8H19V19H8Z'/%3E%3C/svg%3E"); }
 [data-mark="to-back"] { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M1 1H12V6.5H6.5V12H1Z M8 8H19V19H8Z M9.5 9.5V17.5H17.5V9.5Z'/%3E%3C/svg%3E"); }
 
-.btnrow button, .uploadbtn { border-width: 2px; }
-.btnrow [data-mark]::before { width: 11px; height: 11px; }
+.composer-body :is(.btnrow button, .uploadbtn) { border-width: 2px; }
+.composer-body .btnrow [data-mark]::before { width: 11px; height: 11px; }
 
 /* mount: passe-partout or paper; the torn edge's choice shows only for paper */
 .item-group .edge-row { display: none; }
@@ -168,11 +169,11 @@
 .wall-stage[data-hover="side-y"] { cursor: ns-resize; }
 
 /* the shadow row's cog, after its fine-tune arrows: opens the shadow dial */
-.row > .row-cog { order: 1; flex: none; margin-left: 6px; }
-.row > .row-cog::before { width: 12px; height: 12px; }
+.composer-body .row > .row-cog { order: 1; flex: none; margin-left: 6px; }
+.composer-body .row > .row-cog::before { width: 12px; height: 12px; }
 
 /* the cog open: drawn pressed, as the zone rows' tools */
-.row > .row-cog.is-open { background: var(--ink); color: var(--bg); }
+.composer-body .row > .row-cog.is-open { background: var(--ink); color: var(--bg); }
 
 /* The shadow dial (composer.js), dropping down under the shadow row's cog, its right edge on the cog's: a ring with
    the picture in its middle and its shadow falling the knob's way; the knob's angle is the direction, its distance

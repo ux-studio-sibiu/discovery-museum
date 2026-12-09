@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="vendor/randomize-studio/css/panel.css">
 <link rel="stylesheet" href="vendor/randomize-studio/css/controls.css">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/composer.css"> <!-- the compose tab's walls and sections (composer-app.js) -->
 </head>
 <body>
   <!-- the room photo, the paint (multiplied onto it, kept to the zones or the white walls), the soft-edge overlay and the zones while drawing, the brush -->
@@ -33,6 +34,9 @@
     <span class="stage-badge" role="status" aria-live="polite"></span>
   </main>
 
+  <!-- the compose tab's walls, straight on (composer-app.js mounts them here while the tab is open, over the room) -->
+  <div class="composer-host"></div>
+
   <!-- the visitors' room navigation, bottom centre over the room (outside the panel, so it stays when the panel is
        minimized): a group of three buttons, the same previous / next as the titlebar's stepper, in the rooms' order,
        and between them the room's number, which clears the walls (as the brush's trashcan does) -->
@@ -50,6 +54,7 @@
       <button type="button" role="tab" class="side-tab" id="tab-brush" data-mark="brush" aria-controls="pane-brush" aria-selected="true" title="Brush&#10;Paint the walls" aria-label="Brush"></button>
       <button type="button" role="tab" class="side-tab" id="tab-zones" data-mark="tool-polygon" aria-controls="pane-zones" aria-selected="false" tabindex="-1" title="Zones&#10;Draw the room&#39;s zones: click each corner, then the first one (or double-click, or Enter) to close; drag corners, edges (they move parallel) or whole zones; drag the dot on a hovered edge to add a corner; right-click a corner to remove it; Delete removes the picked zone; Ctrl+Z / Ctrl+Shift+Z undo and redo" aria-label="Zones"></button>
       <button type="button" role="tab" class="side-tab" id="tab-people" data-mark="person" aria-controls="pane-people" aria-selected="false" tabindex="-1" title="People&#10;Place people in the room: drag a person to move it; its top corners (or the wheel over it) size it, its feet staying put; F (or its flip button) mirrors it, arrows nudge it, Delete removes it, Esc lets go" aria-label="People"></button>
+      <button type="button" role="tab" class="side-tab" id="tab-compose" data-mark="compose" aria-controls="pane-compose" aria-selected="false" tabindex="-1" title="Compose&#10;Hang pictures on the room&#39;s walls, seen straight on: drag a picture to move it, its corners size it, the knob above turns it; a double-click crops it; Ctrl+Z / Ctrl+Shift+Z undo and redo; the wheel zooms, a drag on bare ground (or Space held) moves the view" aria-label="Compose"></button>
     </div>
     <div class="phead">
       <!-- the room: the previous / next photo, in the rooms' own order, as the arrow keys (main.js stepRoom). The
@@ -86,7 +91,7 @@
       <!-- zones: a polygon per wall, drawn by hand and kept per room (zones.js); a stroke paints every zone it passes over.
            The hidden edit-zones box is the mode, set by the tab (main.js setMode) and kept with the tab's other values -->
       <div class="grp" data-section="zones">
-        <h3>Zones<input type="checkbox" name="edit-zones" hidden aria-hidden="true"><button id="composeWalls" class="iconbtn" data-mark="compose" title="Compose the walls: each zone's wall straight on, in a page of its own, to hang pictures on. Strokes in a zone then reveal its wall" aria-label="Compose the walls" disabled></button></h3>
+        <h3>Zones<input type="checkbox" name="edit-zones" hidden aria-hidden="true"><button id="composeWalls" class="iconbtn" data-mark="compose" title="Compose the walls: each zone's wall straight on, in the compose tab, to hang pictures on. Strokes in a zone then reveal its wall" aria-label="Compose the walls" disabled></button></h3>
         <div class="grp-body">
           <!-- no name: the view, not a setting; it applies only while drawing zones (the wheel over the photo too) -->
           <div class="row"><label>zoom</label><input type="range" id="zoneZoom" min="0.25" max="1.5" step="0.01" value="1" title="While drawing zones: below 1 shrinks the view to reach past the window's edges (the photo the window crops off shows dimmed), above 1 enlarges it for fine corners; the wheel over the photo does it too"><output>1.00</output></div>
@@ -103,6 +108,11 @@
           </div>
         </div>
       </div>
+      </div>
+      <div class="pane" id="pane-compose" role="tabpanel" aria-labelledby="tab-compose" hidden>
+        <!-- the composer's sections, mounted here while the tab is open (composer-app.js); the mode itself is the hidden
+             checkbox, kept for the tab with the other controls, so a reload opens the tab again -->
+        <input type="checkbox" name="compose" hidden aria-hidden="true">
       </div>
       <div class="pane" id="pane-people" role="tabpanel" aria-labelledby="tab-people" hidden>
       <!-- people: silhouettes standing in the room for scale, kept per room (people.js). The people tab places them: drag one

@@ -41,7 +41,8 @@
   // Always leaves the whole window on screen, which also keeps the titlebar reachable.
   const place = (x, y) => {
     const gap = 8, w = panel.offsetWidth, h = panel.offsetHeight;
-    panel.style.left = Math.round(Math.max(gap, Math.min(x, innerWidth - w - gap))) + 'px';
+    const ears = panel.querySelector(':scope > .side-tabs')?.offsetWidth ?? 0; // side tabs out of the left edge
+    panel.style.left = Math.round(Math.max(gap + ears, Math.min(x, innerWidth - w - gap))) + 'px';
     panel.style.top = Math.round(Math.max(gap, Math.min(y, innerHeight - h - gap))) + 'px';
     panel.style.right = 'auto';
   };

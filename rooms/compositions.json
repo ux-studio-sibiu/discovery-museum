@@ -31,7 +31,7 @@
             }
           ],
           "background": {
-            "src": "art/uploads/mxczfff9-mt5kq.jpg",
+            "src": "art/wall-textures/istockphoto-1355531876-612x612.jpg",
             "scale": 0.47,
             "opacity": 0.24,
             "tone": -0.13
@@ -41,7 +41,7 @@
           "items": [
             {
               "id": "yng3vjdi",
-              "src": "art/uploads/mxdfd2cm-9a87o.webp",
+              "src": "art/raum/poarta-raum.webp",
               "x": 0.8744075292771835,
               "y": 0.5226398790756371,
               "w": 0.38101144402364495,
@@ -68,7 +68,7 @@
             }
           ],
           "background": {
-            "src": "art/uploads/mxdfod05-d1qqi.avif",
+            "src": "art/wall-textures/res_a9de1a3a4f9fbd0d429bf466baceb9f8.avif",
             "opacity": 0.27,
             "scale": 0.32
           }
@@ -77,7 +77,7 @@
           "items": [
             {
               "id": "9i1iwse3",
-              "src": "art/uploads/mxd9tyi6-f0xsc.mp4",
+              "src": "art/raum/video/video-2.mp4",
               "x": 0.8718188089775554,
               "y": 0.5096372387105178,
               "w": 0.7565476953266875,
@@ -99,7 +99,7 @@
             }
           ],
           "background": {
-            "src": "art/uploads/mxc8vg4e-vkqye.jpg",
+            "src": "art/wall-textures/9032.jpg",
             "opacity": 0.37,
             "scale": 0.41
           }
@@ -143,7 +143,7 @@
           "items": [
             {
               "id": "cxu3n5fr",
-              "src": "art/uploads/mxdbluwd-ix39z.webp",
+              "src": "art/raum/about/about-2.webp",
               "x": 0.9673516254557203,
               "y": 0.347049191833108,
               "w": 0.24501482824221976,
@@ -166,7 +166,7 @@
             },
             {
               "id": "nw5cbbzj",
-              "src": "art/uploads/mxdbm41v-1j964.webp",
+              "src": "art/raum/about/about-5.webp",
               "x": 0.615467134533275,
               "y": 0.6603632028751488,
               "w": 0.4888404922058326,
@@ -189,7 +189,7 @@
             },
             {
               "id": "gdh17uc4",
-              "src": "art/uploads/mxdbmtol-o5v8h.webp",
+              "src": "art/raum/about/about-4.webp",
               "x": 0.6574679410533324,
               "y": 0.347049191833108,
               "w": 0.15333266728611858,
@@ -212,7 +212,7 @@
             },
             {
               "id": "0063eqes",
-              "src": "art/uploads/mxdbndhm-frnxs.webp",
+              "src": "art/raum/about/about-1.webp",
               "x": 0.3412281805746105,
               "y": 0.347049191833108,
               "w": 0.21997256391967582,
@@ -235,7 +235,7 @@
             }
           ],
           "background": {
-            "src": "art/uploads/mxczfff9-mt5kq.jpg",
+            "src": "art/wall-textures/istockphoto-1355531876-612x612.jpg",
             "scale": 0.47,
             "opacity": 0.24,
             "tone": -0.12
@@ -245,7 +245,7 @@
           "items": [
             {
               "id": "p0oye3ps",
-              "src": "art/uploads/mxdfb3kn-dacd5.jpg",
+              "src": "art/raum/wee.jpg",
               "x": 0.5496370829271354,
               "y": 0.5181149132398896,
               "w": 0.85610116854362,
@@ -268,7 +268,7 @@
             }
           ],
           "background": {
-            "src": "art/uploads/mxd1fknn-g1epk.jpg",
+            "src": "art/wall-textures/weathered-brick-wall-texture.jpg",
             "scale": 0.43,
             "opacity": 0.3
           }
@@ -277,7 +277,7 @@
           "items": [
             {
               "id": "3ida139f",
-              "src": "art/uploads/mxd9rbtg-6lajm.webp",
+              "src": "art/raum/sediu-electrica.webp",
               "x": 0.6026313824250772,
               "y": 0.5,
               "w": 0.6195548654311668,
@@ -300,7 +300,7 @@
             }
           ],
           "background": {
-            "src": "art/uploads/mxd6ewga-6vmn4.jpg",
+            "src": "art/wall-textures/360_F_47318993_OocX1bMGM5neV5KB6NvumwpQvbl6tcF7.jpg",
             "opacity": 0.67,
             "scale": 0.66,
             "x": -0.305,
@@ -343,7 +343,7 @@
           "items": [
             {
               "id": "218hrb46",
-              "src": "art/uploads/mxdafbbd-4dkuc.jpg",
+              "src": "art/raum/team/andrei-margin.jpg",
               "x": 0.7507029178997091,
               "y": 0.6820498631512055,
               "w": 0.22417336794939918,
@@ -365,7 +365,7 @@
             },
             {
               "id": "685zdrwy",
-              "src": "art/uploads/mxdafnld-f24j3.jpg",
+              "src": "art/raum/team/andrei-simon.jpg",
               "x": 0.38436688611184644,
               "y": 0.40161629289820083,
               "w": 0.23258344108090534,
@@ -387,7 +387,7 @@
             },
             {
               "id": "k24y7gi3",
-              "src": "art/uploads/mxdafwpl-fbki1.jpg",
+              "src": "art/raum/team/cezar-cimpeanu.jpg",
               "x": 0.9834841716593279,
               "y": 0.6938668461712191,
               "w": 0.1902918071297249,
@@ -412,7 +412,7 @@
             },
             {
               "id": "k5hwt4a1",
-              "src": "art/uploads/mxdagjdo-8dzm1.jpg",
+              "src": "art/raum/team/crina-petca.jpg",
               "x": 0.49087488577251903,
               "y": 0.6864719838257624,
               "w": 0.20909343802537378,
@@ -434,7 +434,7 @@
             },
             {
               "id": "b85aszg9",
-              "src": "art/uploads/mxdaho4z-5rnj0.jpg",
+              "src": "art/raum/team/horatiu-racasan.jpg",
               "x": 0.6456724754551804,
               "y": 0.41619464092753156,
               "w": 0.2178559710495174,
@@ -456,7 +456,7 @@
             },
             {
               "id": "3t0h45z1",
-              "src": "art/uploads/mxdahu1c-9trbq.jpg",
+              "src": "art/raum/team/teodora-pop.jpg",
               "x": 0.8760547471772033,
               "y": 0.4220953493023186,
               "w": 0.17035122670404743,
@@ -478,7 +478,7 @@
             }
           ],
           "background": {
-            "src": "art/uploads/mxdak3mr-cy6hg.jpg",
+            "src": "art/wall-textures/360_F_47318993_OocX1bMGM5neV5KB6NvumwpQvbl6tcF7.jpg",
             "opacity": 0.21,
             "scale": 0.84
           }
@@ -493,7 +493,7 @@
           "items": [
             {
               "id": "f83hbawd",
-              "src": "art/uploads/mxdaofx2-9dlb5.webp",
+              "src": "art/raum/about/about-10.webp",
               "x": 0.5971771922524731,
               "y": 0.6450873891542377,
               "w": 0.484354891761881,
@@ -517,7 +517,7 @@
             },
             {
               "id": "ctit7dgw",
-              "src": "art/uploads/mxdap7s0-id7rk.webp",
+              "src": "art/raum/about/about-4.webp",
               "x": 1.4237915786327642,
               "y": 0.5826065701836992,
               "w": 0.2151580252914427,
@@ -537,7 +537,7 @@
             },
             {
               "id": "y72csmz8",
-              "src": "art/uploads/mxdapkya-3ox6v.webp",
+              "src": "art/raum/about/about-2.webp",
               "x": 1.4237915786327642,
               "y": 0.2812847787804462,
               "w": 0.17538283468474933,
@@ -560,7 +560,7 @@
             },
             {
               "id": "w00ba1jf",
-              "src": "art/uploads/mxdaq98s-tggl0.webp",
+              "src": "art/raum/about/about-5.webp",
               "x": 0.9517302996278525,
               "y": 0.17627281887652335,
               "w": 0.5507832667288286,
@@ -583,7 +583,7 @@
             },
             {
               "id": "nobx68gu",
-              "src": "art/uploads/mxdaqp6h-bty0f.webp",
+              "src": "art/raum/about/about-3.webp",
               "x": 0.5397295039088812,
               "y": 0.1785630137874507,
               "w": 0.17072097530410996,
@@ -606,7 +606,7 @@
             },
             {
               "id": "5jlvjgcg",
-              "src": "art/uploads/mxdar7lq-svwlp.webp",
+              "src": "art/raum/about/about-8.webp",
               "x": 0.22629158661866078,
               "y": 0.1785630137874507,
               "w": 0.3661576403707722,
@@ -629,7 +629,7 @@
             },
             {
               "id": "jka35wvu",
-              "src": "art/uploads/mxdduody-1lajp.webp",
+              "src": "art/raum/about/about-6.webp",
               "x": 0.16636299544708144,
               "y": 0.44988740196281585,
               "w": 0.22961256812703204,
@@ -652,7 +652,7 @@
             },
             {
               "id": "04kym44s",
-              "src": "art/uploads/mxddv830-31yi7.webp",
+              "src": "art/raum/about/about-9.webp",
               "x": 0.16636299544708144,
               "y": 0.6727208617471095,
               "w": 0.18870147794743575,
@@ -675,7 +675,7 @@
             }
           ],
           "background": {
-            "src": "art/uploads/mxcad41y-cfr7i.jpg",
+            "src": "art/wall-textures/695.jpg",
             "opacity": 0.21,
             "scale": 0.37,
             "x": 0.3797,
@@ -691,7 +691,7 @@
       "items": [
         {
           "id": "lih7448t",
-          "src": "art/uploads/mxd7nbxr-uofo7.jpg",
+          "src": "art/The-30-Days-Fax-Painting.jpg",
           "x": 0.19646873883632915,
           "y": 0.617323797095491,
           "w": 0.248497805770104,
@@ -737,7 +737,7 @@
         }
       ],
       "background": {
-        "src": "art/uploads/mxd7vmru-kgaoz.jpg",
+        "src": "art/wall-textures/istockphoto-1355531876-612x612.jpg",
         "opacity": 0.39,
         "scale": 0.41,
         "rot": 12
@@ -769,7 +769,7 @@
             },
             {
               "id": "b4kmrxf8",
-              "src": "art/uploads/mxd83lfd-7z9g2.jpg",
+              "src": "art/wall-textures/e06f672346fb4b4976c20c9e76ddcf8f.jpg",
               "x": 1.4078617830419011,
               "y": 0.5494137602719312,
               "w": 0.20118207291757936,
@@ -791,7 +791,7 @@
             }
           ],
           "background": {
-            "src": "art/uploads/mxd80yhw-vxl30.jpg",
+            "src": "art/wall-textures/e06f672346fb4b4976c20c9e76ddcf8f.jpg",
             "scale": 0.37,
             "opacity": 0.08,
             "x": 0.0015,
@@ -824,7 +824,7 @@
         }
       ],
       "background": {
-        "src": "art/uploads/mxd7qu02-8gy1o.jpg",
+        "src": "art/wall-textures/istockphoto-1355531876-612x612.jpg",
         "rot": -45,
         "scale": 0.5
       },
@@ -855,7 +855,7 @@
             }
           ],
           "background": {
-            "src": "art/uploads/mxd81s2z-y3g4o.avif",
+            "src": "art/wall-textures/building-facade-with-repetitive-pattern-windows_23-2151966502.avif",
             "scale": 0.68,
             "rot": 0,
             "mirror": true,
@@ -865,7 +865,281 @@
       ]
     }
   },
-  "09": {
+  "06": {
+    "ilpq4u9q": {
+      "items": [
+        {
+          "id": "eysxtw5z",
+          "src": "art/window.jpg",
+          "x": 0.20523491355532816,
+          "y": 0.47327859051891186,
+          "w": 0.31640077117940174,
+          "h": 0.5511497304415385,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0,
+            "color": "#ffffff"
+          },
+          "mount": "plain",
+          "frameW": 0.0088,
+          "matW": 0.022000000000000002,
+          "depth": 0,
+          "shadow": 0.5,
+          "flip": true
+        }
+      ],
+      "variants": [
+        {
+          "items": [],
+          "background": {
+            "src": "art/wall-textures/360_F_47318993_OocX1bMGM5neV5KB6NvumwpQvbl6tcF7.jpg",
+            "scale": 0.5,
+            "mirror": true,
+            "x": 0.0206,
+            "y": 0.2271
+          }
+        }
+      ]
+    },
+    "7gzkmoh3": {
+      "items": [],
+      "background": {
+        "src": "art/wall-textures/360_F_47318993_OocX1bMGM5neV5KB6NvumwpQvbl6tcF7.jpg",
+        "scale": 0.5,
+        "mirror": true,
+        "x": 0.0206,
+        "y": 0.2271
+      },
+      "variants": [
+        {
+          "items": [],
+          "background": {
+            "src": "art/wall-textures/360_F_47318993_OocX1bMGM5neV5KB6NvumwpQvbl6tcF7.jpg",
+            "scale": 0.5,
+            "mirror": true,
+            "x": 0.0206,
+            "y": 0.2271
+          }
+        }
+      ]
+    },
+    "iuh2jrps": {
+      "items": [
+        {
+          "id": "ipoqbde1",
+          "src": "art/untitled-1952.jpg",
+          "x": 1.0625083598841472,
+          "y": 0.5,
+          "w": 0.5418643319938007,
+          "h": 0.8958823622297504,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0,
+            "color": "#ffffff"
+          },
+          "frameW": 0.0088,
+          "depth": 0,
+          "shadow": 0.35,
+          "mount": "paper",
+          "edge": 1,
+          "shadowDir": 227
+        },
+        {
+          "id": "x71bipga",
+          "src": "art/rothko.jpeg",
+          "x": 0.34935917006395895,
+          "y": 0.5,
+          "w": 0.6697548412682808,
+          "h": 0.6697548412682808,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0.022000000000000002,
+            "color": "#ffffff"
+          },
+          "frameW": 0.0088,
+          "depth": 0,
+          "shadow": 0.35,
+          "mount": "paper",
+          "edge": 1,
+          "shadowDir": 221
+        }
+      ],
+      "background": {
+        "src": "art/wall-textures/360_F_47318993_OocX1bMGM5neV5KB6NvumwpQvbl6tcF7.jpg",
+        "scale": 0.5,
+        "mirror": true,
+        "x": 0.0206,
+        "y": 0.2271
+      },
+      "variants": [
+        {
+          "items": [],
+          "background": {
+            "src": "art/wall-textures/360_F_47318993_OocX1bMGM5neV5KB6NvumwpQvbl6tcF7.jpg",
+            "scale": 0.5,
+            "mirror": true,
+            "x": 0.0302,
+            "y": -0.064
+          }
+        }
+      ]
+    }
+  },
+  "07": {
+    "hz1j7vze": {
+      "items": [
+        {
+          "id": "zy2dk82h",
+          "src": "art/window.jpg",
+          "x": 0.23872803110276472,
+          "y": 0.4558712700199925,
+          "w": 0.3679196820510883,
+          "h": 0.6408923493793153,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0,
+            "color": "#ffffff"
+          },
+          "depth": 0,
+          "shadow": 0.5,
+          "matW": 0.022000000000000002,
+          "frameW": 0.0088,
+          "mount": "plain"
+        }
+      ],
+      "background": {
+        "src": "art/wall-textures/695.jpg",
+        "opacity": 0.27,
+        "scale": 0.48,
+        "mirror": true
+      }
+    },
+    "12oyk1fa": {
+      "items": [
+        {
+          "id": "ax0nlu05",
+          "src": "art/218.webp",
+          "x": 0.41025717057110045,
+          "y": 0.5305361039973234,
+          "w": 0.4065968643085709,
+          "h": 0.5881476294327115,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0.00125,
+            "color": "#ffffff"
+          },
+          "frameW": 0.0088,
+          "depth": 0,
+          "shadow": 0.35,
+          "edge": 1,
+          "mount": "paper",
+          "shadowDir": 218
+        }
+      ],
+      "background": {
+        "src": "art/wall-textures/695.jpg",
+        "opacity": 0.27,
+        "scale": 0.48,
+        "mirror": true
+      }
+    },
+    "iz173rre": {
+      "items": [
+        {
+          "id": "bzwmni34",
+          "src": "art/images%20(1).jpeg",
+          "x": 0.9939018805041651,
+          "y": 0.5,
+          "w": 0.5534699970217226,
+          "h": 0.5727308625168195,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0.0125,
+            "color": "#ffffff"
+          },
+          "depth": 0,
+          "shadow": 0.5,
+          "frameW": 0.0088,
+          "edge": 1,
+          "mount": "paper"
+        },
+        {
+          "id": "b0dlhge5",
+          "src": "art/images.jpeg",
+          "x": 0.3795136521309973,
+          "y": 0.5,
+          "w": 0.5534699970217226,
+          "h": 0.5727308625168195,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0.0125,
+            "color": "#ffffff"
+          },
+          "depth": 0,
+          "shadow": 0.5,
+          "frameW": 0.0088,
+          "edge": 1,
+          "mount": "paper"
+        },
+        {
+          "id": "yncgj5wd",
+          "src": "art/The-30-Days-Fax-Painting.jpg",
+          "x": 1.5738614977793772,
+          "y": 0.5,
+          "w": 0.4857264462965671,
+          "h": 0.5616481792537896,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0.022000000000000002,
+            "color": "#ffffff"
+          },
+          "frameW": 0.0088,
+          "depth": 0,
+          "shadow": 0.5,
+          "mount": "paper",
+          "edge": 3
+        }
+      ],
+      "background": {
+        "src": "art/wall-textures/695.jpg",
+        "opacity": 0.27,
+        "scale": 0.48
+      }
+    }
+  },
+  "08": {
     "ysm8md3j": {
       "items": [
         {
@@ -897,7 +1171,7 @@
           "items": [
             {
               "id": "lowut2lm",
-              "src": "art/uploads/mxd8ij1e-4asri.webp",
+              "src": "art/raum/casa-garbau.webp",
               "x": 0.6347417168668781,
               "y": 0.5,
               "w": 0.9793517376227601,
@@ -919,7 +1193,7 @@
             }
           ],
           "background": {
-            "src": "art/uploads/mxd8jaia-jkgko.webp",
+            "src": "art/raum/restaurant-via.webp",
             "scale": 0.39,
             "mirror": true,
             "opacity": 0.13,
@@ -937,7 +1211,7 @@
           "items": [
             {
               "id": "wdw7pzv1",
-              "src": "art/uploads/mxd8dioy-nhgg5.webp",
+              "src": "art/raum/poarta-raum.webp",
               "x": 0.6152810106455039,
               "y": 0.5,
               "w": 0.6288931415718535,
@@ -959,7 +1233,7 @@
             },
             {
               "id": "0r6ozw0y",
-              "src": "art/uploads/mxd8e0hb-schqx.webp",
+              "src": "art/raum/amfiteatru.webp",
               "x": 1.5717466962755653,
               "y": 0.45858018444201887,
               "w": 0.6747296496747829,
@@ -981,7 +1255,7 @@
             },
             {
               "id": "yt15n0nh",
-              "src": "art/uploads/mxd8emqe-y8wso.webp",
+              "src": "art/raum/cartierul-dealul-lomb.webp",
               "x": 2.4888723130737125,
               "y": 0.5829014752336666,
               "w": 0.5848764358212984,
@@ -1003,7 +1277,7 @@
             },
             {
               "id": "pw2s6pp4",
-              "src": "art/uploads/mxd8ex4a-vkwkb.webp",
+              "src": "art/raum/banca-roaba.webp",
               "x": 2.2286310283079196,
               "y": 0.07834744075233824,
               "w": 0.3074810709653064,
@@ -1025,7 +1299,7 @@
             },
             {
               "id": "p5mq8vpv",
-              "src": "art/uploads/mxd8fie8-w706o.webp",
+              "src": "art/raum/gradina-raum.webp",
               "x": 4.352916396377857,
               "y": 0.45858018444201887,
               "w": 0.761212666806613,
@@ -1047,7 +1321,7 @@
             },
             {
               "id": "znwdwmql",
-              "src": "art/uploads/mxd8gopa-etcyu.webp",
+              "src": "art/raum/casa-plescan.webp",
               "x": 2.692544792611166,
               "y": 0.07834744075233824,
               "w": 0.3841656960585836,
@@ -1069,7 +1343,7 @@
             },
             {
               "id": "5g3bzgp8",
-              "src": "art/uploads/mxd9dv91-2r02w.webp",
+              "src": "art/raum/casa-din-gradina.webp",
               "x": 3.4333470909139994,
               "y": 0.45858018444201887,
               "w": 0.6289375034505232,
@@ -1091,7 +1365,7 @@
             }
           ],
           "background": {
-            "src": "art/uploads/mxd8jaia-jkgko.webp",
+            "src": "art/raum/restaurant-via.webp",
             "scale": 0.16,
             "mirror": true,
             "opacity": 0.13,
@@ -1104,5 +1378,115 @@
       "initial": 0
     }
   },
-  "06": {}
+  "09": {
+    "70s8sh7m": {
+      "items": [
+        {
+          "id": "2ao6h34o",
+          "src": "art/h.jpeg",
+          "x": 1.3522734153353593,
+          "y": 0.5,
+          "w": 0.49182370183453467,
+          "h": 0.7709336526256328,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0,
+            "color": "#ffffff"
+          },
+          "depth": 0,
+          "shadow": 0.5,
+          "frameW": 0.0088,
+          "mount": "plain",
+          "edge": 3,
+          "matW": 0.022000000000000002
+        },
+        {
+          "id": "0dcbdjok",
+          "src": "art/h2.jpeg",
+          "x": 0.3146588997275426,
+          "y": 0.5103982098571576,
+          "w": 0.5243323323894343,
+          "h": 0.5418100768024154,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0,
+            "color": "#f4f1ea"
+          },
+          "depth": 0,
+          "shadow": 0.5,
+          "matW": 0.022000000000000002,
+          "frameW": 0.0088,
+          "mount": "plain"
+        },
+        {
+          "id": "vb235jxq",
+          "src": "art/218.webp",
+          "x": 0.8595497561250807,
+          "y": 0.5058068149537115,
+          "w": 0.3801850779604221,
+          "h": 0.5509928666093076,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0,
+            "color": "#f4f1ea"
+          },
+          "depth": 0,
+          "shadow": 0.5,
+          "matW": 0.022000000000000002,
+          "frameW": 0.0088,
+          "mount": "plain"
+        }
+      ],
+      "background": {
+        "src": "art/wall-textures/istockphoto-1355531876-612x612.jpg",
+        "opacity": 0.34,
+        "scale": 0.35,
+        "rot": 25
+      }
+    },
+    "mt9ghh91": {
+      "items": [
+        {
+          "id": "swtf8kky",
+          "src": "art/The-30-Days-Fax-Painting.jpg",
+          "x": 0.2070521508604351,
+          "y": 0.5104755834371677,
+          "w": 0.45662446935656215,
+          "h": 0.5351068000272212,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0,
+            "color": "#ffffff"
+          },
+          "depth": 0,
+          "shadow": 0.5,
+          "matW": 0.022000000000000002,
+          "frameW": 0.0088,
+          "mount": "plain"
+        }
+      ],
+      "background": {
+        "src": "art/wall-textures/istockphoto-1355531876-612x612.jpg",
+        "opacity": 0.44,
+        "scale": 0.35,
+        "rot": 25
+      }
+    }
+  }
 }

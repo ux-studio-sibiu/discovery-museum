@@ -4,7 +4,7 @@
 
    Placing them (setEditing(true)): all show, each with its number; a press on one picks it and drags it by its feet;
    the two square handles at its top corners size it, its feet staying put; the wheel over the picked one sizes it too.
-   Delete removes it, F mirrors it, the arrows nudge it (Shift: further), Esc lets go. A press on bare ground lets go
+   Delete removes it, F (or the flip button over its head) mirrors it, the arrows nudge it (Shift: further), Esc lets go. A press on bare ground lets go
    too. Painting: they are hidden until the page lets them in (reveal), and fade in.
 
    createPeople({ layer, toPx, toUv, onChange, onPick }) -> {
@@ -61,6 +61,13 @@ export function createPeople({ layer, toPx, toUv, onChange, onPick }) {
       h.dataset.handle = side;
       el.append(h);
     }
+    // over its head, shown on the picked one: mirrors it, as F does
+    const flipBtn = document.createElement('button');
+    flipBtn.type = 'button';
+    flipBtn.className = 'flip-btn';
+    flipBtn.title = 'Flip horizontally (F)';
+    flipBtn.setAttribute('aria-label', 'Flip horizontally');
+    el.append(flipBtn);
     el.addEventListener('pointerdown', e => down(e, p));
     return el;
   }
@@ -161,6 +168,7 @@ export function createPeople({ layer, toPx, toUv, onChange, onPick }) {
     if (!editing || e.button !== 0) return;
     e.stopPropagation();
     e.preventDefault();
+    if (e.target.closest('.flip-btn')) { flip(p); return; } // a press, not a drag
     pick(p);
     const handle = e.target.dataset.handle;
     const [fx, fy] = toPx(p.u, p.v);
@@ -206,11 +214,19 @@ export function createPeople({ layer, toPx, toUv, onChange, onPick }) {
     wheelTimer = setTimeout(changed, 300);
   }, { passive: false });
 
+  // mirrored left to right; kept only while it is (flip: true), as the saved people have it
+  function flip(p) {
+    p.flip = !p.flip;
+    if (!p.flip) delete p.flip;
+    placeOne(p);
+    changed();
+  }
+
   api.key = e => {
     if (!editing || !picked) return false;
     if (e.key === 'Escape') { pick(null); return true; }
     if (e.key === 'Delete' || e.key === 'Backspace') { remove(picked); return true; }
-    if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey) { picked.flip = !picked.flip; if (!picked.flip) delete picked.flip; placeOne(picked); changed(); return true; }
+    if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey) { flip(picked); return true; }
     const step = e.shiftKey ? 10 : 1; // css px
     const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (!move) return false;

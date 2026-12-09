@@ -12,6 +12,7 @@
   --wash: #f4f4f2;
   --ui-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --ui-sans: "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --icon-flip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M9 3h2v14H9zM7 6v8L2 10zM13 6l5 4-5 4z'/%3E%3C/svg%3E");   /* flip a person (drawn here) */
   --icon-minus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg%3E%3Cpath d='M4 9h12v2H4V9z'/%3E%3C/g%3E%3C/svg%3E");   /* minimize the panel */
   --icon-plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg%3E%3Cpath d='M17 9v2h-6v6H9v-6H3V9h6V3h2v6h6z'/%3E%3C/g%3E%3C/svg%3E");   /* bring it back */
   --icon-upload: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg%3E%3Cpath d='M8 14V8H5l5-6 5 6h-3v6H8zm-2 2v-6H4v8h12.01v-8H14v6H6z'/%3E%3C/g%3E%3C/svg%3E");   /* upload an image */
@@ -92,7 +93,7 @@ body {
 .grp h3 .iconbtn.is-copied { background: var(--ink); color: var(--bg); }
 .grp h3 .iconbtn.is-reset { background: var(--ink); color: var(--bg); }
 
-/* Fine tuning (shared/fine-tune.js), as interactive-particles draws it */
+/* Fine tuning (js/shared/fine-tune.js), as interactive-particles draws it */
 .row > .nudge-pair {
   flex: none; display: grid; grid-template-rows: 1fr 1fr;
   width: 12px; height: var(--ctl); margin-left: -4px;
@@ -115,11 +116,6 @@ body {
 .row > output[role="button"]:hover, .row.is-tuning > output { background: var(--wash); }
 .row > output[role="button"]:focus-visible { outline: 1px solid var(--ink); outline-offset: 1px; }
 
-/* every section folds (shared/fold.js) */
-.panel .grp > h3:has(> .chev) { cursor: pointer; }
-.panel .grp > h3:has(> .chev):hover { color: var(--muted); }
-.panel .grp > h3 > .chev { margin-right: 2px; }
-.panel .grp > h3 > .chev:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 /* ===== zones (zones.js): the polygons over the photo, an SVG the size of the window ===== */
 /* drawing zones: the soft edges in red (main.js buildZoneMask), solid at the outline where no picture can show,
@@ -167,6 +163,9 @@ body {
 .stage.is-zoning[data-hover="zone"] { cursor: move; }
 .stage.is-zoning[data-hover="edge"] { cursor: grab; }
 .stage.is-zoning:active[data-hover="mid"], .stage.is-zoning:active[data-hover="edge"] { cursor: grabbing; }
+/* Space held (or the middle button): the drag moves the view (main.js startPan) */
+.stage.is-zoning[data-hover="pan"] { cursor: grab; }
+.stage.is-zoning[data-hover="panning"] { cursor: grabbing; }
 .stage.is-zoning .brush-cursor { display: none; }
 
 /* the room's zones, a row each, as cubism's template list: the picked one inverted with its trashcan */
@@ -203,37 +202,6 @@ body {
 }
 .zone-empty { margin: 0; padding: 7px 6px; font-size: 10px; color: var(--muted); }
 .phead .iconbtn.is-saved, .grp h3 .iconbtn.is-saved { background: var(--ink); color: var(--bg); }
-
-/* a switch that is a section's header (painting / drawing zones), as interactive-particles draws it */
-.grp h3 .toggle {
-  position: relative;
-  display: inline-flex; align-items: center; gap: 10px;
-  color: var(--ink); cursor: pointer;
-
-  input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
-
-  .knob {
-    position: relative; width: 26px; height: 14px;
-    border: 1px solid var(--ink); background: var(--bg);
-    transition: background-color .12s ease;
-  }
-  .knob::before {
-    content: ""; position: absolute; top: 1px; left: 1px;
-    width: 8px; height: 10px; background: var(--ink);
-    transition: transform .14s cubic-bezier(.33, 0, .2, 1), background-color .12s ease;
-  }
-
-  .toggle-label { display: grid; }
-  .toggle-label > span { grid-area: 1 / 1; }
-  .when-on { visibility: hidden; }
-  &:has(input:checked) .when-off { visibility: hidden; }
-  &:has(input:checked) .when-on { visibility: visible; }
-
-  &:hover { color: var(--muted); }
-  &:has(input:checked) .knob { background: var(--ink); }
-  &:has(input:checked) .knob::before { background: var(--bg); transform: translateX(14px); }
-  &:has(input:focus-visible) .knob { outline: 2px solid var(--ink); outline-offset: 2px; }
-}
 
 /* a zone's plane on / off, in its row (main.js renderZoneList): the studio's layer eye, always shown */
 .zone-row .plane-eye { flex: none; color: inherit; }
@@ -315,6 +283,37 @@ body {
 .brush-row > .row-cog::before { width: 13px; height: 13px; }
 .brush-row > .row-cog.is-open { background: var(--ink); color: var(--bg); }
 [data-mark="brush"] { --mark: var(--icon-brush); }
+/* the zones tab: the design system's polygon tool (design-system/css/components.css) */
+[data-mark="tool-polygon"] { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 3l7 5-2.7 9H5.7L3 8z' fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+/* the people tab: dashicons admin-users (icons/js/icons-data.js) */
+[data-mark="person"] { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 9.25c-2.27 0-2.73-3.44-2.73-3.44C7 4.02 7.82 2 9.97 2c2.16 0 2.98 2.02 2.71 3.81 0 0-.41 3.44-2.68 3.44zm0 2.57L12.72 10c2.39 0 4.52 2.33 4.52 4.53v2.49s-3.65 1.13-7.24 1.13c-3.65 0-7.24-1.13-7.24-1.13v-2.49c0-2.25 1.94-4.48 4.47-4.48z'/%3E%3C/svg%3E"); }
+
+/* Side tabs, the design system's (design-system/css/components.css), copied in: a column of icon tabs out of the
+   window's left edge, one per pane, the open one the paper at full width, joined to the window; the closed ones
+   tucked under it, narrower, in the wash. js/shared/tabs.js switches them. --phead here is this titlebar's 38px. */
+.panel {
+  .side-tabs { position: absolute; top: calc(38px + 38px); right: 100%; display: flex; flex-direction: column; gap: 6px; }
+  /* about 500px tall whatever the pane holds, so switching tabs doesn't make the window jump; never taller than the
+     window allows, nor shorter than its column of tabs */
+  &:has(> .side-tabs) { min-height: max(min(500px, 100vh - 16px), calc(38px + var(--side-tab-count, 3) * 46px + 44px)); }
+  .pane > .grp:last-child { border-bottom: none; }
+  .side-tab {
+    width: 40px; height: 40px; padding: 0;
+    background: var(--wash); color: var(--ink);
+    border: 2px solid var(--ink); border-right: 0;
+    box-shadow: 0 0 0 2px var(--bg);
+    transform: translateX(8px);
+    clip-path: inset(-2px 10px -2px -2px);
+    &::before { width: 18px; height: 18px; translate: -5px 0; }
+    &:hover, &:active { background: var(--bg); color: var(--ink); }
+    &[aria-selected="true"] {
+      background: var(--bg); color: var(--ink);
+      transform: none; clip-path: none;
+      box-shadow: -2px -2px 0 var(--bg), -2px 2px 0 var(--bg);
+      &::before { translate: none; }
+    }
+  }
+}
 .brush-pop {
   position: fixed; inset: auto; margin: 0; padding: 8px 10px 6px;
   width: 260px; translate: -100% 0;
@@ -422,8 +421,8 @@ body {
 .zone-settings[hidden] { display: none; }
 .zone-list > .zone-settings:last-child { border-bottom: 0; }
 
-/* the panel's scrollbar room is kept whether a scrollbar shows or not, so a group folding open or shut never
-   shifts the controls sideways (both pages) */
+/* the panel's scrollbar room is kept whether a scrollbar shows or not, so a section growing or shrinking (a tab
+   switched, a picture picked) never shifts the controls sideways (both pages) */
 .panel .pbody { scrollbar-gutter: stable; }
 
 /* ===== people standing in the room (people.js) =====
@@ -463,6 +462,19 @@ body {
   }
   .handle.left { left: -5px; }
   .handle.right { right: -5px; }
+
+  /* flip, over its head on the picked one, between the size handles (under the feet it would fall off the window:
+     people stand at the photo's bottom): two arrows pointing apart either side of a line */
+  .flip-btn {
+    position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); display: none;
+    width: 26px; height: 26px; padding: 0; border-radius: 13px;
+    background: #ffffff; color: #1a6eff; border: 1.5px solid #1a6eff; cursor: pointer;
+    &::before {
+      content: ""; position: absolute; inset: 4px; background: currentColor;
+      -webkit-mask: var(--icon-flip) center / contain no-repeat; mask: var(--icon-flip) center / contain no-repeat;
+    }
+    &:hover { background: #1a6eff; color: #ffffff; }
+  }
 }
 .people.is-placing .person { pointer-events: auto; cursor: move; opacity: 1; transition: none; }
 .people.is-placing .person .badge { display: block; }
@@ -470,6 +482,7 @@ body {
 .people.is-placing .person:hover { outline: 1px dashed rgba(26, 110, 255, .8); outline-offset: 2px; }
 .people.is-placing .person.is-picked { outline: 1.5px solid #1a6eff; outline-offset: 2px; }
 .people.is-placing .person.is-picked .handle { display: block; }
+.people.is-placing .person.is-picked .flip-btn { display: block; }
 
 /* the + box: the people list's last row, an empty thumbnail (a dotted square the size of the rows' tiles) dropping
    down the silhouettes to add */

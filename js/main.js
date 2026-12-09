@@ -1,32 +1,32 @@
-/* Discovery museum: an empty exhibition room, and the cursor a soft brush that paints artworks onto its white walls.
+/* Discovery museum: an empty exhibition room, and the cursor a soft brush that brings its walls' compositions out.
 
    The mechanics of image-nuage.com (Villa du Parc, by It's Our Playground), on a plain 2D canvas instead of Pixi:
-   - every press picks a new artwork at random; that stroke paints it, over whatever is already on the walls
+   - each wall (a zone, drawn by hand) has a composition made in the composer: its pictures and background, warped
+     onto the wall's plane; a stroke paints each wall it passes over with its own composition. A wall with nothing
+     composed stays as photographed, and a room without zones takes no paint
    - the brush is a soft "cloud" stamp (one of a few, picked per stroke) laid at low alpha, so one stroke only
      tints the wall and a full reveal takes several passes
-   Added here: the paint is clipped to the white walls by a mask made from the photo itself (light, colourless
-   pixels), and multiplied onto the photo so the walls' light and shade carry into it. */
+   The paint is clipped to the zones, and multiplied onto the photo so the walls' light and shade carry into it. */
 
 import { restoreUi } from './shared/saved-ui.js';
 import { bindCopyButton } from './shared/copy-button.js';
 import { fineTune } from './shared/fine-tune.js';
-import { foldSections } from './shared/fold.js';
-import { round4 as round, downloadText, armTwice, createSay } from './helpers.js';
+import { sideTabs } from './shared/tabs.js';
+import { holdSpace, panDrag } from './shared/pan-view.js';
+import { round4 as round, jsonText, armTwice, createSay } from './helpers.js';
 import { createZoneEditor, MAX as MAX_ZONES } from './zones.js';
 import { warpArt } from './warp.js';
 import { squareToQuad, apply } from './homography.js';
 import { createWallPictures } from './wall-pictures.js';
-import { ROOMS, listArt, ZONES_KEY, COMPOSITIONS_KEY, PEOPLE_KEY, loadImage, loadPicture, loadMerged, storeRoom, mergedNow, isVideo } from './catalog.js';
+import { ROOMS, ZONES_KEY, COMPOSITIONS_KEY, PEOPLE_KEY, loadImage, loadPicture, loadMerged, storeRoom, mergedNow, isVideo, tidyUploads } from './catalog.js';
 import { createPeople, SHAPES, shapeSrc } from './people.js';
 import { viewOf } from './plane-view.js';
+import { variantOf, poolOf, initialOf } from './variants.js';
+import { createPeopleList } from './people-list.js';
 import { drawComposition, loadImagesOf, loadEdges, pictureCorners } from './compose.js';
 
 const STAMP_COUNT = 5; // cloud stamps to pick from, one per stroke
 const STAMP_RES = 256; // their resolution: drawn scaled to the brush
-
-// The automatic wall mask, for a room without zones: a pixel counts as wall when it is light (WALL_WHITE, give or
-// take WALL_EDGE) and colourless (chroma under WALL_CHROMA)
-const WALL_WHITE = 0.8, WALL_CHROMA = 0.1, WALL_EDGE = 0.06;
 
 const panel = document.getElementById('panel');
 const stage = document.querySelector('.stage');
@@ -39,13 +39,7 @@ const say = createSay(badge); // a warning that passes
 const roomCtx = roomCanvas.getContext('2d', { willReadFrequently: true });
 const viewCtx = paintView.getContext('2d');
 
-// offscreen: the paint laid so far (unclipped), the wall mask, the current artwork fitted to the stage, one stamp
-const paint = document.createElement('canvas');
-const paintCtx = paint.getContext('2d');
-const mask = document.createElement('canvas');
-const maskCtx = mask.getContext('2d');
-const artCanvas = document.createElement('canvas');
-const artCtx = artCanvas.getContext('2d');
+// offscreen: the zones' mask, one stamp
 const zoneMask = document.createElement('canvas'); // every zone, solid inside, fading to nothing at its soft edge
 const zoneMaskCtx = zoneMask.getContext('2d');
 // Each zone keeps its own paint and its own soft-edge mask (by zone id), and they meet only when shown: each layer
@@ -85,7 +79,6 @@ function resetTurns() {
 }
 function clearPaint() {
   cancelFills(); // nothing left to fill in
-  paintCtx.clearRect(0, 0, W, H);
   for (const c of zoneLayers.values()) c.getContext('2d').clearRect(0, 0, W, H);
   resetTurns();
   wallPictures.resetReveals(); // nothing painted: nothing found
@@ -104,18 +97,14 @@ const stampCtx = stampScratch.getContext('2d');
 const params = {};
 let W = 0, H = 0, dpr = 1;
 let roomImage = null;
-let arts = []; // the loaded artworks
-let artIndex = -1;
 let stamps = [];
 let stamp = null;
 let zones = null; // the zone editor (zones.js), made below
-// A stroke paints every zone it passes over, each with its own artwork laid on its own plane, as if it had started
-// there. The zones it has reached so far: zone index -> { z, ctx (its layer), clip (its outline), art (its artwork
-// on the stage), pattern }, or null for a zone that can't take paint this stroke (its wall still on its way). Each
-// zone's box (canvas px) tells which zones a dab may touch.
+// A stroke paints every zone it passes over, each with its own composition laid on its own plane, as if it had
+// started there. The zones it has reached so far: zone index -> { z, ctx (its layer), clip (its outline), art (its
+// composition on the stage), pattern }, or null for a zone that takes no paint this stroke (nothing composed on it,
+// or its wall still on its way). Each zone's box (canvas px) tells which zones a dab may touch.
 let strokeParts = null, strokeBoxes = [];
-let strokeArt = null; // the press's picture for the zones without a composition, null if none was ready
-let roomPart = null; // a room without zones: the one paint canvas and the artwork fitted to the window
 
 // ---- helpers ----
 
@@ -140,15 +129,17 @@ const toPx = (u, v) => { const r = roomRect(); return [(r.x + u * r.w) / dpr, (r
 const toCanvasPx = ([u, v]) => toPx(u, v).map(n => n * dpr);
 const toUv = (x, y) => { const r = roomRect(); return [(x * dpr - r.x) / r.w, (y * dpr - r.y) / r.h]; };
 
-// ---- the zoomed view while drawing zones: the picture scaled about the window's centre. Below 1 it shrinks, so
-// corners can be put past the window's edges (on the photo it crops off, or beyond the photo); above 1 it grows, for
-// fine corners. Painting always sees zoom 1. ----
+// ---- the zoomed view while drawing zones: the picture scaled about the window's centre, then moved by the pan
+// (Space + drag, or the middle button). Below 1 it shrinks, so corners can be put past the window's edges (on the
+// photo it crops off, or beyond the photo); above 1 it grows, for fine corners. Painting always sees zoom 1, no pan. ----
 const view = stage.querySelector('.view');
 const roomFull = stage.querySelector('.room-full');
 let viewZoom = 1; // the zoom slider's value, kept for the next time zones are drawn
+let viewPan = [0, 0]; // css px the view is moved by, kept the same way
 const zoomNow = () => (params['edit-zones'] ? viewZoom : 1);
-const zoomed = ([x, y]) => { const z = zoomNow(), cx = innerWidth / 2, cy = innerHeight / 2; return [cx + (x - cx) * z, cy + (y - cy) * z]; };
-const unzoomed = ([x, y]) => { const z = zoomNow(), cx = innerWidth / 2, cy = innerHeight / 2; return [cx + (x - cx) / z, cy + (y - cy) / z]; };
+const panNow = () => (params['edit-zones'] ? viewPan : [0, 0]);
+const zoomed = ([x, y]) => { const z = zoomNow(), [px, py] = panNow(), cx = innerWidth / 2, cy = innerHeight / 2; return [cx + px + (x - cx) * z, cy + py + (y - cy) * z]; };
+const unzoomed = ([x, y]) => { const z = zoomNow(), [px, py] = panNow(), cx = innerWidth / 2, cy = innerHeight / 2; return [cx + (x - cx - px) / z, cy + (y - cy - py) / z]; };
 // what the zone editor works in: the screen as it looks, zoomed or not
 const viewToPx = (u, v) => zoomed(toPx(u, v));
 const viewToUv = (x, y) => toUv(...unzoomed([x, y]));
@@ -159,11 +150,19 @@ function placeRoomFull() {
 }
 
 function applyView() {
-  const z = zoomNow();
-  view.style.transform = z !== 1 ? `scale(${z})` : ''; // above 1 it zooms in, for fine corners
-  stage.classList.toggle('is-zoomed', z < 1);
+  const z = zoomNow(), [px, py] = panNow();
+  const moved = px !== 0 || py !== 0;
+  view.style.transform = z !== 1 || moved ? `translate(${px}px, ${py}px) scale(${z})` : ''; // above 1 it zooms in, for fine corners
+  stage.classList.toggle('is-zoomed', z < 1 || moved); // the photo the window crops off shows, dimmed
   zones?.render();
 }
+
+// Panning while drawing zones: Space held (or the middle button) turns a drag into moving the view, and nothing else:
+// no corner, edge, zone or plane is grabbed meanwhile. Not in a text field, where Space types.
+const spaceHeld = holdSpace({ when: () => params['edit-zones'], onChange: showPanCursor });
+const pan = panDrag(stage, { get: () => viewPan, set: p => { viewPan = p; applyView(); }, onChange: showPanCursor });
+addEventListener('blur', () => pan.cancel());
+function showPanCursor() { if (params['edit-zones']) stage.dataset.hover = pan.active ? 'panning' : spaceHeld() ? 'pan' : ''; }
 
 function setViewZoom(z) {
   viewZoom = Math.min(1.5, Math.max(0.25, Math.round(z * 100) / 100));
@@ -218,42 +217,7 @@ function buildStamps() {
   stamp = stamps[Math.max(0, keep)];
 }
 
-// ---- the wall mask: light, colourless pixels of the photo ----
-
-let maskQueued = false;
-function queueMask() {
-  if (maskQueued) return;
-  maskQueued = true;
-  requestAnimationFrame(() => { maskQueued = false; buildMask(); });
-}
-
-function buildMask() {
-  reachPx = 0;
-  if (!roomImage) return;
-  const src = roomCtx.getImageData(0, 0, W, H).data;
-  const out = new ImageData(W, H);
-  const o = out.data;
-  const lo = WALL_WHITE - WALL_EDGE, hi = WALL_WHITE + WALL_EDGE;
-  const c1 = WALL_CHROMA, c0 = c1 * 0.5;
-  for (let i = 0; i < src.length; i += 4) {
-    const r = src[i] / 255, g = src[i + 1] / 255, b = src[i + 2] / 255;
-    const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    const chroma = Math.max(r, g, b) - Math.min(r, g, b);
-    const a = smooth(lo, hi, lum) * (1 - smooth(c0, c1, chroma));
-    o[i + 3] = a * 255;
-  }
-  // a touch of blur takes the grain out of the edge
-  const tmp = document.createElement('canvas');
-  tmp.width = W; tmp.height = H;
-  tmp.getContext('2d').putImageData(out, 0, 0);
-  maskCtx.clearRect(0, 0, W, H);
-  maskCtx.filter = `blur(${(1 + WALL_EDGE * 12) * dpr}px)`;
-  maskCtx.drawImage(tmp, 0, 0);
-  maskCtx.filter = 'none';
-  queueRender();
-}
-
-// ---- what is shown: the paint, clipped to the walls ----
+// ---- what is shown: the paint, clipped to the zones ----
 
 let renderQueued = false;
 function queueRender() {
@@ -358,26 +322,12 @@ function drawMasked(g, src, m) {
 // withShown: the pictures shown from the start too (left out when measuring how much is painted)
 function composePaint(g, withShown = true) {
   g.clearRect(0, 0, W, H);
-  g.drawImage(paint, 0, 0);
-  // a room with zones has its walls drawn by hand: the automatic mask (which loses shadowed walls) is left out, and
-  // the zones' own masks, faded at their soft edges, take its place
-  if (zones?.zones.length) {
-    // paint from before the room had zones: inside any zone
-    g.globalCompositeOperation = 'destination-in';
-    g.drawImage(zoneMask, 0, 0);
-    g.globalCompositeOperation = 'source-over';
-    // each zone, faded by its own edge: its earlier variants' paint (its base), then its pictures shown from the
-    // start (visibleLayer), then its strokes
-    for (const z of zones.zones) {
-      const m = zoneMasks.get(z.id);
-      if (!m) continue;
-      for (const src of [zoneBases.get(z.id), withShown && visibleLayer(z), zoneLayers.get(z.id)]) if (src) drawMasked(g, src, m);
-    }
-  } else {
-    // no zones: the light walls the photo shows (the automatic mask)
-    g.globalCompositeOperation = 'destination-in';
-    g.drawImage(mask, 0, 0);
-    g.globalCompositeOperation = 'source-over';
+  // each zone, faded by its own edge: its earlier variants' paint (its base), then its pictures shown from the start
+  // (visibleLayer), then its strokes
+  for (const z of zones?.zones ?? []) {
+    const m = zoneMasks.get(z.id);
+    if (!m) continue;
+    for (const src of [zoneBases.get(z.id), withShown && visibleLayer(z), zoneLayers.get(z.id)]) if (src) drawMasked(g, src, m);
   }
 }
 
@@ -388,12 +338,7 @@ function resize() {
   const w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
   if (w === W && h === H) return;
 
-  // the paint so far, stretched to the new size rather than lost
-  const old = document.createElement('canvas');
-  old.width = W; old.height = H;
-  if (W && H) old.getContext('2d').drawImage(paint, 0, 0);
-
-  // each zone's layer (and its base) stretched the same way
+  // each zone's layer (and its base) stretched to the new size rather than lost
   const oldLayers = [...zoneLayers.values(), ...zoneBases.values(), ...zoneTouches.values()].map(c => {
     const copy = document.createElement('canvas');
     copy.width = c.width; copy.height = c.height;
@@ -402,32 +347,27 @@ function resize() {
   });
 
   W = w; H = h;
-  for (const c of [roomCanvas, paintView, paint, mask, artCanvas, zoneMask, softView, layerTemp, compose]) { c.width = W; c.height = H; }
-  if (old.width) paintCtx.drawImage(old, 0, 0, W, H);
+  for (const c of [roomCanvas, paintView, zoneMask, softView, layerTemp, compose]) { c.width = W; c.height = H; }
   for (const [c, copy] of oldLayers) {
     c.width = W; c.height = H;
     if (copy.width && copy.height) c.getContext('2d').drawImage(copy, 0, 0, W, H);
   }
   if (zones) buildZoneMask();
   if (roomImage) { drawCover(roomCtx, roomImage, W, H); placeRoomFull(); placeWallPictures(); people.place(); }
-  // mid-stroke, the artworks are laid again at the new size as the stroke reaches each zone
+  // mid-stroke, the compositions are laid again at the new size as the stroke reaches each zone
   if (strokeParts) strokeParts = new Map();
   if (strokeBoxes.length && zones?.zones.length) strokeBoxes = zones.zones.map((_, i) => zoneBox(i));
-  if (roomPart && current) layArt(artCtx, null, current);
-  buildMask();
   render();
   zones?.render();
 }
 
-let current = null; // the artwork the stroke paints: one of arts
-
-// An artwork laid on the stage into g: onto a zone's perspective plane, covering the zone (warp.js), or (a room
-// without zones, or no WebGL for the warp) fitted to the whole window
+// A zone's composition laid on the stage into g, onto its perspective plane (warp.js); without WebGL for the warp,
+// fitted to the whole window
 // a zone's wall, its width over its height, as its composition is laid out (plane-view.js), so the warp lays it the same
 const aspectOfZone = z => (roomImage ? viewOf(z, roomImage.naturalWidth, roomImage.naturalHeight).aspect : undefined);
 function layArt(g, z, art) {
   g.clearRect(0, 0, W, H);
-  if (z?.plane) {
+  if (z.plane) {
     // a composition brings its own place on the wall (fit, wall units) and leaves the wall bare round its pictures
     const warped = warpArt({ img: art.img, plane: z.plane.map(toCanvasPx), zone: z.points.map(toCanvasPx), W, H, fit: art.fit, bare: !!art.fit, aspect: aspectOfZone(z) });
     if (warped) { g.drawImage(warped, 0, 0); return; }
@@ -442,8 +382,9 @@ function zoneBox(i) {
   return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
 }
 
-// The stroke's part in zone i, made the first time a dab reaches it: its artwork (the wall's composition, or the
-// press's picture) laid on its plane, its layer, its outline. Null when it has nothing to paint with this stroke.
+// The stroke's part in zone i, made the first time a dab reaches it: its wall's composition laid on its plane, its
+// layer, its outline. Null when it has nothing to paint with: nothing composed on it (it stays as photographed), or
+// its composition not drawn yet.
 const zoneArtCanvases = new Map(); // zone id -> canvas, reused stroke to stroke
 function partFor(i) {
   if (strokeParts.has(i)) return strokeParts.get(i);
@@ -453,8 +394,7 @@ function partFor(i) {
     const a = compositionArt.get(z.id);
     if (!a || a instanceof Promise) { if (!a) prepareCompositions(); say('Getting the wall ready…'); }
     else art = a;
-  } else if (strokeArt) art = strokeArt;
-  else say('No artwork to paint with');
+  }
   let part = null;
   if (art) {
     let c = zoneArtCanvases.get(z.id);
@@ -522,7 +462,6 @@ async function setRoom(index) {
     drawCover(roomCtx, img, W, H);
     roomFull.src = room.src;
     placeRoomFull();
-    paintCtx.clearRect(0, 0, W, H); // other walls: start clean
     cancelFills();
     zoneLayers.clear();
     resetTurns();
@@ -539,7 +478,6 @@ async function setRoom(index) {
     showZoneSoft();
     showComposeButton();
     buildZoneMask();
-    buildMask();
     await Promise.race([
       compositionsReady.then(() => { if (token === roomToken) { pickVariants(); return prepareCompositions(); } }),
       new Promise(r => setTimeout(r, ROOM_WAIT)),
@@ -557,21 +495,8 @@ async function setRoom(index) {
 
 // ---- painting ----
 
-// The press's picture, for every zone without a composition the stroke reaches (a zone with one paints its own wall,
-// partFor): any of the art folder, never the last one twice. False when none loaded. Quiet: a zone that needs it says
-// so when the stroke gets there.
-function pickArt() {
-  if (!arts.length) return false;
-  let next = Math.floor(Math.random() * arts.length);
-  if (arts.length > 1 && next === artIndex) next = (next + 1 + Math.floor(Math.random() * (arts.length - 1))) % arts.length;
-  artIndex = next;
-  current = arts[artIndex];
-  return true;
-}
-
 // One dab: the stamp (turned at random so repeated stamps don't line up, as strong as the flow) filled with the
-// artwork under it, laid into every zone it reaches (each zone's own artwork, clipped to its outline), or onto the
-// one paint canvas in a room without zones.
+// composition under it, laid into every zone it reaches (each zone's own, clipped to its outline).
 function dab(x, y) {
   const s = Math.max(2, Math.round(params.size * dpr));
   const r = s / 2;
@@ -589,7 +514,6 @@ function dab(x, y) {
   stampCtx.setTransform(1, 0, 0, 1, 0, 0);
   stampCtx.globalAlpha = 1;
 
-  if (roomPart) { fillDab(roomPart, paintCtx, null, s, left, top); addInk(s); return; }
   let laid = false;
   strokeBoxes.forEach((b, i) => {
     if (left > b.x1 || top > b.y1 || left + s < b.x0 || top + s < b.y0) return; // nowhere near this zone
@@ -662,6 +586,7 @@ function moveCursor(e) {
 }
 
 stage.addEventListener('pointerdown', e => {
+  if (params['edit-zones'] && roomImage && (e.button === 1 || (e.button === 0 && spaceHeld()))) { pan.start(e); return; }
   if (e.button !== 0 || !roomImage) return;
   if (params['edit-people']) return; // placing people: people.js has the pointer
   if (params['edit-zones']) {
@@ -672,21 +597,11 @@ stage.addEventListener('pointerdown', e => {
   // a press on a revealed picture may be a click that opens it (decided on letting go); it paints all the same
   const onPicture = wallPictures.hitTest(e.clientX, e.clientY);
   press = { x: e.clientX, y: e.clientY, t: performance.now(), entry: openable(onPicture) };
-  // With zones in the room, a stroke paints each zone it passes over, from wherever it starts (outside them it lays
-  // nothing); each zone gets its artwork when the stroke first reaches it (partFor). Without zones, the one artwork
-  // fitted to the window.
-  strokeArt = pickArt() ? current : null;
-  if (zones.zones.length) {
-    roomPart = null;
-    strokeParts = new Map();
-    strokeBoxes = zones.zones.map((_, i) => zoneBox(i));
-  } else {
-    if (!strokeArt) { say('No artwork to paint with'); return; }
-    strokeParts = null;
-    strokeBoxes = [];
-    layArt(artCtx, null, strokeArt);
-    roomPart = { art: artCanvas, pattern: null };
-  }
+  // A stroke paints each zone it passes over, from wherever it starts (outside them it lays nothing); each zone gets
+  // its composition when the stroke first reaches it (partFor). A room without zones takes no paint.
+  if (!zones.zones.length) { say('No walls here yet: draw them in the zones tab'); return; }
+  strokeParts = new Map();
+  strokeBoxes = zones.zones.map((_, i) => zoneBox(i));
   stamp = stamps[Math.floor(Math.random() * stamps.length)];
   stage.setPointerCapture(e.pointerId);
   drawing = true;
@@ -701,7 +616,9 @@ stage.addEventListener('pointerdown', e => {
 stage.addEventListener('pointermove', e => {
   stage.classList.add('is-pointing');
   moveCursor(e);
+  if (pan.move(e)) return;
   if (params['edit-zones']) {
+    if (spaceHeld()) return; // about to pan: nothing lights up or follows
     zones.move([e.clientX, e.clientY]);
     if (!e.buttons) stage.dataset.hover = zones.hoverKind([e.clientX, e.clientY]); // the cursor says what a press grabs
     return;
@@ -739,6 +656,7 @@ stage.addEventListener('pointermove', e => {
 const openable = entry => entry && wallPictures.isRevealed(entry.key) && entry.layer === layerNoOf(entry.zone) ? entry : null;
 let press = null; // where and when the last press began, and the revealed picture under it, if any
 const endStroke = e => {
+  if (pan.end(e)) return;
   if (params['edit-zones']) zones.up();
   const painted = drawing;
   drawing = false;
@@ -774,6 +692,8 @@ stage.addEventListener('contextmenu', e => { if (params['edit-zones'] && zones.c
 // stepper and the visitors' navigation at the bottom. Through the hidden room input, so the room is kept for the tab
 // like the other controls.
 const roomNumbers = document.querySelectorAll('.room-number'); // the titlebar's and the visitors' navigation's
+// the input's range follows the room list (catalog.js ROOMS): a max short of it clamps the step past the last room
+panel.querySelector('input[name="room"]').max = ROOMS.length - 1;
 function stepRoom(dir) {
   const input = panel.querySelector('input[name="room"]');
   const n = ROOMS.length, at = Math.max(0, parseInt(input.value, 10) || 0);
@@ -823,7 +743,7 @@ function keepZoneIds(name) {
 }
 
 // ---- people standing in the rooms (people.js): kept per room like the zones, rooms/people.json under what is placed
-// here. The people switch places them (painting and drawing zones wait meanwhile). ----
+// here. The people tab places them (painting and drawing zones wait meanwhile). ----
 let peopleByRoom = {};
 // people.json may also hold the people's opacity ("opacity", beside the rooms), as copied: the slider opens at it
 // unless this tab has moved it off the page's own default
@@ -848,98 +768,19 @@ const people = createPeople({
   onPick: () => renderPeopleList(),
 });
 
-// ---- the room's people as a list, in order: a row each with its number, its silhouette and the share of the walls
-// painted that lets it in. A click picks it (placing them, if not already); dragging a row's thumbnail moves it up
-// or down; the trash takes it out. ----
+// ---- the room's people as a list, in order (people-list.js) ----
 // the panel's "people every" (people-step, % of the walls): the first comes in at that much painted, the second at
 // twice as much... up to SHUFFLE_FROM; then one in or out every that much more paint (revealPeople)
 const peopleStep = () => Math.max(0.01, (params['people-step'] ?? 20) / 100);
 const SHUFFLE_FROM = 0.4;
-const peopleList = panel.querySelector('.people-list');
-const peopleAdd = peopleList.querySelector('.people-add'); // the + box, kept as the list's last row
-let sorting = null; // a row being dragged: { from, at, id }
-function renderPeopleList() {
-  peopleList.replaceChildren();
-  people.list.forEach((person, i) => {
-    const row = document.createElement('div');
-    row.className = 'zone-row' + (person === people.picked ? ' is-selected' : '') + (sorting?.at === i ? ' is-dragged' : '');
-    row.setAttribute('role', 'listitem');
-    const load = document.createElement('button');
-    load.type = 'button';
-    load.className = 'row-load';
-    load.title = `Pick person ${i + 1}`;
-    // its silhouette in a tile the size of the + box's, then when it comes in. The tile is the handle: dragged up or
-    // down it moves the row, a click picks the person as anywhere else on the row
-    const thumb = document.createElement('span');
-    thumb.className = 'row-thumb';
-    thumb.title = 'Drag up or down to change the order';
-    thumb.addEventListener('pointerdown', e => { if (e.button === 0) sortPress = { i, id: e.pointerId, y: e.clientY }; });
-    const img = document.createElement('img');
-    img.src = shapeSrc(person.shape);
-    img.alt = '';
-    thumb.append(img);
-    const when = document.createElement('span');
-    when.className = 'when';
-    const at = Math.round((i + 1) * peopleStep() * 100);
-    when.textContent = at <= SHUFFLE_FROM * 100 ? `at ${at}% painted` : `after ${SHUFFLE_FROM * 100}%: at random`;
-    load.append(thumb, when);
-    load.addEventListener('click', () => {
-      setSwitch('edit-people', true);
-      people.pick(person === people.picked ? null : person);
-    });
-    const trash = document.createElement('button');
-    trash.type = 'button';
-    trash.className = 'iconbtn row-action';
-    trash.dataset.mark = 'trash';
-    trash.title = `Take person ${i + 1} out of the room`;
-    trash.setAttribute('aria-label', `Remove person ${i + 1}`);
-    trash.addEventListener('click', () => people.remove(person));
-    row.append(load, trash);
-    peopleList.append(row);
-  });
-  peopleList.append(peopleAdd);
-}
-// a row dragged by its thumbnail: once the press moves a few pixels it moves to whichever row the pointer is over, live
-let sortPress = null; // a press on a thumbnail, not yet a drag: { i, id, y }
-addEventListener('pointermove', e => {
-  if (!sortPress || e.pointerId !== sortPress.id || Math.abs(e.clientY - sortPress.y) < 4) return;
-  const { i } = sortPress;
-  sortPress = null;
-  startSort(e, i);
-  sortTo(e); // the move that started it may already be over another row
+const peopleRows = createPeopleList({
+  list: panel.querySelector('.people-list'), people, step: peopleStep, shuffleFrom: SHUFFLE_FROM,
+  onPick: person => { setMode('edit-people', true); people.pick(person); },
+  onSorted: () => revealPeople(), // the new order may let in someone else
 });
-addEventListener('pointerup', () => { sortPress = null; });
-addEventListener('pointercancel', () => { sortPress = null; });
-function startSort(e, i) {
-  sorting = { at: i, id: e.pointerId };
-  peopleList.classList.add('is-sorting');
-  peopleList.setPointerCapture(e.pointerId);
-  renderPeopleList();
-}
-peopleList.addEventListener('pointermove', sortTo);
-function sortTo(e) {
-  if (!sorting || e.pointerId !== sorting.id) return;
-  const rows = [...peopleList.querySelectorAll('.zone-row')];
-  const to = rows.findIndex(r => { const b = r.getBoundingClientRect(); return e.clientY >= b.top && e.clientY < b.bottom; });
-  const top = rows[0]?.getBoundingClientRect().top ?? 0;
-  const target = to >= 0 ? to : e.clientY < top ? 0 : rows.length - 1;
-  if (target === sorting.at) return;
-  const from = sorting.at;
-  sorting.at = target;
-  people.move(from, target); // renders the list (onChange)
-}
-const endSort = e => {
-  if (!sorting || e.pointerId !== sorting.id) return;
-  sorting = null;
-  peopleList.classList.remove('is-sorting');
-  if (peopleList.hasPointerCapture(e.pointerId)) peopleList.releasePointerCapture(e.pointerId);
-  renderPeopleList();
-  revealPeople(); // the new order may let in someone else
-};
-peopleList.addEventListener('pointerup', endSort);
-peopleList.addEventListener('pointercancel', endSort);
+function renderPeopleList() { peopleRows.render(); }
 
-// ---- how much of the walls is painted: the paint as shown (masked to the zones, or to the light walls) over the
+// ---- how much of the walls is painted: the paint as shown (masked to the zones) over the
 // area paint can reach, both read small. Only what is in sight counts: the canvases are the window's size (walls the
 // photo's crop leaves off the screen are not in them), and the wall under the edit panel is left out, whatever the
 // screen. The people come in by it, in order. ----
@@ -968,10 +809,10 @@ function readInSight(sources, count) {
   }
 }
 function paintedShare() {
-  if (!W || !H) return 0;
+  if (!W || !H || !zones?.zones.length) return 0;
   composePaint(composeCtx, false); // what was painted: the pictures shown from the start don't count
   let painted = 0, reach = 0;
-  readInSight([compose, zones?.zones.length ? zoneMask : mask], (i, [paint, area]) => { painted += paint[i]; reach += area[i]; });
+  readInSight([compose, zoneMask], (i, [paint, area]) => { painted += paint[i]; reach += area[i]; });
   return reach ? Math.min(1, painted / reach) : 0;
 }
 // Up to SHUFFLE_FROM of the walls painted (or until all are in) they come in in order, one each peopleStep(). From
@@ -1007,7 +848,7 @@ function revealPeople() {
 function addInk(s) {
   if (!reachPx) {
     let n = 0;
-    readInSight([zones?.zones.length ? zoneMask : mask], (i, [area]) => { if (area[i] >= 128) n++; });
+    readInSight([zoneMask], (i, [area]) => { if (area[i] >= 128) n++; });
     const cw = COVER_W, ch = Math.max(1, Math.round((COVER_W * H) / W));
     reachPx = Math.max(1, n * (W * H) / (cw * ch));
   }
@@ -1018,21 +859,22 @@ function addInk(s) {
 function setPlacing(on) {
   stage.classList.toggle('is-placing', on);
   people.setEditing(on);
-  if (on && params['edit-zones']) setSwitch('edit-zones', false); // one or the other
+  if (on && params['edit-zones']) setMode('edit-zones', false); // one or the other
 }
-// a mode switch turned off as a person would, so the page follows (onChange)
-// a panel switch (edit-zones, edit-people) flipped as if clicked, so everything that follows it follows; nothing when
-// it is already so
-function setSwitch(name, on) {
+// The page's mode: drawing zones (edit-zones) or placing people (edit-people), each a hidden checkbox in the panel, so
+// it is kept with the tab's other values (saved-ui) and everything that follows it follows (onChange). The side tabs
+// set it; nothing when it is already so.
+function setMode(name, on) {
   if (!!params[name] === on) return;
-  const sw = panel.querySelector(`input[name="${name}"]`);
-  sw.checked = on;
-  sw.dispatchEvent(new Event('change', { bubbles: true }));
+  const box = panel.querySelector(`input[name="${name}"]`);
+  box.checked = on;
+  box.dispatchEvent(new Event('change', { bubbles: true }));
 }
 const showPeopleOpacity = () => stage.style.setProperty('--people-opacity', params['people-opacity'] ?? 1);
 
 // The + box (the people list's last row) drops down the silhouettes as tiles: a click on one stands it in the room,
 // picked, switches to placing and closes the drop-down. A press anywhere else, or Esc, closes it too.
+const peopleAdd = panel.querySelector('.people-list .people-add'); // the + box, the list's last row (people-list.js)
 const addBox = peopleAdd.querySelector('.add-box');
 const peoplePicker = peopleAdd.querySelector('.people-picker');
 function openPeoplePicker(open) {
@@ -1060,7 +902,7 @@ for (let n = 1; n <= SHAPES; n++) {
   b.append(img);
   b.addEventListener('click', () => {
     if (!roomImage) return;
-    setSwitch('edit-people', true);
+    setMode('edit-people', true);
     people.add(n);
     openPeoplePicker(false);
   });
@@ -1071,14 +913,6 @@ document.getElementById('clearPeople').addEventListener('click', e => {
   e.currentTarget.classList.add('is-reset');
   setTimeout(() => document.getElementById('clearPeople').classList.remove('is-reset'), 900);
 });
-// every room's people as JSON, as people.json holds it: copied, or downloaded to put in rooms/
-// every room's people, and the opacity they are shown at
-const peopleJson = () => {
-  const { opacity: _, ...rooms } = mergedNow(peopleByRoom, PEOPLE_KEY, ROOMS[params.room]?.name);
-  return JSON.stringify({ opacity: round(params['people-opacity'] ?? 1), ...rooms }, null, 2) + '\n';
-};
-bindCopyButton(document.getElementById('copyPeople'), peopleJson);
-document.getElementById('downloadPeople').addEventListener('click', e => downloadText('people.json', peopleJson(), e.currentTarget));
 
 function zonePath(i) {
   const path = new Path2D();
@@ -1227,7 +1061,7 @@ function renderZoneList() {
     load.type = 'button';
     load.className = 'row-load';
     load.innerHTML = `<span class="name">${i === zoneArm.armed ? 'click the trash again' : `zone ${i + 1}`}</span>`;
-    load.title = 'Pick this zone (switch to drawing zones to edit it)';
+    load.title = 'Pick this zone';
     load.addEventListener('click', () => zones.select(i === zones.selected ? -1 : i));
     // its perspective plane shown or hidden while drawing zones (the studio's layer eye); in use either way
     const shown = !!z.plane && !z.planeHidden;
@@ -1305,11 +1139,11 @@ const composeTarget = () => zones.zones[zones.selected]?.plane ? zones.selected 
 function showComposeButton() { document.getElementById('composeWalls').disabled = composeTarget() < 0; }
 document.getElementById('composeWalls').addEventListener('click', () => { const i = composeTarget(); if (i >= 0) openComposer(i); });
 
-// a zone's plane shown: it is seen (blue) and placed while drawing zones, so showing one switches to that
+// a zone's plane shown: it is seen (blue) and placed while drawing zones, so showing one draws zones
 function togglePlane(i) {
   const z = zones.zones[i];
   const turningOn = !z.plane || z.planeHidden;
-  if (turningOn) setSwitch('edit-zones', true);
+  if (turningOn) setMode('edit-zones', true);
   zones.togglePlane(i);
 }
 
@@ -1325,10 +1159,11 @@ function openComposer(i) {
 }
 
 // ---- compositions: per room and zone, the pictures hung on its wall (compose.js). A stroke started in a zone
-// that has one reveals it, laid onto the wall through the zone's plane, instead of a random artwork. Kept in this
+// that has one reveals it, laid onto the wall through the zone's plane; one without stays as photographed. Kept in this
 // browser, over the shipped rooms/compositions.json; the composer's saves arrive here at once (the storage event).
 let compositions = {};
-let compositionsReady = loadMerged('rooms/compositions.json', COMPOSITIONS_KEY).then(all => { compositions = all; });
+// the uploads tidied first, so the copy names them (catalog.js tidyUploads)
+let compositionsReady = tidyUploads(COMPOSITIONS_KEY).catch(() => {}).then(() => loadMerged('rooms/compositions.json', COMPOSITIONS_KEY)).then(all => { compositions = all; });
 const compositionArt = new Map(); // zone id -> { name, img (the composition drawn flat), fit } or a promise of it
 const COMPOSITION_MAX_SIDE = 4096;
 
@@ -1340,23 +1175,11 @@ const startVariant = new Map(); // id -> the variant the zone starts with: 0, th
 const storedAt = id => compositions[ROOMS[params.room]?.name]?.[id];
 const storedOf = z => storedAt(z.id);
 const variantsOf = id => 1 + (storedAt(id)?.variants?.length ?? 0);
-// the zone's variants that hold something (pictures, or a background): the only ones it shows. The composer keeps a
-// row for every wall, so a wall may have empty ones; shown, those would fall back to the room's own artwork.
-const filledOf = id => {
-  const c = storedAt(id);
-  if (!c) return [];
-  return [c, ...(c.variants ?? [])].flatMap((v, i) => (v?.items?.length || v?.background ? [i] : []));
-};
-// the random pool: the filled variants not left out of it (the composer's pool boxes, skip). All of them left out,
-// the filled ones still are, so a wall is never left on the room's artwork.
-const poolOf = id => { const skip = storedAt(id)?.skip ?? [], f = filledOf(id), p = f.filter(v => !skip.includes(v)); return p.length ? p : f; };
-// the zone's initial state, if it has one it can show (and it holds something)
-const initialOf = id => { const v = storedAt(id)?.initial; return Number.isInteger(v) && filledOf(id).includes(v) ? v : -1; };
 // each wall's variant picked: true when any is another than before (the compositions then need laying anew)
 function pickVariants() {
   let changed = false;
   for (const z of zones.zones) {
-    const pool = poolOf(z.id), first = initialOf(z.id);
+    const pool = poolOf(storedAt(z.id)), first = initialOf(storedAt(z.id));
     const v = first >= 0 ? first : pool.length ? pool[0] : 0; // the first of the pool, in the composer's order; none: as before
     if (v !== (startVariant.get(z.id) ?? 0)) changed = true;
     startVariant.set(z.id, v);
@@ -1364,10 +1187,7 @@ function pickVariants() {
   return changed;
 }
 const variantOfZone = z => zoneVariant.get(z.id) ?? startVariant.get(z.id) ?? 0;
-function compositionOf(z) {
-  const c = storedOf(z), v = variantOfZone(z);
-  return v && c ? c.variants?.[v - 1] : c;
-}
+const compositionOf = z => variantOf(storedOf(z), variantOfZone(z)); // variants.js
 const hasComposition = z => { const c = compositionOf(z); return !!(z?.plane && (c?.items?.length || c?.background)); }; // pictures, or only a background
 
 // the zone's composition drawn flat, over its view's frame, at the photo's detail (capped), ready to be warped
@@ -1633,8 +1453,8 @@ function zoneShare(z) {
 function turnVariant(z) {
   // the next of its variants (those that hold something, in the pool), in the composer's order, round and round,
   // never the initial state: from the initial one, the first of the others
-  const now = variantOfZone(z), first = initialOf(z.id);
-  const cycle = poolOf(z.id).filter(v => v !== first);
+  const now = variantOfZone(z), first = initialOf(storedOf(z));
+  const cycle = poolOf(storedOf(z)).filter(v => v !== first);
   const next = cycle.find(v => v > now) ?? cycle[0];
   if (next === undefined || next === now) return false;
   const g = canvasOf(zoneBases, z.id).getContext('2d');
@@ -1827,27 +1647,11 @@ softInput.addEventListener('input', () => {
 });
 softInput.addEventListener('change', keepSoft);
 
-// every room's zones as JSON: copied to the clipboard, or downloaded as a file to put in rooms/ so they come with the
-// page. Both give the same text, the one zones.json holds.
-// every room's zones as they are saved now (the composer's latest corners and edges too), over the shipped file's
-const zonesJson = () => JSON.stringify(mergedNow(zonesByRoom, ZONES_KEY, ROOMS[params.room]?.name), null, 2) + '\n';
-bindCopyButton(document.getElementById('copyZones'), zonesJson);
-// the brush section's settings, as JSON: every named control in it, numbers as numbers (the same names as the panel's)
-bindCopyButton(document.getElementById('copyBrush'), () => {
-  const out = {};
-  for (const input of panel.querySelectorAll('[data-fold="brush"] input[name]')) {
-    if (input.type === 'radio' && !input.checked) continue;
-    out[input.name] = input.type === 'range' ? parseFloat(input.value) : input.type === 'checkbox' ? input.checked : input.value;
-  }
-  return JSON.stringify(out, null, 2);
-});
-document.getElementById('downloadZones').addEventListener('click', e => downloadText('zones.json', zonesJson(), e.currentTarget));
 
 function setZoning(on) {
   stage.classList.toggle('is-zoning', on);
   zones.setEditing(on);
   applyView(); // zoomed out only while drawing zones
-  if (!on && !arts.length) say('No artworks in art/');
 }
 
 // zoom: the slider, or the wheel over the photo while drawing zones
@@ -1906,10 +1710,11 @@ function onChange(e) {
     case 'flow': styleCursor(); showBrushSum(); break;
     case 'size': showBrushSum(); break;
     case 'edit-zones':
-      if (params['edit-zones'] && params['edit-people']) setSwitch('edit-people', false); // one or the other
+      if (params['edit-zones'] && params['edit-people']) setMode('edit-people', false); // one or the other
       setZoning(params['edit-zones']);
+      showModeTab();
       break;
-    case 'edit-people': setPlacing(params['edit-people']); break;
+    case 'edit-people': setPlacing(params['edit-people']); showModeTab(); break;
     case 'people-opacity': showPeopleOpacity(); break;
     case 'people-step': renderPeopleList(); break; // the list's "at X% painted" follows
   }
@@ -1939,36 +1744,29 @@ roomClear.addEventListener('click', () => {
   roomClearTimer = setTimeout(() => roomClear.classList.remove('is-reset'), 900);
 });
 
+// The titlebar's copy: everything set in this browser, as JSON. The panel's settings, brush and people (every named
+// control, numbers as numbers, the same names as the panel's; the tabs' modes left out; a zone's own settings are kept with it),
+// and every room's zones (outline, perspective plane, padding, soft edge), people and wall compositions, as they are
+// saved now over the shipped files in rooms/ (the same text each section's own copy and download buttons give).
+// Uploaded pictures are referred to as idb:<id>: they stay in this browser.
+function panelValues(section) {
+  const out = {};
+  for (const input of panel.querySelectorAll(`[data-section="${section}"] input[name]`)) {
+    if (input.hidden || (input.type === 'radio' && !input.checked)) continue;
+    out[input.name] = input.type === 'range' ? parseFloat(input.value) : input.type === 'checkbox' ? input.checked : input.value;
+  }
+  return out;
+}
 bindCopyButton(document.getElementById('copyPrompt'), () => {
   const room = ROOMS[params.room]?.name;
-  const here = zones.zones.map(z => ({
-    points: z.points.map(([u, v]) => [round(u), round(v)]), pad: z.pad ?? 0, soft: z.soft,
-    ...(z.plane ? { plane: z.plane.map(([u, v]) => [round(u), round(v)]) } : {}),
-  }));
-  return `Build a two-page web experiment, a "discovery museum": photos of empty exhibition rooms with white walls, where the cursor is a soft brush that reveals pictures on the walls, laid in each wall's perspective, and a second page where a wall is seen straight on and pictures are hung on it. Attach your own room photos and artworks; they are not included.
-
-Stack: plain HTML + ES modules, 2D canvas plus one WebGL pass, no libraries, no build step, a static server. devicePixelRatio capped at 2. The panel is a floating window (drag by its titlebar, minimize), with fine-tune arrows on its sliders.
-
-MAIN PAGE
-- Rooms: a fixed list of room photos (${ROOMS.map(r => r.name).join(', ')}), the photo covering the window (object-fit: cover). The titlebar's left holds < room number >, and the left / right arrow keys do the same: both walk the rooms in their own order (01, 02, ...), round the list; the visitors' navigation at the bottom centre does the same.
-- View: the room photo, then a paint view that draws the room photo and multiplies the masked paint onto it inside the canvas (globalCompositeOperation 'multiply', not a CSS blend, which leaves stale bands on some GPUs), so the walls' light and shade carry into the paint. A picture with blend 'normal' (the composer's multiply unticked; kept in compositions.json) is laid on again over that, the paint cut to its own shape (it drawn alone, without its shadow, warped onto its plane), so it keeps its own colours; its shadow stays multiplied.
-- Brush (after image-nuage.com): each press picks a new artwork at random (from the art folder, never the last one twice) and one of ${STAMP_COUNT} cloud stamps (${STAMP_RES}px: 16 overlapping radial-gradient blobs at alpha 0.45, feathered to a circle). Each dab: the stamp turned at random, at globalAlpha = flow, into a scratch canvas exactly the dab's size; then source-in a fillRect of the whole square with the artwork as a no-repeat pattern shifted under the dab (the pattern made once per stroke: a drawImage of a cut-out rectangle is composited only partly by some browsers and leaves flat cut-offs); then drawn onto the paint, so overlapping strokes build up. Dabs evenly spaced along the path from coalesced pointer events. Now: size ${params.size}px, flow ${params.flow}, softness ${params.softness}, spacing ${params.spacing} x size, scatter ${params.scatter} x size. The cursor is a soft white radial gradient the brush's size (solid to (1 - softness) * 70% of its radius, opacity 0.2 + flow * 0.5, mix-blend-mode difference).
-- A room without zones keeps the paint on its light walls by an automatic mask: lum = 0.2126r + 0.7152g + 0.0722b, chroma = max - min; alpha = smoothstep(${WALL_WHITE - WALL_EDGE}, ${WALL_WHITE + WALL_EDGE}, lum) * (1 - smoothstep(${WALL_CHROMA / 2}, ${WALL_CHROMA}, chroma)), blurred a little.
-- Zones: up to ${MAX_ZONES} hand-drawn polygons a room, one per wall, kept in shares of the photo (u, v) so they stay put under any crop, each with a stable id. A stroke paints every zone it passes over, from wherever it starts, each zone with its own artwork laid on its own plane (or its wall composition), clipped to its outline; outside the zones it lays nothing. Each zone keeps its own paint layer and its own mask, combined only when shown, so stacked zones never cut each other's strokes. The mask: the polygon less a stroke of width 2(pad + soft), blurred by soft / 2, cut back to the polygon and less a band of width pad inside it: so a hard edge pad in from the outline (padding), then a fade over soft. pad and soft are shares of the photo's height; the masks are built with a margin round the window so they fade only at the polygon's own outline, never at the window's edge.
-- Perspective plane: every zone has one (made from its four corners, or its box), four corners standing for a rectangle on its wall. Strokes paint the artwork through it: a WebGL pass inverts the homography from the unit square to the plane (Heckbert) per pixel, the picture cover-fitted over the zone's extent in plane units (width = the plane's mean side ratio), nothing past the horizon.
-- Drawing zones (a switch titling the zones section): click corners, close on the first one / double-click / Enter; drag corners, edges (they move parallel, their ends sliding along the neighbouring edges, stopping and merging where they meet), or whole zones; the dot halfway along a hovered edge adds a corner; right-click removes one; neighbouring corners within 8px merge; corners snap to other zones' corners; undo / redo (100 steps); zoom 0.25 to 1.5 (wheel or slider; below 1 to place corners past the window, the cropped photo shown dimmed). The plane shows in blue with a 4 x 4 perspective grid and square corners; an eye in each zone's row hides it while drawing (it stays in use). Soft edges and padding show in red, solid where no picture can show. Each zone's row: its name, the eye, a trashcan that deletes on a second click.
-- The compose button in the zones title opens the composer on the picked zone's wall (or the first zone with a plane); the composer switches between walls. A zone with a composed wall reveals that wall's pictures instead of an artwork, through the plane with the wall left bare round them; the composer's saves arrive at once (the storage event).
-- Finding a picture: after each stroke, a picture's front is sampled at 9 x 9 points of its zone's paint layer; past ${REVEAL * 100}% on average it is found. Found, it is not shown crisp: its paint is topped up instead, the wall's artwork laid under the paint (destination-over) at ${FILL} inside the picture's front, eased in and out over ${FILL_MS}ms, under any strokes painted meanwhile, so a bare spot ends about ${FILL * 100}% painted and a brushed one keeps what it had. A found picture opens large on a click (a press that hardly moves) or Enter, with the room's other found ones a step left and right. Before that, hovering a picture's place shows a faint shimmer round it: an empty element per picture, mapped onto its four corners by a matrix3d, carries the shimmer, the focus and the keys.
-
-COMPOSER PAGE (composer.html?room=&zone=&variant=)
-- Variants: the walls again as more rows under the first, the same zones with their own pictures, backgrounds and picture settings. The panel lists them: a click edits one, copy duplicates it, the trashcan (twice) deletes it, + adds an empty one. Stored in the zone's composition as variants: [{ items, background }], the composition itself being variant 1. The main page shows one variant per wall at a time, each wall picking its own at random when the room opens and when the walls are cleared. A variant's checkmark makes it the initial state (moved to the top: variant 1) (initial: its number from 0, kept on every zone): every wall starts with it and never turns back to it.
-- The room's walls side by side, like an unfolded elevation: each zone's photo straightened through its plane (bilinear, at the photo's own detail), one scale for all, the plane tops on one line, scrolling sideways when they don't fit. One wall is edited at a time (its padding and soft edge shown in red), the others dimmed; a press on one picks it. Alt-click copies a wall's settings (background, padding, soft edge; an eyedropper cursor), Ctrl+Alt-click pastes them onto another (a syringe; not allowed with nothing copied).
-- Pictures from the art folder, a random photo or an upload (kept in IndexedDB, referred to as idb:<id>), dropped files too. Each: centre, outer size, turn, a mount (a framed passe-partout, or unframed white paper with a torn edge, one of four masks), and a shadow. Drag to move (snapping to the plane's middle and to other pictures' centres and edges), a corner to size it (proportions kept), a side handle to reshape it (the opposite side stays put), a knob to turn it (snaps straight). Its crop: a double-click, then drag to move the picture in its window and the wheel (or a zoom slider, 1 to 4) to zoom it, the rest of the picture faint round the window; stored as crop { zoom, x, y }, x and y from -1 to 1 across the room it has to move, so a crop keeps its meaning when the window is reshaped. The panel's thumb of the picture replaces it with an upload, a dice with a random photo, either at the same size. The shadow's direction is set per picture. No real dimensions: the panel's sizes are steps of 1/400 of the plane's height. A wall may also have a background photo covering the zone, with scale (below 1 it tiles) and opacity. Undo / redo, Delete, arrow nudges.
-- Drawing: a soft drop shadow (light from the upper left), the frame's thickness swept from the wall to its front, the front displaced by (centre - foot) * depth / 3 where the foot is the photo's centre seen through the plane (so the sides show toward where the photo was taken from), then frame, passe-partout with a fine bevel, and the picture in its window as cropped (covering it at zoom 1). Save image writes the straightened wall with its pictures at full detail.
-
-DATA (localStorage, over shipped files in rooms/, room by room; copy and download buttons for each)
-- zones.json: { "<room>": [{ "id", "points": [[u, v], ...], "plane": [[u, v] x 4], "pad", "soft", "planeHidden"?, "stretch"? }] }
-- compositions.json: { "<room>": { "<zone id>": { "items": [{ "id", "src", "x", "y", "w", "h", "rot", "frame": { "w", "color" }, "mat": { "w", "color" }, "mount"?, "edge"?, "shadow", "shadowDir"?, "crop"?: { "zoom", "x", "y" } }], "background"?: { "src", "scale", "rot"?, "x"?, "y"?, "mirror"?, "opacity" } } } } in wall units (the plane is 1 high)${room && here.length ? `\n\nThis room (${room}) now: ${JSON.stringify(here)}` : ''}`;
+  return jsonText({
+    room,
+    brush: panelValues('brush'),
+    peopleSettings: panelValues('people'),
+    zones: mergedNow(zonesByRoom, ZONES_KEY, room),
+    people: mergedNow(peopleByRoom, PEOPLE_KEY, room),
+    compositions: mergedNow(compositions, COMPOSITIONS_KEY, room),
+  });
 });
 
 // ---- start ----
@@ -1979,24 +1777,30 @@ resize();
 addEventListener('resize', resize);
 
 fineTune(panel);
-foldSections(panel);
+// The side tabs set the mode: brush paints (neither mode), zones draws zones, people places people. A mode set
+// elsewhere (a zone's plane shown, the + box) opens its tab.
+const modeTab = { 'edit-zones': 'tab-zones', 'edit-people': 'tab-people' };
+const pickTab = sideTabs(panel, tab => {
+  if (tab.id === 'tab-brush') { setMode('edit-zones', false); setMode('edit-people', false); }
+  if (tab.id === 'tab-zones') setMode('edit-zones', true);
+  if (tab.id === 'tab-people') setMode('edit-people', true);
+});
+function showModeTab() {
+  const on = Object.keys(modeTab).find(name => params[name]);
+  if (on) pickTab(document.getElementById(modeTab[on]));
+}
 restoreUi(panel);
 readParams();
 for (const input of panel.querySelectorAll('input[type="range"]')) showValue(input);
+showModeTab(); // the tab of the mode the tab was left in
 buildStamps();
 styleCursor();
 showBrushSum();
 renderZoneList();
 
-// the art folder, read now (catalog.js listArt), its pictures loaded for painting
-const artsLoaded = listArt().then(list => {
-  return Promise.allSettled(list.map(a => loadImage(a.src).then(img => ({ ...a, img }))));
-}).then(results => {
-  arts = results.filter(r => r.status === 'fulfilled').map(r => r.value);
-});
 showPeopleOpacity();
-Promise.all([artsLoaded, setRoom(params.room)]).then(() => {
-  if (params['edit-zones'] && params['edit-people']) setSwitch('edit-people', false);
+setRoom(params.room).then(() => {
+  if (params['edit-zones'] && params['edit-people']) setMode('edit-people', false);
   setZoning(params['edit-zones']);
   setPlacing(params['edit-people']);
 });

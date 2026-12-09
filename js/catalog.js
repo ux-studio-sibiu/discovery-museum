@@ -2,53 +2,75 @@
 
    A static server can't list a folder, so new files are added to these lists by hand. */
 
-// the rooms painted in (the folder holds more: 10, 11, 13-17 and 529 are left out on purpose)
-export const ROOMS = ['01', '02', '03', '04', '05', '06', '07', '09', '12']
+// the rooms painted in, rooms/01.jpg to 10.jpg in order (the photos left out are in rooms/not used/)
+export const ROOMS = Array.from({ length: 10 }, (_, i) => String(i + 1).padStart(2, '0'))
   .map(name => ({ name, src: `rooms/${name}.jpg` }));
-// the built-in list of the art folder: used only when the folder itself can't be read (see listArt)
-export const ART = ['art.jpeg', 'gallery-wall.png'].map(name => ({ name, src: `art/${name}` }));
+// the built-in lists of the art folder and its wall textures: used only when the folder itself can't be read (listFolder)
+export const ART = ['art.jpeg', 'gallery-wall.png'];
+export const WALL_TEXTURES = ["360_F_127918575_dtXyKURRY5Ik8wZ6iKFo70WQHL7sfPJ8.jpg","360_F_47318993_OocX1bMGM5neV5KB6NvumwpQvbl6tcF7.jpg","695.jpg","9032.jpg","building-facade-with-repetitive-pattern-windows_23-2151966502.avif","e06f672346fb4b4976c20c9e76ddcf8f.jpg","graffiti.webp","images (2).jpeg","images (3).jpeg","istockphoto-1355531876-612x612.jpg","osb-60899ec6904aa-1200.jpg","res_a9de1a3a4f9fbd0d429bf466baceb9f8.avif","rough-wood-wall.jpg","texture-lines.png","weathered-brick-wall-texture.jpg"];
 
 const PICTURE = /\.(jpe?g|png|webp|gif|avif)$/i;
 
-/* Every picture in the art folder, as [{ name, src }], sorted by name. Read when the page loads, so a file dropped
-   into art/ is there on the next load:
-   1. the folder's own listing: a dev server (http-server, VS Code's Live Server) answers art/ with an index page;
-   2. else art/index.json, a list of file names, for a host that doesn't list folders (keep it up to date there);
-   3. else the built-in ART list above. */
-let artList = null;
-export function listArt() {
-  artList ??= (async () => {
-    const tidy = names => [...new Set(names)].filter(n => PICTURE.test(n)).sort((a, b) => a.localeCompare(b)).map(name => ({ name, src: `art/${encodeURIComponent(name)}` }));
+/* Every picture in a folder (art/, art/wall-textures/), as [{ name, src }] with src relative to the page, sorted by
+   name. Read once a page load, so a file dropped into the folder is there on the next load:
+   1. the folder's own listing: a dev server (http-server, VS Code's Live Server) answers <folder>/ with an index page;
+   2. else <folder>/index.json, a list of file names, for a host that doesn't list folders (keep it up to date there);
+   3. else the built-in list given (ART, WALL_TEXTURES above). */
+const folderLists = new Map();
+export const listArt = () => listFolder('art', ART);
+export const listWallTextures = () => listFolder('art/wall-textures', WALL_TEXTURES);
+function listFolder(folder, builtIn) {
+  if (!folderLists.has(folder)) folderLists.set(folder, (async () => {
+    const tidy = names => [...new Set(names)].filter(n => PICTURE.test(n)).sort((a, b) => a.localeCompare(b)).map(name => ({ name, src: `${folder}/${encodeURIComponent(name)}` }));
     try {
-      const res = await fetch('art/', { cache: 'no-store' });
+      const res = await fetch(`${folder}/`, { cache: 'no-store' });
       if (res.ok && (res.headers.get('content-type') || '').includes('html')) {
         const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
-        const base = new URL('art/', location.href);
+        const base = new URL(`${folder}/`, location.href);
         const names = [...doc.querySelectorAll('a[href]')].map(a => {
           const url = new URL(a.getAttribute('href'), base);
           if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return '';
           const rest = decodeURIComponent(url.pathname.slice(base.pathname.length));
-          return rest.includes('/') ? '' : rest; // files directly in art/, not in folders below it
+          return rest.includes('/') ? '' : rest; // files directly in the folder, not in folders below it
         });
         const list = tidy(names);
         if (list.length) return list;
       }
     } catch {}
     try {
-      const res = await fetch('art/index.json', { cache: 'no-store' });
+      const res = await fetch(`${folder}/index.json`, { cache: 'no-store' });
       if (res.ok) {
         const list = tidy(await res.json());
         if (list.length) return list;
       }
     } catch {}
-    return ART;
-  })();
-  return artList;
+    return tidy(builtIn);
+  })());
+  return folderLists.get(folder);
 }
 
 export const ZONES_KEY = 'discovery-museum:zones';
 export const COMPOSITIONS_KEY = 'discovery-museum:compositions';
 export const PEOPLE_KEY = 'discovery-museum:people';
+
+// The rooms were numbered by their photos' names, with gaps (01-07, 09, 10, 12); since 2026-12-09 the photos run 01
+// to 10, so 09 is 08, 10 is 09 and 12 is 10. What this browser saved under the old names (zones, people, walls) is
+// moved to the new ones once, before anything reads it (every browser and every address keeps its own storage:
+// localhost and Live Server's 127.0.0.1:5500 each move theirs on their first load); a flag says it is done, so it never moves twice.
+const RENAMED_ROOMS = {"10":"09","12":"10","09":"08"};
+const ROOMS_FLAG = 'discovery-museum:room-names';
+try {
+  if (localStorage.getItem(ROOMS_FLAG) !== '1-10') {
+    for (const key of [ZONES_KEY, COMPOSITIONS_KEY, PEOPLE_KEY]) {
+      const saved = JSON.parse(localStorage.getItem(key) || 'null');
+      if (!saved || typeof saved !== 'object') continue;
+      const moved = {};
+      for (const [room, value] of Object.entries(saved)) moved[RENAMED_ROOMS[room] ?? room] = value;
+      localStorage.setItem(key, JSON.stringify(moved));
+    }
+    localStorage.setItem(ROOMS_FLAG, '1-10');
+  }
+} catch {} // no storage (a private window): nothing saved to move
 
 export function loadImage(src) {
   return new Promise((resolve, reject) => {
@@ -83,18 +105,95 @@ export async function storePicture(file) {
 }
 // an upload's file as it was put in, by its "idb:<id>" (null if it is not in this browser)
 export const uploadedFile = src => storedPicture(src.slice(4)).then(f => f ?? null, () => null);
-// the project's art folder, as picked for saving the composition's photos into, kept with the uploads (a folder
-// handle may be stored); null until it is picked
-const FOLDER = 'folder:art';
-export const storedFolder = () => storedPicture(FOLDER).then(h => h ?? null, () => null);
-export async function storeFolder(handle) {
-  const d = await db();
-  await new Promise((resolve, reject) => {
-    const tx = d.transaction(STORE, 'readwrite');
-    tx.objectStore(STORE).put(handle, FOLDER);
-    tx.oncomplete = resolve;
-    tx.onerror = () => reject(tx.error);
-  });
+// The project's own copy of a picked file, by its name: the photo of that name in art/wall-textures/ or art/, as its
+// path there (src), or null. So a photo uploaded from the project is referred to by its path, as the shipped ones
+// are, and loads for anyone.
+export async function projectPath(name) {
+  if (!name) return null;
+  for (const list of [await listWallTextures(), await listArt()]) {
+    const hit = list.find(p => p.name === name);
+    if (hit) return hit.src;
+  }
+  return null;
+}
+// Photos that were copies in art/uploads/ of a file elsewhere in the project, deleted there (2026-12-09): each one's
+// path then, and the path of the copy kept. Walls saved before that (in any browser, at any address:
+// each keeps its own storage) are pointed at the kept copy on load, so they don't come up blank.
+const MOVED = {
+  "art/uploads/mxc8vg4e-vkqye.jpg": "art/wall-textures/9032.jpg",
+  "art/uploads/mxcad41y-cfr7i.jpg": "art/wall-textures/695.jpg",
+  "art/uploads/mxczfff9-mt5kq.jpg": "art/wall-textures/istockphoto-1355531876-612x612.jpg",
+  "art/uploads/mxd1fknn-g1epk.jpg": "art/wall-textures/weathered-brick-wall-texture.jpg",
+  "art/uploads/mxd3ziqb-zjs2f.jpg": "art/wall-textures/360_F_127918575_dtXyKURRY5Ik8wZ6iKFo70WQHL7sfPJ8.jpg",
+  "art/uploads/mxd6ewga-6vmn4.jpg": "art/wall-textures/360_F_47318993_OocX1bMGM5neV5KB6NvumwpQvbl6tcF7.jpg",
+  "art/uploads/mxd7nbxr-uofo7.jpg": "art/The-30-Days-Fax-Painting.jpg",
+  "art/uploads/mxd7qu02-8gy1o.jpg": "art/wall-textures/istockphoto-1355531876-612x612.jpg",
+  "art/uploads/mxd7vmru-kgaoz.jpg": "art/wall-textures/istockphoto-1355531876-612x612.jpg",
+  "art/uploads/mxd80yhw-vxl30.jpg": "art/wall-textures/e06f672346fb4b4976c20c9e76ddcf8f.jpg",
+  "art/uploads/mxd81s2z-y3g4o.avif": "art/wall-textures/building-facade-with-repetitive-pattern-windows_23-2151966502.avif",
+  "art/uploads/mxd83lfd-7z9g2.jpg": "art/wall-textures/e06f672346fb4b4976c20c9e76ddcf8f.jpg",
+  "art/uploads/mxd8dioy-nhgg5.webp": "art/raum/poarta-raum.webp",
+  "art/uploads/mxd8e0hb-schqx.webp": "art/raum/amfiteatru.webp",
+  "art/uploads/mxd8emqe-y8wso.webp": "art/raum/cartierul-dealul-lomb.webp",
+  "art/uploads/mxd8ex4a-vkwkb.webp": "art/raum/banca-roaba.webp",
+  "art/uploads/mxd8fie8-w706o.webp": "art/raum/gradina-raum.webp",
+  "art/uploads/mxd8gopa-etcyu.webp": "art/raum/casa-plescan.webp",
+  "art/uploads/mxd8ij1e-4asri.webp": "art/raum/casa-garbau.webp",
+  "art/uploads/mxd8jaia-jkgko.webp": "art/raum/restaurant-via.webp",
+  "art/uploads/mxd9dv91-2r02w.webp": "art/raum/casa-din-gradina.webp",
+  "art/uploads/mxd9rbtg-6lajm.webp": "art/raum/sediu-electrica.webp",
+  "art/uploads/mxd9tyi6-f0xsc.mp4": "art/raum/video/video-2.mp4",
+  "art/uploads/mxdafbbd-4dkuc.jpg": "art/raum/team/andrei-margin.jpg",
+  "art/uploads/mxdafnld-f24j3.jpg": "art/raum/team/andrei-simon.jpg",
+  "art/uploads/mxdafwpl-fbki1.jpg": "art/raum/team/cezar-cimpeanu.jpg",
+  "art/uploads/mxdagjdo-8dzm1.jpg": "art/raum/team/crina-petca.jpg",
+  "art/uploads/mxdaho4z-5rnj0.jpg": "art/raum/team/horatiu-racasan.jpg",
+  "art/uploads/mxdahu1c-9trbq.jpg": "art/raum/team/teodora-pop.jpg",
+  "art/uploads/mxdak3mr-cy6hg.jpg": "art/wall-textures/360_F_47318993_OocX1bMGM5neV5KB6NvumwpQvbl6tcF7.jpg",
+  "art/uploads/mxdaofx2-9dlb5.webp": "art/raum/about/about-10.webp",
+  "art/uploads/mxdap7s0-id7rk.webp": "art/raum/about/about-4.webp",
+  "art/uploads/mxdapkya-3ox6v.webp": "art/raum/about/about-2.webp",
+  "art/uploads/mxdaq98s-tggl0.webp": "art/raum/about/about-5.webp",
+  "art/uploads/mxdaqp6h-bty0f.webp": "art/raum/about/about-3.webp",
+  "art/uploads/mxdar7lq-svwlp.webp": "art/raum/about/about-8.webp",
+  "art/uploads/mxdbluwd-ix39z.webp": "art/raum/about/about-2.webp",
+  "art/uploads/mxdbm41v-1j964.webp": "art/raum/about/about-5.webp",
+  "art/uploads/mxdbmtol-o5v8h.webp": "art/raum/about/about-4.webp",
+  "art/uploads/mxdbndhm-frnxs.webp": "art/raum/about/about-1.webp",
+  "art/uploads/mxdbvk9f-jcf6b.png": "art/wall-textures/texture-lines.png",
+  "art/uploads/mxdduody-1lajp.webp": "art/raum/about/about-6.webp",
+  "art/uploads/mxddv830-31yi7.webp": "art/raum/about/about-9.webp",
+  "art/uploads/mxdfb3kn-dacd5.jpg": "art/raum/wee.jpg",
+  "art/uploads/mxdfd2cm-9a87o.webp": "art/raum/poarta-raum.webp",
+  "art/uploads/mxdfephn-pu43d.jpg": "art/wall-textures/istockphoto-1355531876-612x612.jpg",
+  "art/uploads/mxdfod05-d1qqi.avif": "art/wall-textures/res_a9de1a3a4f9fbd0d429bf466baceb9f8.avif"
+};
+// Every upload (src idb:<id>, pictures and backgrounds alike) that is a photo of the project's own (projectPath, by
+// its original file name) is pointed at that file instead; any other keeps its original name next to its src as
+// "file", so a copy says which file it came from. For uploads put on before this was done, from the file this browser
+// holds (an upload made in another browser stays as it is). A photo that moved (MOVED) gets its new path.
+// The stored compositions are saved back only if one changed.
+export async function tidyUploads(key) {
+  const stored = storedNow(key);
+  const todo = [];
+  let changed = 0;
+  const walk = o => {
+    if (Array.isArray(o)) o.forEach(walk);
+    else if (o && typeof o === 'object') {
+      if (typeof o.src === 'string' && MOVED[o.src]) { o.src = MOVED[o.src]; changed++; }
+      if (typeof o.src === 'string' && o.src.startsWith('idb:')) todo.push(o);
+      Object.values(o).forEach(walk);
+    }
+  };
+  walk(stored);
+  await Promise.all(todo.map(async o => {
+    const name = o.file || (await uploadedFile(o.src))?.name;
+    if (!name) return;
+    const path = await projectPath(name);
+    if (path) { o.src = path; delete o.file; changed++; } // the project's file: its path, no upload
+    else if (!o.file) { o.file = name; changed++; }
+  }));
+  if (changed) try { localStorage.setItem(key, JSON.stringify(stored)); } catch {}
 }
 async function storedPicture(id) {
   const d = await db();

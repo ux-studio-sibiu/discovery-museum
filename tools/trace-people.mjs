@@ -2,7 +2,7 @@
 // left to right. No dependencies: node tools/trace-people.mjs <in.png> people <first number> [epsilon] [--crop=x0,y0,x1,y1]
 // [--dark=lum]. --crop keeps only that part of the image (borders, labels round a screenshot); --dark is how dark a
 // pixel must be to count (0-255, default 100); shapes under 40% of the tallest one's height are dropped as specks.
-// e.g. node tools/trace-people.mjs ~/Desktop/crowd.png people 24, then raise SHAPES in people.js.
+// e.g. node tools/trace-people.mjs ~/Desktop/crowd.png people 24, then raise SHAPES in js/people.js.
 // Each figure: its pixel outline (holes too), smoothed, simplified (Ramer-Douglas-Peucker, epsilon in source px,
 // default 0.8: higher is coarser and smaller), scaled to 300 units tall with its feet on the bottom, written as a
 // relative path with whole numbers. 8-bit, non-interlaced PNGs only.

@@ -15,18 +15,8 @@ export function createSay(badge) {
   };
 }
 
-// text saved as a file (the panels' download buttons: zones.json, people.json, compositions.json), the button
-// flashing as it is done
-export function downloadText(name, text, button) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  if (!button) return;
-  button.classList.add('is-saved');
-  setTimeout(() => button.classList.remove('is-saved'), 900);
-}
+// JSON as the shipped rooms/*.json are laid out: two spaces, each [x, y] pair on one line, a newline at the end
+export const jsonText = o => JSON.stringify(o, null, 2).replace(/\[\s+(-?[\d.e-]+),\s+(-?[\d.e-]+)\s+\]/g, '[$1, $2]') + '\n';
 
 // A list's trashcan that deletes on the second click: the first arms that row (redraw shows it armed), the second,
 // within `ms`, does it; otherwise it disarms by itself.

@@ -11,8 +11,8 @@
 <!-- the randomize-studio's panel, copied in, and the main page's tokens and panel additions (style.css) -->
 <link rel="stylesheet" href="vendor/randomize-studio/css/panel.css">
 <link rel="stylesheet" href="vendor/randomize-studio/css/controls.css">
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="composer.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/composer.css">
 </head>
 <body>
   <!-- the room's walls seen straight on, side by side (composer.js): each zone's photo straightened through its
@@ -34,22 +34,21 @@
         <button type="button" id="roomNext" class="iconbtn" data-mark="next" title="The next room (right arrow, with no picture picked)" aria-label="Next room"></button>
       </div>
       <span class="spacer"></span>
-      <button id="copyJson" class="iconbtn" data-mark="copy" title="Copy every wall's composition to the clipboard as JSON, the same as compositions.json. The uploads and picsum photos it uses are saved into art/uploads and art/picsum (pick the art folder once) and named from there" aria-label="Copy compositions JSON"></button>
-      <button id="downloadJson" class="iconbtn" data-mark="download" title="Download compositions.json, every wall's pictures: put it in rooms/ and they come with the page for anyone (uploads stay in this browser; put them in art/ to share them)" aria-label="Download compositions.json"></button>
+      <button id="copyJson" class="iconbtn" data-mark="copy" title="Copy every wall's composition to the clipboard as JSON, the same as compositions.json. Uploads that are not the project's own stay in this browser" aria-label="Copy compositions JSON"></button>
       <button id="panelToggle" class="iconbtn" data-mark="minus" title="Minimize"></button>
     </div>
     <div class="pbody">
       <!-- variants: the room's walls again, a row each on the stage, the same zones with other pictures and backgrounds
            (composer.js). A row each here: a click edits it, the copy button duplicates it, the trashcan (twice) takes
            it away. The + adds an empty one. The main page shows one variant at a time. -->
-      <div class="grp" data-fold="variants">
-        <h3><span class="chev"></span>Variants<button id="addVariant" class="iconbtn" data-mark="plus" title="Add a variant: another row of these walls, empty, for other pictures and backgrounds" aria-label="Add a variant"></button></h3>
+      <div class="grp" data-section="variants">
+        <h3>Variants<button id="addVariant" class="iconbtn" data-mark="plus" title="Add a variant: another row of these walls, empty, for other pictures and backgrounds" aria-label="Add a variant"></button></h3>
         <div class="grp-body">
           <div class="zone-list variant-list" role="list" aria-label="The walls' variants"></div>
         </div>
       </div>
-      <div class="grp" data-fold="add">
-        <h3><span class="chev"></span>Add a picture</h3>
+      <div class="grp" data-section="add">
+        <h3>Add a picture</h3>
         <div class="grp-body">
           <!-- The design system's image picker: a square tile for each picture of the art folder (catalog.js listArt,
                put in before the action tiles), then its last two dotted action tiles, a random photo and an upload -->
@@ -59,8 +58,8 @@
           </div>
         </div>
       </div>
-      <div class="grp item-group" data-fold="item">
-        <h3><span class="chev"></span><span class="item-title">Picture</span><button id="itemBack" class="iconbtn" data-mark="to-back" title="To back: behind the picture under it" aria-label="To back"></button><button id="itemFront" class="iconbtn" data-mark="to-front" title="To front: over the picture above it" aria-label="To front"></button><button id="itemDelete" class="iconbtn" data-mark="trash" title="Take this picture off the wall (Delete)" aria-label="Delete picture"></button></h3>
+      <div class="grp item-group" data-section="item">
+        <h3><span class="item-title">Picture</span><button id="itemBack" class="iconbtn" data-mark="to-back" title="To back: behind the picture under it" aria-label="To back"></button><button id="itemFront" class="iconbtn" data-mark="to-front" title="To front: over the picture above it" aria-label="To front"></button><button id="itemDelete" class="iconbtn" data-mark="trash" title="Take this picture off the wall (Delete)" aria-label="Delete picture"></button></h3>
         <div class="grp-body">
           <p class="item-empty">Pick a picture on the wall, or add one.</p>
           <div class="item-controls">
@@ -79,13 +78,14 @@
             <!-- multiply: on the main page the room's light and shade show through it; unticked it is laid on as it is -->
             <div class="row"><label for="c_multiply">multiply</label><input id="c_multiply" type="checkbox" data-key="multiply" title="On the main page, multiply this picture onto the wall, so the room's light and shade show through it. Unticked, it is laid on as it is, in its own colours"></div>
             <div class="row"><label for="c_visible">visible</label><input id="c_visible" type="checkbox" data-key="visible" title="Show this picture on the main page from the start, without painting it in"></div>
-            <div class="row"><label for="c_mount">mount</label><select id="c_mount" data-key="mount" title="How the picture is mounted: framed with a passe-partout, unframed on paper with a torn edge, or plain, straight on the wall (no frame, mat or shadow)">
+            <div class="row"><label for="c_mount">mount</label><select id="c_mount" data-key="mount" title="How the picture is mounted: framed with a passe-partout, unframed on paper with a torn edge, or plain, straight on the wall (no frame or shadow; a paper margin and a torn edge if you like)">
               <option value="mat">passe-partout</option>
               <option value="paper">paper</option>
               <option value="plain">plain</option>
             </select></div>
             <div class="row frame-row"><label>frame</label><input type="range" data-key="frame" min="0" max="15" step="0.5" value="2" title="The frame's width; 0 for none"><output>2</output><input type="color" data-key="frame-color" value="#1b1b1b" aria-label="Frame colour" title="The frame's colour"></div>
             <div class="row edge-row"><label>torn edge</label><div class="chips edge-chips">
+              <label class="edge-none" title="Not torn: a straight edge"><input type="radio" name="edge" data-key="edge" value="0">0</label>
               <label title="Finely torn"><input type="radio" name="edge" data-key="edge" value="1" checked>1</label>
               <label title="Finely torn"><input type="radio" name="edge" data-key="edge" value="2">2</label>
               <label title="Finely torn"><input type="radio" name="edge" data-key="edge" value="3">3</label>
@@ -107,17 +107,20 @@
           </div>
         </div>
       </div>
-      <div class="grp" data-fold="wall">
-        <h3><span class="chev"></span>Wall<button id="clearWall" class="iconbtn" data-mark="trash" title="Take every picture off this wall (Ctrl+Z brings them back)" aria-label="Clear the wall"></button></h3>
+      <div class="grp" data-section="wall">
+        <h3>Wall<button id="clearWall" class="iconbtn" data-mark="trash" title="Take every picture off this wall (Ctrl+Z brings them back)" aria-label="Clear the wall"></button></h3>
         <div class="grp-body">
-          <!-- the wall's background, behind the pictures: a photo (the button: its thumbnail, browsing from
-               art/wall-textures) or a solid colour (the swatch). Either replaces the other. The file input is for
-               browsers without the file picker (composer.js). -->
+          <!-- the wall's background, behind the pictures: a wall texture (the button: its thumbnail; it drops down the
+               photos in art/wall-textures, referred to by their path there), a solid colour (the swatch), or a photo of
+               your own (the +, kept in this browser). Each replaces the others. -->
           <div class="row bg-row"><label>background</label>
-            <button type="button" id="bgPick" class="uploadbtn bg-pick" title="Choose a photo to cover this wall, behind its pictures: from art/wall-textures"><span class="bg-thumb"></span>Photo</button><input type="file" id="bgUpload" accept="image/*" hidden>
+            <button type="button" id="bgPick" class="uploadbtn bg-pick" popovertarget="bgPop" title="Choose a wall texture to cover this wall, behind its pictures (from art/wall-textures)"><span class="bg-thumb"></span>Photo</button>
             <input type="color" id="bgColor" value="#e9e4da" title="A solid colour for this wall, behind its pictures (replaces a photo)" aria-label="Background colour">
+            <button type="button" id="bgUploadButton" class="iconbtn" data-mark="plus" aria-label="Upload a background photo" title="Upload a photo of your own to cover this wall (kept in this browser; put it in art/wall-textures for anyone else)"></button><input type="file" id="bgUpload" accept="image/*" hidden>
             <button type="button" id="bgRemove" class="iconbtn" data-mark="trash" title="Take the background off (Ctrl+Z brings it back)" aria-label="Remove background" hidden></button>
           </div>
+          <!-- the wall textures, dropping down under the Photo button: a tile each (composer.js buildTextures) -->
+          <div id="bgPop" class="bg-pop" popover><div class="texture-grid"></div></div>
           <div class="row bg-scale-row bg-option" hidden><label>scale</label><input type="range" id="bgScale" min="0.05" max="2" step="0.01" value="1" title="The background's size: 1 covers the wall, smaller repeats it as tiles, larger zooms in. Drag the photo on the wall to move it, double-click it to put it back in the middle"><output>1.00</output></div>
           <div class="row bg-option" hidden><label>rotation</label><input type="range" id="bgRot" min="-180" max="180" step="1" value="0" title="The background turned round the wall's middle, in degrees"><output>0</output></div>
           <div class="row bg-option" hidden><label for="bgMirror">mirror</label><input id="bgMirror" type="checkbox" title="Every other tile flipped, so the tiles meet seamlessly (shows once the photo repeats: scale below 1, or moved)"></div>
@@ -136,7 +139,7 @@
     </div>
   </aside>
 
-  <script src="shared/panel-window.js"></script>
-  <script type="module" src="composer.js"></script>
+  <script src="js/shared/panel-window.js"></script>
+  <script type="module" src="js/composer.js"></script>
 </body>
 </html>

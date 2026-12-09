@@ -22,9 +22,13 @@
      mat: { w, color },       // what lies between frame and picture: its width and colour; w 0 for none
      mount,                   // how the picture is mounted: 'mat' (or absent), a passe-partout with a bevelled
                               // window; 'paper', a plain sheet (mat.color, white by default) with mat.w of margin,
-                              // the picture on it with a torn edge; 'plain', straight on the wall: the picture
-                              // alone, no frame, mat or shadow (their widths 0, kept aside in frameW / matW)
-     edge,                    // with 'paper': which torn edge, 1 to 4 (masks/rough-edge-<n>.svg)
+                              // the picture on it with a torn edge; 'plain', straight on the wall: no frame, shadow
+                              // or depth, only a paper margin if mat.w is set (0 at first: the frame's and mat's
+                              // widths kept aside in frameW / matW), and a torn edge if edge is set
+     edge,                    // which torn edge, 1 to 4 (masks/rough-edge-<n>.svg): always with 'paper', optional
+                              // with 'plain' (absent: a straight edge)
+     file,                    // an upload's original file name (src idb:<id>), as it was picked; backgrounds too
+     flip,                    // true: the picture mirrored left to right in its window (frame, mat and tear as they are)
      visible,                 // true: on the main page it shows from the start, found, without painting
      blend,                   // 'normal': on the main page laid on as it is; absent: multiplied onto the wall (its shade shows)
      depth,                   // how far the frame stands off the wall (wall units): its sides show in perspective
@@ -83,15 +87,16 @@ function edgeMask(n, w, h) {
   return c;
 }
 
-// a new item for a picture of the given proportions, centred at (x, y), its picture `size` wall units high
+// a new item for a picture of the given proportions, centred at (x, y), its picture `size` wall units high. Mounted
+// plain, straight on the wall: no frame or mat, their usual widths kept aside (frameW / matW) for a passe-partout
+// picked later (composer.js applyTo), and the margin's colour white, as plain and paper have it
 export function newItem(src, aspect, x, y, size) {
-  const frame = { w: size * 0.04, color: '#1b1b1b' };
-  const mat = { w: size * 0.1, color: '#f4f1ea' };
-  const border = frame.w + mat.w;
   return {
     id: Math.random().toString(36).slice(2, 10), src,
-    x, y, w: size * aspect + border * 2, h: size + border * 2, rot: 0,
-    frame, mat, depth: 0, shadow: 0.5, // flat on the wall: no frame thickness
+    x, y, w: size * aspect, h: size, rot: 0,
+    frame: { w: 0, color: '#1b1b1b' }, mat: { w: 0, color: '#ffffff' },
+    mount: 'plain', frameW: size * 0.04, matW: size * 0.1,
+    depth: 0, shadow: 0.5, // flat on the wall: no frame thickness; the shadow for a mount that has one
   };
 }
 
@@ -220,7 +225,7 @@ export function drawComposition(ctx, comp, view, images) {
     const img = images.get(it.src);
     const [cx, cy] = px(it.x, it.y);
     const w = it.w * unit, h = it.h * unit;
-    const plain = it.mount === 'plain'; // straight on the wall: no shadow, depth, frame or mat
+    const plain = it.mount === 'plain'; // straight on the wall: no shadow, depth or frame
 
     // the drop shadow, on the wall, falling its way (shadowDir), softer and further the more the frame stands off
     if (it.shadow > 0 && !plain) {
@@ -264,7 +269,11 @@ export function drawComposition(ctx, comp, view, images) {
     }
     const fw = it.frame.w * unit;
     if (plain) {
-      // nothing round the picture
+      // flat on the wall: only its paper margin, if it has one
+      if (it.mat.w > 0) {
+        ctx.fillStyle = it.mat.color;
+        ctx.fillRect(-w / 2, -h / 2, w, h);
+      }
     } else if (paper) {
       // a plain sheet, even with no margin: the picture lies on it, so its torn edge shows paper, not the wall. No
       // outline: only its shadow sets it off the wall.
@@ -285,7 +294,8 @@ export function drawComposition(ctx, comp, view, images) {
     if (img && sizeOf(img)[0] > 0) {
       const [iw, ih] = sizeOf(img);
       const { sx, sy, sw, sh } = cropRect(it, iw, ih, ww, wh); // covering the window, as cropped
-      const mask = paper ? edgeMask(it.edge || 1, Math.round(ww), Math.round(wh)) : null;
+      const torn = paper ? it.edge ?? 1 : plain ? it.edge : 0; // plain: torn only if it has an edge; edge 0: none
+      const mask = torn ? edgeMask(torn, Math.round(ww), Math.round(wh)) : null;
       if (mask) {
         // torn: the picture kept only inside the edge mask, drawn through a scratch canvas the window's size
         const c = scratchOf(mask.width, mask.height);
@@ -293,11 +303,15 @@ export function drawComposition(ctx, comp, view, images) {
         g.globalCompositeOperation = 'copy';
         g.drawImage(mask, 0, 0);
         g.globalCompositeOperation = 'source-in';
+        if (it.flip) g.setTransform(-1, 0, 0, 1, mask.width, 0); // the picture mirrored, its tear not
         g.drawImage(img, sx, sy, sw, sh, 0, 0, mask.width, mask.height);
+        g.setTransform(1, 0, 0, 1, 0, 0);
         g.globalCompositeOperation = 'source-over';
         ctx.drawImage(c, 0, 0, mask.width, mask.height, -ww / 2, -wh / 2, ww, wh);
       } else {
+        if (it.flip) { ctx.save(); ctx.scale(-1, 1); } // about the window's middle: it stays in place
         ctx.drawImage(img, sx, sy, sw, sh, -ww / 2, -wh / 2, ww, wh);
+        if (it.flip) ctx.restore();
       }
     } else {
       ctx.fillStyle = '#cfcfcf';

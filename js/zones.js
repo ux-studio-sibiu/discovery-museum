@@ -54,8 +54,6 @@ export function createZoneEditor({ svg, toPx, toUv, onChange = () => {}, onMessa
     zones: [], // [{ points: [[u, v], ...] }]
     editing: false,
     selected: -1,
-    lastSoft: DEFAULT_SOFT, // what a new zone starts with: the value last set
-    lastPad: 0, // likewise its padding
   };
   let draft = null; // [[u, v], ...] while a zone is being drawn
   let hover = null; // the pointer, px
@@ -171,9 +169,8 @@ export function createZoneEditor({ svg, toPx, toUv, onChange = () => {}, onMessa
   ed.setZones = list => {
     ed.zones = (list || []).map(z => ({
       id: z.id || newId(), points: z.points.map(p => [...p]), soft: z.soft ?? DEFAULT_SOFT, pad: z.pad ?? 0,
-      // a plane switched off under the old eye (planeOff) comes back in use, hidden
-      ...(z.plane || z.planeOff ? { plane: (z.plane || z.planeOff).map(p => [...p]) } : {}),
-      ...(z.planeHidden || (!z.plane && z.planeOff) ? { planeHidden: true } : {}),
+      ...(z.plane ? { plane: z.plane.map(p => [...p]) } : {}),
+      ...(z.planeHidden ? { planeHidden: true } : {}),
       ...(z.stretch && z.stretch !== 1 ? { stretch: z.stretch } : {}), // its wall's width correction (the composer)
     }));
     // every zone paints through a plane: one from before that rule gets one now, from its own corners
@@ -267,21 +264,19 @@ export function createZoneEditor({ svg, toPx, toUv, onChange = () => {}, onMessa
   // (onChange 'soft'), one undo step when it is let go (done)
   ed.setSoft = (value, done) => {
     if (pending === null) begin();
-    ed.lastSoft = value;
     for (const [i, z] of ed.zones.entries()) if (ed.selected < 0 || i === ed.selected) z.soft = value;
     if (done) commit(); else onChange('soft');
   };
-  ed.softOf = () => (ed.selected >= 0 ? ed.zones[ed.selected].soft : ed.zones[0]?.soft ?? ed.lastSoft);
+  ed.softOf = () => (ed.selected >= 0 ? ed.zones[ed.selected].soft : ed.zones[0]?.soft ?? 0);
 
   // padding: a hard edge set in from the outline (same units as the soft edge, which then starts from it). The
   // picked zone's, or every zone's when none is picked; live while it moves, one undo step once it rests.
   ed.setPad = (value, done) => {
     if (pending === null) begin();
-    ed.lastPad = value;
     for (const [i, z] of ed.zones.entries()) if (ed.selected < 0 || i === ed.selected) z.pad = value;
     if (done) commit(); else onChange('soft');
   };
-  ed.padOf = () => (ed.selected >= 0 ? ed.zones[ed.selected].pad ?? 0 : ed.zones[0]?.pad ?? ed.lastPad);
+  ed.padOf = () => (ed.selected >= 0 ? ed.zones[ed.selected].pad ?? 0 : ed.zones[0]?.pad ?? 0);
 
   ed.canUndo = () => !!draft || history.past.length > 0;
   ed.canRedo = () => history.future.length > 0;
@@ -289,9 +284,11 @@ export function createZoneEditor({ svg, toPx, toUv, onChange = () => {}, onMessa
   function close() {
     if (!draft || draft.length < 3) { onMessage('A zone needs three corners at least'); return; }
     begin();
-    // every zone paints through a perspective plane: it starts on the zone's own corners, ready to be placed
-    const z = { id: newId(), points: draft, soft: ed.lastSoft, pad: ed.lastPad };
+    // every zone paints through a perspective plane: it starts on the zone's own corners, hidden. No
+    // padding and no soft edge: the paint goes right up to its outline until they are set
+    const z = { id: newId(), points: draft, soft: 0, pad: 0 };
     z.plane = planeFor(z);
+    z.planeHidden = true; // its plane hidden at first: shown from the zone's perspective button when it is to be placed
     ed.zones.push(z);
     ed.selected = ed.zones.length - 1;
     draft = null;

@@ -8,7 +8,8 @@
    the wall for its strokes to reveal.
 
    Pointer: drag a picture to move it; drag a corner to size it (its proportions kept), a side handle to reshape it
-   (the opposite side stays put); drag the knob above it to turn it (snaps to straight). Ctrl+click (Cmd) picks several:
+   (the opposite side stays put); drag the knob above it to turn it (snaps to straight); the round button under it
+   (or F) flips it horizontally. Ctrl+click (Cmd) picks several:
    they move together, the dashed box round them sizes them together, and the panel's settings go to all. Double-click a picture to crop
    it: drag moves it in its window, the wheel zooms it. The edited zone's corners (round handles) drag to fit its
    outline to the wall's edges, kept with the zone at once. The wheel zooms the view about the pointer; a drag on
@@ -18,9 +19,11 @@
    panel header's stepper does), in their own order. */
 
 import { fineTune } from './shared/fine-tune.js';
-import { foldSections } from './shared/fold.js';
-import { round4, downloadText, armTwice, createSay } from './helpers.js';
-import { ROOMS, listArt, ZONES_KEY, COMPOSITIONS_KEY, loadImage, loadPicture, storePicture, loadMerged, storeRoom, mergedNow, isVideo, mediaSize, uploadedFile, storedFolder, storeFolder, storedNow } from './catalog.js';
+import { round4, jsonText, armTwice, createSay } from './helpers.js';
+import { bindCopyButton } from './shared/copy-button.js';
+import { holdSpace, panDrag } from './shared/pan-view.js';
+import { variantOf, packVariants } from './variants.js';
+import { ROOMS, listArt, listWallTextures, ZONES_KEY, COMPOSITIONS_KEY, loadImage, loadPicture, storePicture, loadMerged, storeRoom, mergedNow, isVideo, mediaSize, tidyUploads, projectPath } from './catalog.js';
 import { viewOf, straighten } from './plane-view.js';
 import { squareToQuad, apply } from './homography.js';
 import { drawComposition, newItem, windowOf, cropRect, loadEdges, zoneMask, STEPS, SHADOW_DIR, frontOffset, pictureCorners, toLocal } from './compose.js';
@@ -39,6 +42,10 @@ const itemGroup = panel.querySelector('.item-group');
 const HANDLE = 7; // px: a corner handle's half size, and how near counts as on it
 const SIDE = 6; // px: a side handle's short side (its long side twice that)
 const KNOB = 26; // px: how far above the picture its turning knob sits
+const FLIP_GAP = 24; // px: how far under the picture its flip button sits (its middle)
+const FLIP_R = 11; // px: the flip button's radius
+// the flip button's mark: two arrows pointing apart either side of a line (20 x 20, as the main page's people have it)
+const FLIP_MARK = new Path2D('M9 3h2v14H9zM7 6v8L2 10zM13 6l5 4-5 4z');
 const SNAP_PX = 8; // px: how near a centre line pulls a picture onto it
 const VERTEX = 5; // px: a zone corner's radius (it counts as on it a little further out)
 const BG_MAX_SIDE = 2400; // the straightened photo shown here: plenty for a screen, quick to make
@@ -86,6 +93,22 @@ function knobOf(it) {
   const [p0, p1] = cornersOf(it);
   const mx = (p0[0] + p1[0]) / 2, my = (p0[1] + p1[1]) / 2;
   return [mx + Math.sin(it.rot) * KNOB, my - Math.cos(it.rot) * KNOB];
+}
+// the flip button: under the middle of the picture's bottom side, turned with it
+function flipOf(it) {
+  const p = cornersOf(it);
+  const mx = (p[2][0] + p[3][0]) / 2, my = (p[2][1] + p[3][1]) / 2;
+  return [mx - Math.sin(it.rot) * FLIP_GAP, my + Math.cos(it.rot) * FLIP_GAP];
+}
+// a picture mirrored left to right, or back (several picked: each to the opposite of the one the panel shows)
+function flipPicked() {
+  const items = pickedItems();
+  if (!items.length) return;
+  const to = !itemOf(selected)?.flip;
+  begin();
+  for (const it of items) { if (to) it.flip = true; else delete it.flip; }
+  commit();
+  render();
 }
 function inside(it, x, y) {
   const [fx, fy] = frontOf(it);
@@ -160,9 +183,9 @@ stage.addEventListener('wheel', e => {
   const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; // lines, from some mice
   zoomAt(e.clientX, e.clientY, cam.zoom * Math.exp(-d * (e.ctrlKey ? 0.01 : 0.0015)));
 }, { passive: false });
-let spaceHeld = false;
-// Space held (the keys below set it): a drag anywhere moves the view
-addEventListener('keyup', e => { if (e.code === 'Space') { spaceHeld = false; if (stage.dataset.hover === 'pan') stage.dataset.hover = ''; } });
+// Space held: a drag anywhere moves the view (not in a field, nor on a focused button, which Space presses)
+const spaceHeld = holdSpace({ skip: 'input, textarea, button', onChange: held => { if (held) stage.dataset.hover = 'pan'; else if (stage.dataset.hover === 'pan') stage.dataset.hover = ''; } });
+const pan = panDrag(stage, { get: () => [cam.x, cam.y], set: ([x, y]) => { cam.x = x; cam.y = y; placeWalls(); }, onChange: on => stage.classList.toggle('is-panning', on) });
 
 let queued = false;
 function render() {
@@ -369,6 +392,19 @@ function draw() {
       ctx.restore();
     }
     ctx.beginPath(); ctx.arc(k[0], k[1], HANDLE, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // the flip button, as the people's: white, ringed in blue, the mark in blue (solid blue under the pointer)
+    const [fx, fy] = flipOf(it);
+    const on = stage.dataset.hover === 'flip';
+    ctx.beginPath(); ctx.arc(fx, fy, FLIP_R, 0, Math.PI * 2);
+    ctx.fillStyle = on ? '#1a6eff' : '#ffffff'; ctx.fill(); ctx.stroke();
+    ctx.save();
+    ctx.translate(fx, fy);
+    ctx.rotate(it.rot);
+    ctx.scale(0.75, 0.75);
+    ctx.translate(-10, -10);
+    ctx.fillStyle = on ? '#ffffff' : '#1a6eff';
+    ctx.fill(FLIP_MARK);
+    ctx.restore();
   }
   // several picked: each one's outline, and the box round them all, dashed, its corners sizing them together
   if (isGroup()) {
@@ -418,13 +454,7 @@ function writeCompositions() {
       const used = rows.some(c => c.items.length || c.background);
       // never held anything (an initial state picked, or a variant taken out of the pool, counts)
       if (!used && !room[id] && initialVariant < 0 && !outOfPool.size) continue;
-      const { variants, ...first } = rows[0];
-      room[id] = rows.length > 1 ? { ...first, variants: rows.slice(1).map(({ variants: _, initial: __, skip: ___, ...c }) => c) } : first;
-      delete room[id].initial;
-      delete room[id].skip;
-      if (initialVariant >= 0 && initialVariant < rows.length) room[id].initial = initialVariant;
-      const skip = [...outOfPool].filter(v => v < rows.length).sort((a, b) => a - b);
-      if (skip.length) room[id].skip = skip;
+      room[id] = packVariants(rows, initialVariant, outOfPool);
     }
     if (!storeRoom(COMPOSITIONS_KEY, roomName, compositions[roomName])) say('This browser would not keep the wall'); // this room only
   }
@@ -439,12 +469,6 @@ let initialVariant = -1;
 // The variants left out of the cycle (their row numbers, from 0): the main page never picks them, at the start
 // or while painting. Every variant is in it unless taken out. Kept with every zone of the room (skip).
 let outOfPool = new Set();
-// variant v of a zone's stored composition (0: the composition itself), or nothing
-function variantOf(stored, v) {
-  if (!stored) return null;
-  if (v === 0) { const { variants, initial, skip, ...first } = stored; return first; }
-  return stored.variants?.[v - 1] ?? null;
-}
 function newWall(z, number, variant, comp) {
   return { zone: z, id: z.id, number, variant, comp, layout: { unit: 1, ox: 0, oy: 0 }, history: { past: [], future: [] } };
 }
@@ -646,7 +670,7 @@ function redo() { if (history.future.length) { history.past.push(snapshot()); re
 
 // ---- adding pictures ----
 let added = 0;
-async function addPicture(src) {
+async function addPicture(src, file) {
   let img;
   try { img = await loadPicture(src); } catch { say('That picture would not load'); return; }
   images.set(src, img);
@@ -658,6 +682,7 @@ async function addPicture(src) {
   const step = (added++ % 6) * 0.04;
   begin();
   const it = newItem(src, aspect, cx + step, cy + step, 0.22);
+  if (file) it.file = file; // an upload: its original name
   comp.items.push(it);
   pickOnly(it.id);
   commit();
@@ -691,10 +716,16 @@ randomTile.addEventListener('click', async () => {
   try { await addPicture(`https://picsum.photos/seed/${seed}/${w}/${h}`); } finally { randomTile.classList.remove('is-loading'); }
 });
 
+// a picked file as a picture's source: the project's own copy by its path when it is one (catalog.js projectPath),
+// else an upload kept in this browser (with its name)
+async function sourceOf(file) {
+  const path = await projectPath(file.name);
+  return path ? { src: path } : { src: await storePicture(file), name: file.name };
+}
 async function addFiles(files) {
   for (const file of files) {
     if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) continue;
-    try { await addPicture(await storePicture(file)); } catch { say('This browser would not keep that picture'); }
+    try { const s = await sourceOf(file); await addPicture(s.src, s.name); } catch { say('This browser would not keep that picture'); }
   }
 }
 document.getElementById('upload').addEventListener('change', e => { addFiles([...e.target.files]); e.target.value = ''; });
@@ -754,7 +785,7 @@ function thumbOf(img) {
   return c.toDataURL('image/jpeg', 0.8);
 }
 const picRandom = document.getElementById('picRandom');
-async function replacePicture(src) {
+async function replacePicture(src, file) {
   const it = itemOf(selected);
   if (!it) return;
   const id = it.id;
@@ -765,6 +796,7 @@ async function replacePicture(src) {
   images.set(src, img);
   begin();
   now.src = src;
+  if (file) now.file = file; else delete now.file; // an upload's original name; none for a project picture
   delete now.crop;
   commit();
   showItem();
@@ -774,7 +806,7 @@ document.getElementById('picReplace').addEventListener('change', async e => {
   const file = e.target.files[0];
   e.target.value = '';
   if (!file?.type.startsWith('image/') && !file?.type.startsWith('video/')) return;
-  try { await replacePicture(await storePicture(file)); } catch { say('This browser would not keep that picture'); }
+  try { const s = await sourceOf(file); await replacePicture(s.src, s.name); } catch { say('This browser would not keep that picture'); }
 });
 picRandom.addEventListener('click', async () => {
   const it = itemOf(selected);
@@ -805,15 +837,17 @@ function setZoom(it, zoom) {
 }
 
 // the mount: passe-partout, paper (its margin then labelled so, and its torn edge offered) or plain (straight on the
-// wall: no frame, mat or shadow to set)
+// wall: no frame or shadow to set, but a paper margin and a torn edge, none at first, "none" among the edges)
 function showMount(it) {
-  const paper = it.mount === 'paper';
-  itemGroup.classList.toggle('is-paper', paper);
-  itemGroup.classList.toggle('is-plain', it.mount === 'plain');
+  const plain = it.mount === 'plain';
+  const paper = it.mount === 'paper' || plain;
+  itemGroup.classList.toggle('is-paper', it.mount === 'paper');
+  itemGroup.classList.toggle('is-plain', plain);
   control('mount').value = it.mount || 'mat';
-  for (const r of panel.querySelectorAll('[data-key="edge"]')) r.checked = Number(r.value) === (it.edge || 1);
+  const edge = it.edge ?? (plain ? 0 : 1); // 0: none
+  for (const r of panel.querySelectorAll('[data-key="edge"]')) r.checked = Number(r.value) === edge;
   panel.querySelector('.mat-label').textContent = paper ? 'paper margin' : 'passe-partout';
-  control('mat').title = paper ? 'The white paper round the picture' : 'The mat round the picture; 0 for none';
+  control('mat').title = paper ? 'The paper round the picture; 0 for none' : 'The mat round the picture; 0 for none';
   control('mat-color').title = paper ? "The paper's colour" : "The mat's colour";
 }
 
@@ -852,14 +886,18 @@ function applyTo(it, input) {
       // torn edge (one of the four, at random the first time). Back to a passe-partout: the frame comes back, and the
       // paper's white goes back to the mat's cream.
       // Plain, straight on the wall: the frame and mat go (their widths kept aside, frameW / matW), the picture's
-      // window keeping its size; leaving plain brings the mat back first.
-      if (it.mount === 'plain') { setBorder('mat', it.matW ?? 0); delete it.matW; delete it.mount; }
+      // window keeping its size; a paper margin can then be set again, white like paper's. From paper it keeps its
+      // torn edge; from a passe-partout it has none. Leaving plain brings the mat back first, unless a margin was set.
+      const was = it.mount || 'mat';
+      if (it.mount === 'plain') { if (!(it.mat.w > 0)) setBorder('mat', it.matW ?? 0); delete it.matW; delete it.mount; }
       if (input.value === 'plain') {
         if (it.mat.w > 0) it.matW = it.mat.w;
         if (it.frame.w > 0) it.frameW = it.frame.w;
         setBorder('mat', 0);
         setBorder('frame', 0);
         it.mount = 'plain';
+        if (it.mat.color.toLowerCase() === '#f4f1ea') it.mat.color = '#ffffff';
+        if (was !== 'paper') delete it.edge;
       } else if (input.value === 'paper') {
         it.mount = 'paper';
         if (it.frame.w > 0) it.frameW = it.frame.w;
@@ -880,7 +918,7 @@ function applyTo(it, input) {
       showMount(it);
       break;
     }
-    case 'edge': it.edge = Number(input.value); break;
+    case 'edge': it.edge = Number(input.value); break; // 0: none, kept as 0 (paper with no edge saved tears with 1)
     case 'visible': if (input.checked) it.visible = true; else delete it.visible; break;
     case 'multiply': if (input.checked) delete it.blend; else it.blend = 'normal'; break;
     case 'zoom': setZoom(it, v); break;
@@ -1006,8 +1044,9 @@ clearWallButton.addEventListener('click', () => {
   clearWallTimer = setTimeout(() => clearWallButton.classList.remove('is-reset'), 900);
 });
 
-// ---- the wall's background, covering the zone behind the pictures: a solid colour, or a photo of your own (kept in
-// this browser). Either replaces the other; the opacity carries over. ----
+// ---- the wall's background, covering the zone behind the pictures: a wall texture from art/wall-textures (by its
+// path there), a solid colour, or a photo of your own (kept in this browser). Each replaces the others; the opacity
+// carries over. ----
 const bgPick = document.getElementById('bgPick');
 const bgThumb = bgPick.querySelector('.bg-thumb');
 const bgRemove = document.getElementById('bgRemove');
@@ -1019,7 +1058,8 @@ function showBackground() {
   bgThumb.style.backgroundImage = img ? `url("${img.src}")` : '';
   bgThumb.style.backgroundColor = !img && back?.color ? back.color : '';
   const now = img ? 'Now a photo' : back?.color ? `Now ${back.color}` : 'None yet: the wall as photographed';
-  bgPick.title = `${now}. Choose a photo to cover this wall, behind its pictures: from art/wall-textures`;
+  bgPick.title = `${now}. Choose a wall texture to cover this wall, behind its pictures (from art/wall-textures)`;
+  for (const t of bgPop.querySelectorAll('.image-tile')) t.classList.toggle('is-picked', t.dataset.src === back?.src);
   bgColor.value = back?.color ?? bgColor.defaultValue; // this wall's colour, or the default one: not the last wall's
   bgRemove.hidden = !back;
   for (const { input, key, photoOnly, check, def = 1, digits = 2 } of bgOptions) {
@@ -1073,51 +1113,54 @@ for (const { input, key, check, digits = 2 } of bgOptions) {
   });
   input.addEventListener('change', () => { clearTimeout(restTimer); commit(); });
 }
-// path: where the photo is served from, when it was picked inside the art folder (art/wall-textures/...): it is
-// referred to by that, as the shipped pictures are. Any other is kept in this browser (IndexedDB), as an upload.
-async function setBackground(file, path = null) {
-  if (!file?.type.startsWith('image/')) return;
-  let src = null;
-  if (path) { try { images.set(path, await loadPicture(path)); src = path; } catch {} }
-  if (!src) {
-    try { src = await storePicture(file); } catch { say('This browser would not keep that photo'); return; }
-    try { images.set(src, await loadPicture(src)); } catch { say('That photo would not load'); return; }
-  }
+// a photo for the background: a wall texture (src its path, art/wall-textures/...) or an uploaded file (kept in this
+// browser as idb:<id>, its original name kept with it)
+async function setBackground(src, file = null) {
+  try { images.set(src, await loadPicture(src)); } catch { say('That photo would not load'); return; }
   begin();
-  comp.background = { src, ...(comp.background?.opacity != null ? { opacity: comp.background.opacity } : {}) }; // replaces a colour
+  comp.background = { src, ...(file ? { file } : {}), ...(comp.background?.opacity != null ? { opacity: comp.background.opacity } : {}) }; // replaces a colour
   commit();
   showBackground();
   render();
 }
-// Browsing starts in art/wall-textures. A page can only start a file picker in a folder it holds a handle to: the art
-// folder's, kept once it was picked (when a copy saved its photos there, artFolder). Without it the picker opens
-// where it was left the time before. A photo picked inside the art folder keeps its path there (resolve).
-const bgUpload = document.getElementById('bgUpload');
-async function texturesFolder() {
-  const art = await storedFolder();
-  if (!art) return { art: null, start: null };
-  try {
-    if ((await art.queryPermission({ mode: 'read' })) === 'granted') return { art, start: await art.getDirectoryHandle('wall-textures') };
-  } catch {}
-  return { art, start: art }; // no reading it yet: the art folder itself, one level up
+// the wall textures: a tile each in the drop-down, its thumbnail the photo itself; a click covers the wall with it
+const bgPop = document.getElementById('bgPop');
+async function buildTextures() {
+  const grid = bgPop.querySelector('.texture-grid');
+  for (const t of await listWallTextures()) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'image-tile';
+    b.dataset.src = t.src;
+    b.title = b.ariaLabel = `Cover the wall with ${t.name}`;
+    b.style.backgroundImage = `url("${t.src}")`;
+    b.addEventListener('click', () => { bgPop.hidePopover(); if (comp) setBackground(t.src); });
+    grid.append(b);
+  }
+  showBackground(); // the wall's own texture marked
 }
-bgPick.addEventListener('click', async e => {
-  if (e.target === bgUpload) return;
-  if (!window.showOpenFilePicker) { bgUpload.click(); return; } // no file picker here: the plain file dialog
-  const { art, start } = await texturesFolder();
-  let handle;
-  try {
-    [handle] = await window.showOpenFilePicker({
-      ...(start ? { startIn: start } : { id: 'discovery-wall-textures', startIn: 'pictures' }),
-      types: [{ description: 'Photos', accept: { 'image/*': ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif'] } }],
-    });
-  } catch { return; } // closed
-  const file = await handle.getFile();
-  let path = null;
-  try { path = art ? await art.resolve(handle) : null; } catch {}
-  setBackground(file, path ? 'art/' + path.map(encodeURIComponent).join('/') : null);
+buildTextures();
+// dropping down under the Photo button, its left edge on the button's, moved left and up as far as it takes to stay
+// in the window; in the top layer so the panel's scroll can't clip it. Placed once it is open: closed, it has no size.
+bgPop.addEventListener('toggle', e => {
+  if (e.newState !== 'open') { bgPick.classList.remove('is-open'); return; }
+  const box = bgPick.getBoundingClientRect();
+  bgPop.style.left = `${Math.max(8, Math.min(box.left, innerWidth - bgPop.offsetWidth - 8))}px`;
+  bgPop.style.top = `${Math.max(8, Math.min(box.bottom + 4, innerHeight - bgPop.offsetHeight - 8))}px`;
+  bgPick.classList.add('is-open');
 });
-bgUpload.addEventListener('change', e => { setBackground(e.target.files[0]); e.target.value = ''; });
+bgPop.addEventListener('keydown', e => e.stopPropagation()); // its keys stay its own (Esc closes it), not the wall's
+// the +: a photo of your own
+const bgUpload = document.getElementById('bgUpload');
+document.getElementById('bgUploadButton').addEventListener('click', () => bgUpload.click());
+bgUpload.addEventListener('change', async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file?.type.startsWith('image/')) return;
+  let s;
+  try { s = await sourceOf(file); } catch { say('This browser would not keep that photo'); return; }
+  setBackground(s.src, s.name);
+});
 bgRemove.addEventListener('click', () => {
   if (!comp.background) return;
   begin();
@@ -1143,122 +1186,13 @@ document.getElementById('saveImage').addEventListener('click', () => {
   }, 'image/png');
 });
 
-// every wall's composition as JSON: copied, or downloaded as rooms/compositions.json. Pictures and backgrounds
-// uploaded here (idb:) live in this browser only: put in rooms/, they would not load for anyone else, so it says so.
-const compositionsText = () => JSON.stringify(mergedNow(compositions, COMPOSITIONS_KEY, roomName), null, 2) + '\n';
-function warnUploads(text) {
+// every wall's composition as JSON, copied, laid out as rooms/compositions.json. Pictures and backgrounds uploaded here
+// that are not the project's own (idb:) live in this browser only, so it says so.
+bindCopyButton(document.getElementById('copyJson'), () => {
+  const text = jsonText(mergedNow(compositions, COMPOSITIONS_KEY, roomName));
   const uploads = new Set(text.match(/"idb:[^"]*"/g) ?? []).size;
   if (uploads) say(`${uploads} uploaded ${uploads === 1 ? 'photo is' : 'photos are'} in this browser only: put ${uploads === 1 ? 'it' : 'them'} in art/ and use ${uploads === 1 ? 'it' : 'them'} from there for anyone else`);
-}
-const compositionsJson = () => { const text = compositionsText(); warnUploads(text); return text; };
-document.getElementById('downloadJson').addEventListener('click', e => downloadText('compositions.json', compositionsJson(), e.currentTarget));
-
-// The copy also takes the photos it uses that are not in the project: uploads (idb:) into art/uploads/, picsum photos
-// into art/picsum/, each once (one already there is left as it is), and names them there in the JSON, so the JSON
-// and art/ work for anyone. That needs the art folder picked once (remembered; the browser may ask again to allow
-// it). The JSON is on the clipboard before the files are written, so a dev server that reloads on a new file can't
-// lose it. Without the folder (no folder access in this browser, or the picker cancelled) it is copied as it is.
-const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif', 'image/svg+xml': 'svg', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov', 'video/ogg': 'ogv' };
-const PICSUM = /^https:\/\/(fastly\.)?picsum\.photos\//;
-function fileName(src, blob) {
-  const own = /\.([a-z0-9]{2,5})$/i.exec(blob.name ?? '')?.[1]?.toLowerCase();
-  const ext = own ?? EXT[blob.type] ?? 'jpg';
-  if (src.startsWith('idb:')) return `${src.slice(4)}.${ext}`;
-  const parts = src.replace(PICSUM, '').split(/[/?&=]+/).filter(Boolean); // seed/<seed>/<w>/<h>, or <w>/<h>, maybe ?grayscale
-  const name = parts[0] === 'seed' ? `${parts[1]}-${parts.slice(2, 4).join('x')}${parts.length > 4 ? '-' + parts.slice(4).join('-') : ''}` : parts.join('-');
-  return `${name.replace(/[^a-z0-9._-]+/gi, '-')}.${ext}`;
-}
-const sourceFile = src => (src.startsWith('idb:') ? uploadedFile(src) : fetch(src).then(r => (r.ok ? r.blob() : null), () => null));
-async function artFolder() {
-  if (!window.showDirectoryPicker) return null;
-  let dir = await storedFolder();
-  if (dir) {
-    try {
-      const mode = { mode: 'readwrite' };
-      if ((await dir.queryPermission(mode)) !== 'granted' && (await dir.requestPermission(mode)) !== 'granted') return null;
-      return dir;
-    } catch { dir = null; }
-  }
-  say('Pick the art folder of discovery-museum: the photos the compositions use are saved there');
-  try { dir = await window.showDirectoryPicker({ id: 'discovery-art', mode: 'readwrite' }); } catch { return null; }
-  if (dir.name !== 'art') {
-    try { dir = await dir.getDirectoryHandle('art'); } catch { say('That is not the art folder (nor a folder with art/ in it): copied as it is'); return null; }
-  }
-  await storeFolder(dir).catch(() => {});
-  return dir;
-}
-async function saveFiles(art, files) {
-  let saved = 0;
-  for (const f of files) {
-    const dir = await art.getDirectoryHandle(f.folder, { create: true });
-    try { await dir.getFileHandle(f.name); continue; } catch {} // there already: the same photo
-    const out = await (await dir.getFileHandle(f.name, { create: true })).createWritable();
-    await out.write(f.blob);
-    await out.close();
-    saved++;
-  }
-  return saved;
-}
-// Once copied, the files' paths are kept here too: every room's stored compositions, this tab's walls and the one
-// being edited name art/uploads/... and art/picsum/... from then on, in place of the upload or the address, so the
-// next copy or download has them already and the main page loads them from art/. (Undo may bring an older source back:
-// the upload is still in this browser, so it still loads.)
-function rememberPaths(files) {
-  const paths = new Map(files.map(f => [f.src, `art/${f.folder}/${f.name}`]));
-  const swap = o => {
-    if (Array.isArray(o)) o.forEach(swap);
-    else if (o && typeof o === 'object') for (const k of Object.keys(o)) {
-      if (k === 'src' && paths.has(o[k])) o[k] = paths.get(o[k]);
-      else swap(o[k]);
-    }
-  };
-  for (const [from, to] of paths) if (images.has(from)) images.set(to, images.get(from)); // already loaded: shown at once
-  swap(compositions);
-  swap(walls.map(w => w.comp));
-  swap(comp);
-  const stored = storedNow(COMPOSITIONS_KEY);
-  swap(stored);
-  try { localStorage.setItem(COMPOSITIONS_KEY, JSON.stringify(stored)); } catch {}
-  writeCompositions(); // this room, as its walls now have it
-  if (comp) { showItem(); showBackground(); } // a wall open
-  render();
-}
-// the JSON to copy, and the files it now names (none: the JSON as it is)
-async function exportCompositions(plain) {
-  const sources = [...new Set((plain.match(/"(idb:[^"]*|https:\/\/(fastly\.)?picsum\.photos\/[^"]*)"/g) ?? []).map(s => s.slice(1, -1)))];
-  if (!sources.length) return { text: plain, files: [] };
-  const art = await artFolder();
-  if (!art) { warnUploads(plain); return { text: plain, files: [] }; }
-  const files = (await Promise.all(sources.map(async src => {
-    const blob = await sourceFile(src);
-    return blob && { src, blob, folder: src.startsWith('idb:') ? 'uploads' : 'picsum', name: fileName(src, blob) };
-  }))).filter(Boolean);
-  let text = plain;
-  for (const f of files) text = text.split(`"${f.src}"`).join(`"art/${f.folder}/${f.name}"`);
-  return { text, art, files, missing: sources.length - files.length };
-}
-const copyButton = document.getElementById('copyJson');
-let copiedTimer = 0;
-copyButton.addEventListener('click', () => {
-  // started inside the click (the clipboard and the folder picker both want it), finished when the photos are read
-  const job = exportCompositions(compositionsText()).catch(() => ({ text: compositionsText(), files: [] }));
-  const text = job.then(j => j.text);
-  const copy = typeof ClipboardItem !== 'undefined'
-    ? navigator.clipboard.write([new ClipboardItem({ 'text/plain': text.then(t => new Blob([t], { type: 'text/plain' })) })])
-    : text.then(t => navigator.clipboard.writeText(t));
-  copy.then(async () => {
-    copyButton.classList.add('is-copied');
-    clearTimeout(copiedTimer);
-    copiedTimer = setTimeout(() => copyButton.classList.remove('is-copied'), 900);
-    const j = await job;
-    if (!j.files.length) return;
-    try {
-      const saved = await saveFiles(j.art, j.files);
-      try { rememberPaths(j.files); } catch {} // saved all the same: the next copy names them again
-      const lost = j.missing ? `; ${j.missing} could not be read, left as ${j.missing === 1 ? 'it is' : 'they are'}` : '';
-      say(`Copied, ${saved ? `with ${saved} new ${saved === 1 ? 'photo' : 'photos'} saved` : 'its photos already'} in art/uploads and art/picsum${lost}`);
-    } catch { say('Copied, but the photos could not be saved in the art folder: pick it again next time'); storeFolder(null).catch(() => {}); }
-  }, () => say('Could not copy: the browser refused the clipboard'));
+  return text;
 });
 
 // ---- pointer: pick, move, size, turn ----
@@ -1273,6 +1207,8 @@ function hitHandle(x, y) {
   }
   const it = itemOf(selected);
   if (!it) return null;
+  const f = flipOf(it);
+  if (Math.hypot(f[0] - x, f[1] - y) <= FLIP_R + 2) return { kind: 'flip', it };
   const k = knobOf(it);
   if (Math.hypot(k[0] - x, k[1] - y) <= HANDLE + 3) return { kind: 'rotate', it };
   const c = cornersOf(it).findIndex(([cx, cy]) => Math.abs(cx - x) <= HANDLE + 2 && Math.abs(cy - y) <= HANDLE + 2);
@@ -1400,11 +1336,16 @@ function pasteWall(w) {
 }
 // the cursor says what a press would do, on the spot when a key goes down or up
 function showHover(e, x, y) {
+  const was = stage.dataset.hover;
+  setHover(e, x, y);
+  if ((was === 'flip') !== (stage.dataset.hover === 'flip')) render(); // the flip button lights up
+}
+function setHover(e, x, y) {
   const there = view && wallAt(x, y);
   let mode = modeOf(e);
   if (mode === 'paste' && !copiedWall) mode = 'blocked'; // nothing to inject yet
   if (!view) { stage.dataset.hover = ''; return; }
-  if (spaceHeld || !there) { stage.dataset.hover = 'pan'; return; } // a drag moves the view
+  if (spaceHeld() || !there) { stage.dataset.hover = 'pan'; return; } // a drag moves the view
   if (mode && there) { stage.dataset.hover = mode; return; }
   if (there && there !== active) { stage.dataset.hover = 'wall'; return; }
   if ((e.ctrlKey || e.metaKey) && hitItem(x, y)) { stage.dataset.hover = 'add'; return; }
@@ -1438,7 +1379,7 @@ for (const type of ['keydown', 'keyup']) {
     if (!['Alt', 'Control', 'Meta', 'Shift'].includes(e.key)) return;
     // Alt let go after a copy or paste would hand the keyboard to the browser's menu bar
     if (type === 'keyup' && e.key === 'Alt' && altUsed) { e.preventDefault(); altUsed = false; }
-    if (lastPointer && !drag) showHover(e, ...lastPointer);
+    if (lastPointer && !drag && !pan.active) showHover(e, ...lastPointer);
   });
 }
 // Ctrl+Option-click on a Mac is a right-click: there it pastes from the menu event
@@ -1454,7 +1395,7 @@ stage.addEventListener('pointerdown', e => {
   if (!view) return;
   const x = e.clientX, y = e.clientY;
   // the middle button, or Space held: the view moves
-  if (e.button === 1 || (e.button === 0 && spaceHeld)) { startPan(e); return; }
+  if (e.button === 1 || (e.button === 0 && spaceHeld())) { pan.start(e); return; }
   if (e.button !== 0) return;
   const mode = modeOf(e);
   if (mode) {
@@ -1481,7 +1422,7 @@ stage.addEventListener('pointerdown', e => {
   // Ctrl+click (Cmd): the picture under it added to the pick, or taken out of it; on bare ground the pick stays
   if ((e.ctrlKey || e.metaKey) && !handle) {
     const hit = hitItem(x, y);
-    if (!hit) { startPan(e); return; }
+    if (!hit) { pan.start(e); return; }
     cropping = null;
     if (!group.size && selected) group.add(selected);
     if (group.has(hit.id) && group.size > 1) {
@@ -1493,6 +1434,7 @@ stage.addEventListener('pointerdown', e => {
     render();
     return;
   }
+  if (handle?.kind === 'flip') { e.preventDefault(); flipPicked(); return; } // a press, not a drag
   // the group box's corners: every picked picture sized together, about the corner across from the one dragged
   if (handle?.kind === 'group-resize') {
     begin();
@@ -1517,7 +1459,7 @@ stage.addEventListener('pointerdown', e => {
     render();
     return;
   }
-  if (!it) { pickOnly(null); showItem(); render(); startPan(e); return; }
+  if (!it) { pickOnly(null); showItem(); render(); pan.start(e); return; }
   // a press on one of several picked: they all move together (it the one snapped)
   if (isGroup() && group.has(it.id)) {
     selected = it.id;
@@ -1540,12 +1482,6 @@ stage.addEventListener('pointerdown', e => {
 });
 
 stage.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); }); // not the browser's autoscroll
-function startPan(e) {
-  e.preventDefault();
-  stage.setPointerCapture(e.pointerId);
-  drag = { kind: 'pan', from: [e.clientX, e.clientY], cam: { ...cam } };
-  stage.classList.add('is-panning');
-}
 
 // a double-click on a picture: its crop, to move it in its window and zoom it; again, back to moving it on the wall.
 // On bare ground (off every wall): the view fits it all again.
@@ -1589,13 +1525,8 @@ stage.addEventListener('wheel', e => {
 stage.addEventListener('pointermove', e => {
   const x = e.clientX, y = e.clientY;
   lastPointer = [x, y];
+  if (pan.move(e)) return;
   if (!drag) { showHover(e, x, y); return; }
-  if (drag.kind === 'pan') {
-    cam.x = drag.cam.x + x - drag.from[0];
-    cam.y = drag.cam.y + y - drag.from[1];
-    placeWalls();
-    return;
-  }
   const [X, Y] = toWall(x, y);
   if (drag.kind === 'vertex') { moveVertex(drag.vertex, X, Y); render(); return; }
   if (drag.kind === 'background') {
@@ -1665,7 +1596,8 @@ stage.addEventListener('pointermove', e => {
     // the picture moved in its window: the drag in the picture's own axes, in image px, moves where the shown part starts
     const g = drag.geo;
     if (g) {
-      const [lx, ly] = toLocal(orig.rot, X - start[0], Y - start[1]);
+      const [mx, ly] = toLocal(orig.rot, X - start[0], Y - start[1]);
+      const lx = orig.flip ? -mx : mx; // flipped, the picture's own left is on the window's right
       it.crop = { ...(orig.crop || {}), zoom: orig.crop?.zoom ?? 1, x: cropAt(g.sx - lx / g.k, g.iw, g.sw), y: cropAt(g.sy - ly / g.k, g.ih, g.sh) };
     }
   } else if (drag.kind === 'rotate') {
@@ -1680,13 +1612,8 @@ stage.addEventListener('pointermove', e => {
 });
 
 const endDrag = e => {
+  if (pan.end(e)) return;
   if (!drag) return;
-  if (drag.kind === 'pan') {
-    drag = null;
-    stage.classList.remove('is-panning');
-    if (stage.hasPointerCapture(e.pointerId)) stage.releasePointerCapture(e.pointerId);
-    return;
-  }
   if (drag.kind === 'vertex') {
     // let go: the wall's frame and straightened photo are worked out again round the new outline
     drag = null;
@@ -1753,10 +1680,7 @@ stage.addEventListener('pointercancel', endDrag);
 
 addEventListener('keydown', e => {
   if (e.target.closest?.('input, textarea')) return;
-  if (e.code === 'Space') { // held: a drag anywhere moves the view (not on a focused button, which Space presses)
-    if (!e.target.closest?.('button')) { spaceHeld = true; stage.dataset.hover = 'pan'; e.preventDefault(); }
-    return;
-  }
+  if (e.code === 'Space') return; // held: moves the view (holdSpace, above)
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 'z') { e.shiftKey ? redo() : undo(); e.preventDefault(); return; }
   if (mod && e.key.toLowerCase() === 'y') { redo(); e.preventDefault(); return; }
@@ -1771,6 +1695,8 @@ addEventListener('keydown', e => {
   if (!it && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !mod && !e.altKey) { stepRoom(e.key === 'ArrowRight' ? 1 : -1); e.preventDefault(); return; }
   if (!it) return;
   if (e.key === 'Delete' || e.key === 'Backspace') { removeSelected(); e.preventDefault(); return; }
+  // F flips the picked picture, as its flip button does
+  if (e.key.toLowerCase() === 'f' && !mod && !e.altKey) { flipPicked(); e.preventDefault(); return; }
   const step = (e.shiftKey ? 10 : 1) / STEPS;
   const move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
   if (move) {
@@ -1840,11 +1766,11 @@ shadowPop.addEventListener('keydown', e => e.stopPropagation()); // its keys sta
 // ---- start ----
 loadEdges().then(render); // the torn edges, for pictures mounted on paper
 fineTune(panel);
-foldSections(panel);
 buildPicker();
 addEventListener('resize', resize);
 
 (async () => {
+  await tidyUploads(COMPOSITIONS_KEY).catch(() => {}); // uploads matched to the project's files, the rest named
   const [zonesLoaded, comps] = await Promise.all([
     loadMerged('rooms/zones.json', ZONES_KEY),
     loadMerged('rooms/compositions.json', COMPOSITIONS_KEY),
@@ -1852,7 +1778,6 @@ addEventListener('resize', resize);
   compositions = comps;
   zonesAll = zonesLoaded;
   const list = zonesAll[roomName] || [];
-  for (const z of list) if (!z.plane && z.planeOff) z.plane = z.planeOff; // switched off under the old eye: still its plane
   const asked = list.find(z => z.id === zoneId);
   if (!list.some(z => z.plane)) {
     resize();
@@ -1877,10 +1802,6 @@ addEventListener('resize', resize);
   for (let v = 0; v < variantCount; v++) {
     for (const z of planed) {
       const comp = structuredClone(variantOf(compositions[roomName]?.[z.id], v) ?? { items: [] });
-      // Gone from the panel, so taken off what older saves carry: depth (a picture that had some lies flat now) and
-      // the plane's real height (no real dimensions any more). Kept so at once (below).
-      for (const it of comp.items) it.depth = 0;
-      delete comp.planeHeight;
       const w = newWall(z, list.indexOf(z) + 1, v, comp);
       const sibling = walls.find(o => o.id === z.id); // the zone's first row: its shape is every row's
       if (sibling) Object.assign(w, { view: sibling.view, photo: sibling.photo }); else shapeWall(w);
@@ -1909,8 +1830,6 @@ addEventListener('resize', resize);
   }
   comp = active.comp;
   if (rehomed) { store(); say(`${rehomed === 1 ? 'A picture' : `${rehomed} pictures`} over another wall moved onto it`); }
-  const old = list.some(z => (compositions[roomName]?.[z.id]?.items || []).some(it => it.depth) || 'planeHeight' in (compositions[roomName]?.[z.id] || {}));
-  if (old) store();
 
   // the pictures they already hold
   const srcs = new Set(walls.flatMap(w => [...w.comp.items.map(it => it.src), ...(w.comp.background?.src ? [w.comp.background.src] : [])]));
@@ -1947,7 +1866,6 @@ function followZones(json) {
   for (const w of walls) {
     const z = theirs.find(t => t.id === w.id);
     if (!z) continue;
-    if (!z.plane && z.planeOff) z.plane = z.planeOff;
     if (!z.plane) continue; // its plane gone: the wall stays as it was
     const shape = JSON.stringify([w.zone.points, w.zone.plane]) !== JSON.stringify([z.points, z.plane]);
     w.zone = z;

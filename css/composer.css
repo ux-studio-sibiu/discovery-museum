@@ -22,6 +22,7 @@
   &[data-hover="resize-ne"] { cursor: nesw-resize; } /* the group box's top right and bottom left corners */
   &[data-hover="add"] { cursor: copy; } /* Ctrl held over a picture: a click adds it to the pick (or takes it out) */
   &[data-hover="rotate"] { cursor: grab; }
+  &[data-hover="flip"] { cursor: pointer; } /* the picked picture's flip button (composer.js flipOf) */
   /* Alt held: an eyedropper, the wall's settings copied; Ctrl+Alt: a syringe, injected into another wall; with
      nothing copied yet, not allowed. The design system's copy / paste cursors (design-system/css/components.css,
      from stop-motion-studio's colourCopy.ts): dark on a white outline, the tip the hotspot, a system cursor where an
@@ -109,14 +110,20 @@
 .item-group.is-paper .edge-row { display: flex; }
 .item-group.is-paper .frame-row { display: none; } /* paper hangs unframed */
 /* plain: straight on the wall, nothing round it to set */
-.item-group.is-plain :is(.frame-row, .mat-row, .shadow-row) { display: none; }
+.item-group.is-plain :is(.frame-row, .shadow-row) { display: none; }
+/* plain: its paper margin (the mat row) and its torn edge, "none" among them, as paper has them */
+.item-group.is-plain .edge-row { display: flex; }
 .edge-chips label { min-width: 26px; justify-content: center; }
 
-/* the wall's background: one button for the photo, its thumbnail at its start (a hatched square while there is
-   none), then the colour and remove */
+/* the wall's background: one button for the wall texture, its thumbnail at its start (a hatched square while there
+   is none), then the colour, the upload (+) and remove */
 .bg-row {
-  gap: 8px;
-  .bg-pick { flex: 1 1 auto; justify-content: flex-start; padding-left: 2px; }
+  gap: 8px; align-items: center;
+  /* no upload button's top margin here (controls.css): it sat 4px below the swatch and the trashcan */
+  .bg-pick { flex: 1 1 auto; justify-content: flex-start; padding-left: 2px; margin: 0; }
+  > input[type="color"], > .iconbtn { flex: none; height: var(--ctl); margin: 0; }
+  .bg-pick.is-open { background: var(--ink); color: var(--bg); } /* its drop-down is open */
+  .bg-pick.is-open .bg-thumb { border-color: var(--bg); }
   .bg-thumb {
     flex: none; width: 30px; height: calc(var(--ctl) - 6px);
     border: 1px solid var(--ink);
@@ -127,6 +134,19 @@
   #bgRemove[hidden] { display: none; }
 }
 .bg-option[hidden] { display: none; }
+/* the wall textures, dropping down under the Photo button (composer.js): square tiles as the pictures to hang, the
+   wall's own one outlined. A popover, so it sits over everything, framed as the shadow dial. */
+.bg-pop {
+  position: fixed; inset: auto; margin: 0; padding: 8px; width: 528px; max-height: min(520px, 100vh - 16px); overflow: auto; /* tiles about 126px */
+  background: var(--bg); color: var(--ink); border: 2px solid var(--ink);
+  outline: 2px solid #ffffff; /* the white ring outside the black edge, on the dark stage */
+  .texture-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .image-tile {
+    aspect-ratio: 1; height: auto; min-width: 0; padding: 0;
+    border: 1px solid var(--ink); background: var(--wash) center / cover no-repeat; cursor: pointer;
+  }
+  .image-tile:hover, .image-tile.is-picked { outline: 2px solid var(--ink); outline-offset: 1px; }
+}
 
 /* the picked picture itself: its thumb (a click replaces it), then the dice */
 .pic-row {

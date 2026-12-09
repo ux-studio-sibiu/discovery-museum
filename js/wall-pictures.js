@@ -84,7 +84,7 @@ export function createWallPictures({ layer }) {
   // one of the four torn-edge masks (compose.js), the one its paper mount has, else one picked by the picture, so it
   // keeps it. The element is sized to the picture itself, so the mask follows its outline.
   const MARGIN = { top: 64, right: 88, bottom: 48, left: 88 };
-  const edgeOf = entry => entry.item?.mount === 'paper' && entry.item.edge ? entry.item.edge : 1 + ([...entry.src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 4);
+  const edgeOf = entry => ['paper', 'plain'].includes(entry.item?.mount) && entry.item.edge ? entry.item.edge : 1 + ([...entry.src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 4);
   function fitBig() {
     const el = showing?.video ? bigVideo : big;
     const iw = showing?.video ? bigVideo.videoWidth : big.naturalWidth, ih = showing?.video ? bigVideo.videoHeight : big.naturalHeight;
@@ -100,8 +100,12 @@ export function createWallPictures({ layer }) {
 
   function show(entry) {
     showing = entry;
-    const mask = `url("${edgeUrl(edgeOf(entry))}")`;
-    for (const el of [big, bigVideo]) { el.style.maskImage = el.style.webkitMaskImage = mask; el.style.visibility = 'hidden'; }
+    const mask = entry.item?.edge === 0 ? 'none' : `url("${edgeUrl(edgeOf(entry))}")`; // edge 0: not torn
+    for (const el of [big, bigVideo]) {
+      el.style.maskImage = el.style.webkitMaskImage = mask;
+      el.style.visibility = 'hidden';
+      el.style.transform = entry.item?.flip ? 'scaleX(-1)' : ''; // as it hangs: mirrored when flipped
+    }
     big.hidden = !!entry.video;
     bigVideo.hidden = !entry.video;
     if (entry.video) {
@@ -169,17 +173,18 @@ export function createWallPictures({ layer }) {
     // a video's window, inside its frame and mat (or its sheet of paper, torn), where it plays: seen through its
     // paint until found (paintMask), its torn edge (paper) always. win: the window as shares of the picture (main.js)
     if (entry.video) {
-      const b = item.mount === 'plain' ? 0 : item.frame.w + item.mat.w;
+      const b = item.frame.w + item.mat.w; // plain: its paper margin, if any (no frame)
       entry.win = { l: b / item.w, t: b / item.h, ww: 1 - (2 * b) / item.w, wh: 1 - (2 * b) / item.h };
       const win = document.createElement('canvas');
       win.className = 'wp-video';
       Object.assign(win.style, { left: `${entry.win.l * 100}%`, top: `${entry.win.t * 100}%`, width: `${entry.win.ww * 100}%`, height: `${entry.win.wh * 100}%` });
       win.width = Math.max(2, Math.round(BASE * entry.win.ww));
       win.height = Math.max(2, Math.round(((item.h * BASE) / item.w) * entry.win.wh));
-      if (item.mount === 'paper') { // its torn edge, cut each frame
+      const torn = item.mount === 'paper' ? item.edge ?? 1 : item.mount === 'plain' ? item.edge : 0;
+      if (torn) { // its torn edge, cut each frame
         const edge = new Image();
         edge.onload = () => { entry.edge = edge; };
-        edge.src = edgeUrl(item.edge || 1);
+        edge.src = edgeUrl(torn);
       }
       entry.videoBox = win;
       entry.paint = null; // nothing painted yet: nothing shows
@@ -227,7 +232,9 @@ export function createWallPictures({ layer }) {
     const g = c.getContext('2d');
     const { sx, sy, sw, sh } = cropRect(entry.item, v.videoWidth, v.videoHeight, c.width, c.height);
     g.globalCompositeOperation = 'copy';
+    if (entry.item.flip) g.setTransform(-1, 0, 0, 1, c.width, 0); // the picture mirrored; its paint and tear not
     g.drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalCompositeOperation = 'destination-in';
     if (!revealed.has(entry.key)) {
       if (entry.paint) g.drawImage(entry.paint, 0, 0, c.width, c.height);

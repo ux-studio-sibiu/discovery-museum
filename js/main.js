@@ -1913,13 +1913,17 @@ function panelValues(section) {
 }
 bindCopyButton(document.getElementById('copyPrompt'), () => {
   const room = ROOMS[params.room]?.name;
+  // the compose tab writes its walls (and zones) to storage, ahead of what this page holds for the room until the tab
+  // closes: while it is open, this room too is taken as stored (its last change written first)
+  composer?.flush();
+  const own = composer ? null : room;
   return jsonText({
     room,
     brush: panelValues('brush'),
     peopleSettings: panelValues('people'),
-    zones: mergedNow(zonesByRoom, ZONES_KEY, room),
+    zones: mergedNow(zonesByRoom, ZONES_KEY, own),
     people: mergedNow(peopleByRoom, PEOPLE_KEY, room),
-    compositions: mergedNow(compositions, COMPOSITIONS_KEY, room),
+    compositions: mergedNow(compositions, COMPOSITIONS_KEY, own),
   });
 });
 

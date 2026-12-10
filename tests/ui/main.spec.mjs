@@ -69,7 +69,7 @@ test('zones: a zone drawn by its corners, taken back and brought back', async ({
   // kept: a new tab on the same browser finds it
   await settle(page, 1200);
   const other = await page.context().newPage();
-  await other.goto('/index.html');
+  await other.goto('/index.html?compose');
   await expect(other.locator('.stage')).not.toHaveClass(/is-loading/);
   await other.locator('#roomNext').click();
   await settle(other);

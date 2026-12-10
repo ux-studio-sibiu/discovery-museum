@@ -15,6 +15,17 @@
 <link rel="stylesheet" href="css/composer.css"> <!-- the compose tab's walls and sections (composer-app.js) -->
 </head>
 <body>
+  <!-- the edit panel only when asked for (Ctrl+E, or ?compose in the address; ?compose=0 hides it), else as this
+       browser had it last: set here, before the first paint, so it never flashes up. main.js keeps it in step. -->
+  <script>
+    (() => {
+      const asked = new URLSearchParams(location.search).get('compose');
+      let on = false;
+      try { on = localStorage.getItem('discovery-museum:ui') === '1'; } catch {}
+      if (asked !== null) on = asked !== '0';
+      if (!on) document.body.classList.add('panel-gone');
+    })();
+  </script>
   <!-- the room photo, the paint (multiplied onto it, kept to the zones or the white walls), the soft-edge overlay and the zones while drawing, the brush -->
   <main class="stage is-loading">
     <!-- the picture, shrunk as one while drawing zones (zoomed out): the whole photo dimmed behind, for the parts the

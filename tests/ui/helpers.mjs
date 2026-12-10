@@ -21,7 +21,7 @@ export { expect };
 
 // the main page, its room loaded
 export async function openMain(page) {
-  await page.goto('/index.html');
+  await page.goto('/index.html?compose');
   await expect(page.locator('.stage')).not.toHaveClass(/is-loading/);
   await settle(page);
 }

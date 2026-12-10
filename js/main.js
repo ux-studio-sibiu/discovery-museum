@@ -1962,3 +1962,25 @@ setRoom(params.room).then(() => {
   setPlacing(params['edit-people']);
   if (params.compose) setComposing(true); // the tab was left composing
 });
+
+// ---- the edit panel, only for those who ask for it: Ctrl+E shows or hides it. The address carries it (?compose) and
+// this browser keeps it (localStorage), so a link with ?compose opens with it, ?compose=0 without, and a plain one as
+// this browser had it last. The inline script at the top of index.html sets the first state, before the first paint;
+// from there this keeps the class, the address and the storage in step. Hiding it goes back to painting: no zones,
+// people or composer left open with no panel to close them. ----
+const UI_KEY = 'discovery-museum:ui';
+function showUi(on) {
+  document.body.classList.toggle('panel-gone', !on);
+  if (!on) pickTab(document.getElementById('tab-brush'));
+  try { localStorage.setItem(UI_KEY, on ? '1' : '0'); } catch {}
+  const url = new URL(location.href);
+  if (on) url.searchParams.set('compose', ''); else url.searchParams.delete('compose');
+  history.replaceState(history.state, '', url.href.replace(/([?&]compose)=(?=&|#|$)/, '$1')); // ?compose, not ?compose=
+}
+showUi(!document.body.classList.contains('panel-gone'));
+// in the capture phase, before the composer's own keys; also from a focused field
+addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'e') return;
+  e.preventDefault(); // the browser's own Ctrl+E (the address bar's search)
+  showUi(document.body.classList.contains('panel-gone'));
+}, true);

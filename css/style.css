@@ -176,7 +176,7 @@ body.is-composing :is(.stage, .room-nav) { visibility: hidden; }
   margin: 2px 0 8px; border: 1px solid var(--ink);
 }
 .zone-row {
-  display: flex; align-items: center; gap: 6px; height: 20px; padding-right: 6px;
+  display: flex; align-items: center; gap: 6px; height: 26px; padding-right: 6px;
   background: var(--bg); color: var(--muted); font-size: 10px;
 
   &:hover { background: var(--wash); color: var(--ink); }
@@ -184,7 +184,7 @@ body.is-composing :is(.stage, .room-nav) { visibility: hidden; }
 
   .row-load {
     flex: 1 1 auto; min-width: 0; justify-content: flex-start; gap: 8px;
-    height: 20px; padding: 0 6px; border: 0; background: transparent; color: inherit;
+    height: 26px; padding: 0 6px; border: 0; background: transparent; color: inherit;
     font-size: 10px; font-weight: 400; letter-spacing: .02em; text-transform: none;
 
     &:hover, &:active { background: transparent; color: inherit; }
@@ -211,10 +211,11 @@ body.is-composing :is(.stage, .room-nav) { visibility: hidden; }
 .zone-row .plane-eye[aria-pressed="false"] { color: var(--faint); }
 .zone-row.is-selected .plane-eye[aria-pressed="false"] { color: var(--muted); }
 .zone-row .plane-eye:hover { border-color: currentColor; }
-/* a variant's initial-state box: a black box with a white checkmark on the initial state (the first row; ringed white
-   when that row is picked, so it shows on the black), an empty gray box on the others */
+/* A variant's two boxes are row checks (the design system's .row-check): a faint empty box for no, solid ink with a
+   paper checkmark for yes (ringed white on the picked, inverted row, so it shows on the black). The first asks "left
+   out of the cycle?", the second "the initial state?". */
 [data-mark="check"] { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M1.5 10.5l2.1-2.1 4 4L16.4 3.6l2.1 2.1L7.6 16.6z'/%3E%3C/svg%3E"); }
-.zone-row .row-tool.start-mark {
+.zone-row .row-tool.row-check {
   width: 14px; min-width: 14px; height: 14px; margin: 0 3px;
   background: transparent; border: 1px solid var(--faint);
 
@@ -222,20 +223,10 @@ body.is-composing :is(.stage, .room-nav) { visibility: hidden; }
   &:hover { background: transparent; border-color: currentColor; }
   &[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
   &[aria-pressed="true"]::before { visibility: visible; }
+  &[hidden], &[hidden]::before { display: inline-flex; visibility: hidden; } /* none on this row: its place kept, so the boxes line up */
 }
-/* a variant's pool box, the same box: the dice in it while the variant is in the random pool, empty when left out */
-.zone-row .row-tool.pool-mark {
-  width: 14px; min-width: 14px; height: 14px; margin: 0 3px;
-  background: transparent; border: 1px solid var(--faint);
-
-  &::before { width: 10px; height: 10px; visibility: hidden; }
-  &:hover { background: transparent; border-color: currentColor; }
-  &[aria-pressed="true"]::before { visibility: visible; }
-  &[hidden], &[hidden]::before { display: inline-flex; visibility: hidden; } /* the initial state's: its place kept, so the boxes line up */
-}
-.zone-row.is-selected .row-tool.pool-mark { border-color: var(--muted); }
-.zone-row.is-selected .row-tool.start-mark { border-color: var(--muted); }
-.zone-row.is-selected .row-tool.start-mark[aria-pressed="true"] { border-color: var(--bg); }
+.zone-row.is-selected .row-tool.row-check { border-color: var(--muted); }
+.zone-row.is-selected .row-tool.row-check[aria-pressed="true"] { border-color: var(--bg); }
 
 /* the room stepper, at the titlebar's left: previous, the room's number, next (main.js stepRoom). The chevrons are
    dashicons' arrow-left-alt2 / arrow-right-alt2 (effects-collection/icons/js/icons-data.js), drawn as the studio's
@@ -293,7 +284,8 @@ body.is-composing :is(.stage, .room-nav) { visibility: hidden; }
 
 /* Side tabs, the design system's (design-system/css/components.css), copied in: a column of icon tabs out of the
    window's left edge, one per pane, the open one the paper at full width, joined to the window; the closed ones
-   tucked under it, narrower, in the wash. js/shared/tabs.js switches them. --phead here is this titlebar's 38px. */
+   tucked under it, in the wash: the whole tab pushed in under the window as it is, its icon where it sits in the
+   open one, not moved back into the part that shows. js/shared/tabs.js switches them. --phead here is this titlebar's 38px. */
 .panel {
   .side-tabs { position: absolute; top: calc(38px + 38px); right: 100%; display: flex; flex-direction: column; gap: 6px; }
   /* about 500px tall whatever the pane holds, so switching tabs doesn't make the window jump; never taller than the
@@ -307,13 +299,12 @@ body.is-composing :is(.stage, .room-nav) { visibility: hidden; }
     box-shadow: 0 0 0 2px var(--bg);
     transform: translateX(8px);
     clip-path: inset(-2px 10px -2px -2px);
-    &::before { width: 18px; height: 18px; translate: -5px 0; }
+    &::before { width: 18px; height: 18px; }
     &:hover, &:active { background: var(--bg); color: var(--ink); }
     &[aria-selected="true"] {
       background: var(--bg); color: var(--ink);
       transform: none; clip-path: none;
       box-shadow: -2px -2px 0 var(--bg), -2px 2px 0 var(--bg);
-      &::before { translate: none; }
     }
   }
 }
@@ -364,11 +355,11 @@ body.is-composing :is(.stage, .room-nav) { visibility: hidden; }
 .stage[data-hover="picture"] { cursor: pointer; }
 .stage[data-hover="picture"] .brush-cursor { opacity: 0; }
 
-/* the picture large: a white page, the picture contained (as big as fits, never cropped) between a previous and a
+/* the picture large: a white page, a little see-through so the room shows faintly behind, the picture contained (as big as fits, never cropped) between a previous and a
    next button, a close button top right and "n / total" below. A click on the white closes it. */
 .picture-view {
   position: fixed; inset: 0; z-index: 20000;
-  background: #ffffff;
+  background: rgba(255, 255, 255, .9);
   cursor: zoom-out;
 
   /* a fixed box inside the margins (clear of the buttons and the count), the picture contained in it: whole, as big
@@ -401,6 +392,8 @@ body.is-composing :is(.stage, .room-nav) { visibility: hidden; }
   [hidden] { display: none; }
 }
 .picture-view[hidden] { display: none; }
+/* the room stepper would show through the see-through page: gone while a picture is large */
+body:has(.picture-view:not([hidden])) .room-nav { visibility: hidden; }
 
 /* ===== the zone rows' tools (main.js renderZoneList): on the picked row, a cog (its edge settings) and the wall
    composer; on every row, the plane's eye and a trashcan. The marks are dashicons' admin-generic and format-image
@@ -431,6 +424,14 @@ body.is-composing :is(.stage, .room-nav) { visibility: hidden; }
 /* ===== people standing in the room (people.js) =====
    Each a silhouette with its feet on a point of the photo: the element sits on that point, drawn up and to both sides
    of it. Shown over the paint, never while drawing zones; they take the pointer only while placing. */
+/* the eye level: a dashed white line on a dark edge, across the room (main.js showEyeLevel) */
+.stage .eye-level {
+  position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none;
+  .edge { stroke: rgba(0, 0, 0, .6); stroke-width: 3; }
+  .line { stroke: #ffffff; stroke-width: 1.2; stroke-dasharray: 8 5; }
+  text { font: 700 10px var(--ui-mono); letter-spacing: .1em; fill: #ffffff; stroke: rgba(0, 0, 0, .6); stroke-width: 3; paint-order: stroke; }
+}
+.stage .eye-level[hidden] { display: none; }
 .stage .people { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: var(--people-opacity, 1); }
 /* the room left behind, over the new one, fading away (main.js startCrossfade): a subtle crossfade between rooms */
 .stage .room-fade {

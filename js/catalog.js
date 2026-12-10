@@ -5,8 +5,14 @@
 // the rooms painted in, rooms/01.jpg to 10.jpg in order (the photos left out are in rooms/not used/)
 export const ROOMS = Array.from({ length: 10 }, (_, i) => String(i + 1).padStart(2, '0'))
   .map(name => ({ name, src: `rooms/${name}.jpg` }));
-// the built-in lists of the art folder and its wall textures: used only when the folder itself can't be read (listFolder)
+// the built-in lists of the art folder, its painters' folders and its wall textures: used only when the folder itself
+// can't be read (listFolder)
 export const ART = ['art.jpeg', 'gallery-wall.png'];
+export const ART_FOLDERS = {
+  'art/van-gogh': ['van_gogh_adv.gif', 'vg1.jpg'],
+  'art/hundertwasser': ["218.webp","End-of-the-Waters.jpg","h.jpeg","h2.jpeg","images (1).jpeg","images.jpeg","The-30-Days-Fax-Painting.jpg","untitled-1952.jpg"],
+  'art/kandinsky': ["1925.jpg","84.jpg","cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDI2LTA1L3BkMTQwLTExLWpqLXJtMzE1Ni1tcDFkbHJuMC5qcGc.jpg","images (1).jpeg","images.jpeg","img_1595.webp","k2.jpg","kan.jpg","kandi-crop.webp","Munich-Schwabing.jpg","s-l1200.jpg","s58.jpg","Wassily-Kandinsky.jpg"],
+};
 export const WALL_TEXTURES = ["360_F_127918575_dtXyKURRY5Ik8wZ6iKFo70WQHL7sfPJ8.jpg","360_F_47318993_OocX1bMGM5neV5KB6NvumwpQvbl6tcF7.jpg","695.jpg","9032.jpg","building-facade-with-repetitive-pattern-windows_23-2151966502.avif","e06f672346fb4b4976c20c9e76ddcf8f.jpg","graffiti.webp","images (2).jpeg","images (3).jpeg","istockphoto-1355531876-612x612.jpg","osb-60899ec6904aa-1200.jpg","res_a9de1a3a4f9fbd0d429bf466baceb9f8.avif","rough-wood-wall.jpg","texture-lines.png","weathered-brick-wall-texture.jpg"];
 
 const PICTURE = /\.(jpe?g|png|webp|gif|avif)$/i;
@@ -17,7 +23,8 @@ const PICTURE = /\.(jpe?g|png|webp|gif|avif)$/i;
    2. else <folder>/index.json, a list of file names, for a host that doesn't list folders (keep it up to date there);
    3. else the built-in list given (ART, WALL_TEXTURES above). */
 const folderLists = new Map();
-export const listArt = () => listFolder('art', ART);
+// the pictures to hang: art/ itself, then each painter's folder (ART_FOLDERS), each in name order
+export const listArt = async () => (await Promise.all([listFolder('art', ART), ...Object.entries(ART_FOLDERS).map(([folder, names]) => listFolder(folder, names))])).flat();
 export const listWallTextures = () => listFolder('art/wall-textures', WALL_TEXTURES);
 function listFolder(folder, builtIn) {
   if (!folderLists.has(folder)) folderLists.set(folder, (async () => {
@@ -116,9 +123,10 @@ export async function projectPath(name) {
   }
   return null;
 }
-// Photos that were copies in art/uploads/ of a file elsewhere in the project, deleted there (2026-12-09): each one's
-// path then, and the path of the copy kept. Walls saved before that (in any browser, at any address:
-// each keeps its own storage) are pointed at the kept copy on load, so they don't come up blank.
+// Photos that moved, each one's path then and its path now: copies in art/uploads/ of a file elsewhere in the project,
+// deleted there, and the Hundertwasser pictures moved from art/ into art/hundertwasser/ (both 2026-12-09; the latter
+// as the picker saved them too, a space as %20). Walls saved before that (in any browser, at any address: each keeps
+// its own storage) are pointed at the file's place now on load, so they don't come up blank.
 const MOVED = {
   "art/uploads/mxc8vg4e-vkqye.jpg": "art/wall-textures/9032.jpg",
   "art/uploads/mxcad41y-cfr7i.jpg": "art/wall-textures/695.jpg",
@@ -126,7 +134,7 @@ const MOVED = {
   "art/uploads/mxd1fknn-g1epk.jpg": "art/wall-textures/weathered-brick-wall-texture.jpg",
   "art/uploads/mxd3ziqb-zjs2f.jpg": "art/wall-textures/360_F_127918575_dtXyKURRY5Ik8wZ6iKFo70WQHL7sfPJ8.jpg",
   "art/uploads/mxd6ewga-6vmn4.jpg": "art/wall-textures/360_F_47318993_OocX1bMGM5neV5KB6NvumwpQvbl6tcF7.jpg",
-  "art/uploads/mxd7nbxr-uofo7.jpg": "art/The-30-Days-Fax-Painting.jpg",
+  "art/uploads/mxd7nbxr-uofo7.jpg": "art/hundertwasser/The-30-Days-Fax-Painting.jpg",
   "art/uploads/mxd7qu02-8gy1o.jpg": "art/wall-textures/istockphoto-1355531876-612x612.jpg",
   "art/uploads/mxd7vmru-kgaoz.jpg": "art/wall-textures/istockphoto-1355531876-612x612.jpg",
   "art/uploads/mxd80yhw-vxl30.jpg": "art/wall-textures/e06f672346fb4b4976c20c9e76ddcf8f.jpg",
@@ -166,7 +174,16 @@ const MOVED = {
   "art/uploads/mxdfb3kn-dacd5.jpg": "art/raum/wee.jpg",
   "art/uploads/mxdfd2cm-9a87o.webp": "art/raum/poarta-raum.webp",
   "art/uploads/mxdfephn-pu43d.jpg": "art/wall-textures/istockphoto-1355531876-612x612.jpg",
-  "art/uploads/mxdfod05-d1qqi.avif": "art/wall-textures/res_a9de1a3a4f9fbd0d429bf466baceb9f8.avif"
+  "art/uploads/mxdfod05-d1qqi.avif": "art/wall-textures/res_a9de1a3a4f9fbd0d429bf466baceb9f8.avif",
+  "art/218.webp": "art/hundertwasser/218.webp",
+  "art/End-of-the-Waters.jpg": "art/hundertwasser/End-of-the-Waters.jpg",
+  "art/h.jpeg": "art/hundertwasser/h.jpeg",
+  "art/h2.jpeg": "art/hundertwasser/h2.jpeg",
+  "art/images (1).jpeg": "art/hundertwasser/images (1).jpeg",
+  "art/images%20(1).jpeg": "art/hundertwasser/images%20(1).jpeg",
+  "art/images.jpeg": "art/hundertwasser/images.jpeg",
+  "art/The-30-Days-Fax-Painting.jpg": "art/hundertwasser/The-30-Days-Fax-Painting.jpg",
+  "art/untitled-1952.jpg": "art/hundertwasser/untitled-1952.jpg"
 };
 // Every upload (src idb:<id>, pictures and backgrounds alike) that is a photo of the project's own (projectPath, by
 // its original file name) is pointed at that file instead; any other keeps its original name next to its src as

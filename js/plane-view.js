@@ -85,8 +85,8 @@ export function straighten(source, q, w, h, f) {
 export function viewOf(zone, iw, ih) {
   const q = zone.plane.map(([u, v]) => [u * iw, v * ih]);
   const zoneSquare = toSquare(q, zone.points.map(([u, v]) => [u * iw, v * ih]));
-  // its real proportions (homography.js), corrected by the zone's own width slider (stretch, 1 if absent)
-  const aspect = aspectOf(q, iw, ih) * (zone.stretch ?? 1);
+  // its real proportions (homography.js)
+  const aspect = aspectOf(q, iw, ih);
   const f = frameOf(zoneSquare);
   // the plane's height in photo pixels: how much detail the photo gives it
   const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);

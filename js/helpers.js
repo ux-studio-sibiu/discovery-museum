@@ -34,3 +34,20 @@ export function armTwice(redraw, ms = 2500) {
     },
   };
 }
+
+// A control kept for the tab (sessionStorage under key): a checkbox's tick, or a field's or select's value (a select
+// only to one of its options, so call it once they are in). Read back now, written on each change; a page that can't
+// store just keeps the default. Its own change handler does the rest.   keepForTab(input, 'page:what')
+export function keepForTab(input, key) {
+  const check = input.type === 'checkbox';
+  try {
+    const kept = sessionStorage.getItem(key);
+    if (kept !== null) {
+      if (check) input.checked = kept === '1';
+      else if (input.tagName !== 'SELECT' || [...input.options].some(o => o.value === kept)) input.value = kept;
+    }
+  } catch {}
+  input.addEventListener('change', () => {
+    try { sessionStorage.setItem(key, check ? (input.checked ? '1' : '0') : input.value); } catch {}
+  });
+}

@@ -1,0 +1,12 @@
+{
+  "name": "discovery-museum",
+  "private": true,
+  "description": "Plain static pages: nothing to build. package.json is only for the tests (tests/README.md).",
+  "scripts": {
+    "test": "node --test tests/",
+    "test:ui": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}

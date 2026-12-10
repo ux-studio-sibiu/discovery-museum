@@ -20,14 +20,18 @@
    panel header's stepper does), in their own order. */
 
 import { fineTune } from './shared/fine-tune.js';
-import { round4, jsonText, armTwice, createSay } from './helpers.js';
+import { foldSections } from './shared/fold.js';
+import { round4, jsonText, createSay, keepForTab } from './helpers.js';
 import { holdSpace, panDrag } from './shared/pan-view.js';
 import { variantOf, packVariants } from './variants.js';
-import { ROOMS, listArt, listWallTextures, ZONES_KEY, COMPOSITIONS_KEY, loadImage, loadPicture, storePicture, loadMerged, storeRoom, mergedNow, isVideo, mediaSize, tidyUploads, projectPath } from './catalog.js';
+import { ROOMS, listArt, listWallTextures, ZONES_KEY, COMPOSITIONS_KEY, PEOPLE_KEY, loadImage, loadPicture, storePicture, loadMerged, storeRoom, mergedNow, isVideo, mediaSize, tidyUploads, projectPath } from './catalog.js';
 import { viewOf, straighten } from './plane-view.js';
 import { squareToQuad, apply } from './homography.js';
 import { drawComposition, newItem, windowOf, cropRect, loadEdges, zoneMask, STEPS, SHADOW_DIR, frontOffset, pictureCorners, toLocal } from './compose.js';
 import { STAGE_HTML, PANEL_HTML } from './composer-markup.js';
+import { createRoomPreview } from './composer-preview.js';
+import { fitJpeg, downloadBlob } from './export-jpeg.js';
+import { createVariantList } from './variant-list.js';
 
 // mountComposer({ host, panelBody, panel, room, zone, variant, onRoom, onShow }) -> { destroy, flush, stepRoom, copyText }
 //   host        where its stage goes (a full-window layer, css/composer.css .wall-stage)
@@ -146,7 +150,7 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
   // plane top on one line, so they read as the room unfolded, a row per variant. A wall wider than the screen is shrunk
   // to fit it; more walls than fit run off to the right. That is the layout at zoom 1; the camera (below) zooms and
   // moves it.
-  const MARGIN = 32, TOP = 48, GAP = 40; // css px: round the row, above it (room for the walls' names), between walls
+  const MARGIN = 32, ROW_TOP = 48, GAP = 40; // css px: round the row, above it (room for the walls' names), between walls
   const ROW_GAP = 36; // css px: between the variants' rows (room for their names)
   function resize() {
     dpr = Math.min(devicePixelRatio || 1, 2);
@@ -159,6 +163,9 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     const first = walls.filter(w => w.variant === 0); // a row: every variant's is laid out the same
     const top = Math.min(...first.map(w => w.view.wall.y0)), bottom = Math.max(...first.map(w => w.view.wall.y0 + w.view.wall.h));
     const clear = Math.max(W / 2, W - (panelBox.offsetWidth || 0)) - MARGIN * 2; // what the panel leaves in sight
+    // the room's preview first, at the top; the rows under it
+    const ph = preview.heightFor(H);
+    const TOP = preview.spaceFor(ph) + ROW_TOP;
     // every row in the height, one under the other
     const rows = variantCount;
     const unit = Math.min((H - TOP - MARGIN - ROW_GAP * (rows - 1)) / ((bottom - top) * rows), ...first.map(w => clear / w.view.wall.w));
@@ -166,6 +173,9 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     const rowH = (bottom - top) * unit;
     const fits = rowW + MARGIN * 2 <= W;
     const y = TOP + (H - TOP - MARGIN - rowH * rows - ROW_GAP * (rows - 1)) / 2;
+    // the preview centred over the rows
+    const cx = fits ? W / 2 : MARGIN + rowW / 2;
+    preview.place(cx, ph);
     for (let v = 0; v < rows; v++) {
       let x = fits ? (W - rowW) / 2 : MARGIN;
       for (const f of first) {
@@ -344,10 +354,18 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     ctx.fillText(variantCount > 1 ? `ZONE ${w.number} · VARIANT ${w.variant + 1}` : `ZONE ${w.number}`, 0, -10);
   }
 
+  // ---- the room's preview, above the rows (composer-preview.js) ----
+  const preview = createRoomPreview({
+    byId, ctx, images, render, signal,
+    state: () => ({ photo, dpr, cam, walls, variant: active?.variant ?? 0, variantCount, roomName, zones: zonesAll }),
+  });
+
   function draw() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (!view) return;
+    preview.draw();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     for (const w of walls) if (w !== active) drawWall(w, false);
     drawWall(active, true);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -497,79 +515,38 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     return { zone: z, id: z.id, number, variant, comp, layout: { unit: 1, ox: 0, oy: 0 }, history: { past: [], future: [] } };
   }
 
-  // the panel's list: a row per variant, the edited one picked
-  const variantList = panel.querySelector('.variant-list');
-  const variantArm = armTwice(() => showVariants()); // a variant's trashcan deletes on the second click
-  function showVariants() {
-    variantList.replaceChildren();
-    for (let v = 0; v < variantCount; v++) {
-      const row = document.createElement('div');
-      row.className = 'zone-row' + (active?.variant === v ? ' is-selected' : '') + (variantArm.armed === v ? ' is-armed' : '');
-      row.setAttribute('role', 'listitem');
-      const load = document.createElement('button');
-      load.type = 'button';
-      load.className = 'row-load';
-      load.textContent = variantArm.armed === v ? 'click again to delete' : `variant ${v + 1}`;
-      load.title = initialVariant === 0 && v === 0 ? `Edit variant ${v + 1}'s walls` : `Edit variant ${v + 1}'s walls; drag up or down to reorder (the main page runs them in this order)`;
-      load.addEventListener('click', () => pickVariant(v));
-      load.addEventListener('pointerdown', e => startVariantDrag(e, v));
-      const dup = document.createElement('button');
-      dup.type = 'button';
-      dup.className = 'iconbtn row-tool';
-      dup.dataset.mark = 'copy';
-      dup.title = `Duplicate variant ${v + 1}: a new row with the same pictures and backgrounds, to change`;
-      dup.setAttribute('aria-label', `Duplicate variant ${v + 1}`);
-      dup.addEventListener('click', () => addVariant(v));
-      // the checkmark: this row as the initial state, moved to the top of the list (a second click takes it off)
-      const check = document.createElement('button');
-      check.type = 'button';
-      check.className = 'iconbtn row-tool start-mark';
-      check.dataset.mark = 'check';
-      const on = initialVariant === v;
-      check.setAttribute('aria-pressed', String(on));
-      check.title = on ? 'The initial state: shown when the room opens, never again while painting. Click to take it off'
-        : `Make variant ${v + 1} the initial state (it moves to the top): shown when the room opens, never again while painting`;
-      check.setAttribute('aria-label', `Variant ${v + 1} as the initial state`);
-      check.addEventListener('click', () => {
-        if (on) { initialVariant = -1; showVariants(); store(); say('No initial state: each wall starts with its first variant'); return; }
+  // the panel's list: a row per variant, the edited one picked (variant-list.js); what its rows ask for is done here
+  const variantRows = createVariantList({
+    list: panel.querySelector('.variant-list'), signal,
+    state: () => ({ count: variantCount, picked: active?.variant ?? -1, initial: initialVariant, out: outOfPool }),
+    on: {
+      pick: v => pickVariant(v),
+      duplicate: v => addVariant(v),
+      // the initial state: taken off, or this row moved to the top as it
+      initial(v, isInitial) {
+        if (isInitial) { initialVariant = -1; showVariants(); store(); say('No initial state: each wall starts with its first variant'); return; }
         moveVariantFirst(v);
         initialVariant = 0;
         showVariants();
         store();
         say(v ? `Variant ${v + 1} is the initial state, now variant 1` : 'Variant 1 is the initial state');
-      });
-      // the pool box: this row in the cycle (a dice in it) or left out (empty). The initial state has none: it is
-      // only ever shown first.
-      const pool = document.createElement('button');
-      pool.type = 'button';
-      pool.className = 'iconbtn row-tool pool-mark';
-      pool.dataset.mark = 'randomize';
-      const inPool = !outOfPool.has(v);
-      pool.setAttribute('aria-pressed', String(inPool));
-      pool.hidden = on;
-      pool.title = inPool ? `Variant ${v + 1} is in the cycle: painting turns the walls to it in turn. Click to leave it out`
-        : `Variant ${v + 1} is left out of the cycle: never shown. Click to put it back`;
-      pool.setAttribute('aria-label', `Variant ${v + 1} in the cycle`);
-      pool.addEventListener('click', () => {
-        if (inPool) outOfPool.add(v); else outOfPool.delete(v);
+      },
+      out(v, isOut) {
+        if (isOut) outOfPool.delete(v); else outOfPool.add(v);
         showVariants();
         store();
-        say(inPool ? `Variant ${v + 1} left out of the cycle` : `Variant ${v + 1} back in the cycle`);
-      });
-      row.append(load, pool, check, dup);
-      if (variantCount > 1) {
-        const trash = document.createElement('button');
-        trash.type = 'button';
-        trash.className = 'iconbtn row-action';
-        trash.dataset.mark = 'trash';
-        trash.title = `Delete variant ${v + 1}, every picture on its walls: click twice`;
-        trash.setAttribute('aria-label', `Delete variant ${v + 1}`);
-        trash.addEventListener('click', () => variantArm.press(v, () => removeVariant(v)));
-        row.append(trash);
-      }
-      variantList.append(row);
-    }
-  }
+        say(isOut ? `Variant ${v + 1} back in the cycle` : `Variant ${v + 1} left out of the cycle`);
+      },
+      remove: v => removeVariant(v),
+      move(from, to) {
+        moveVariant(from, to);
+        showVariants();
+        store();
+        say(`Variant ${from + 1} moved to ${to + 1}`);
+      },
+    },
+  });
+  const showVariants = () => variantRows.show();
   // edit a variant: the same zone in its row
   function pickVariant(v) {
     activate(walls.find(w => w.id === active?.id && w.variant === v) ?? walls.find(w => w.variant === v));
@@ -607,46 +584,6 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     activate(was ?? walls[0], false);
   }
 
-  // Rows dragged up or down by their names (a press that moves a few px; a plain click still edits the row). The
-  // initial state stays on top: it doesn't move, and nothing goes above it.
-  let variantDrag = null;
-  function startVariantDrag(e, v) {
-    if (e.button !== 0 || variantCount < 2 || (initialVariant === 0 && v === 0)) return;
-    variantDrag = { v, y: e.clientY, moved: false, to: v, id: e.pointerId };
-  }
-  addEventListener('pointermove', e => {
-    const d = variantDrag;
-    if (!d || e.pointerId !== d.id) return;
-    if (!d.moved && Math.abs(e.clientY - d.y) < 5) return;
-    d.moved = true;
-    variantList.classList.add('is-sorting');
-    const rows = [...variantList.children];
-    // the place under the pointer: past a row's middle, after it
-    let to = rows.findIndex(r => { const b = r.getBoundingClientRect(); return e.clientY < b.top + b.height / 2; });
-    if (to < 0) to = rows.length - 1;
-    else if (to > d.v) to--; // counted without the dragged row itself
-    if (initialVariant === 0) to = Math.max(1, to);
-    d.to = to;
-    rows.forEach((r, i) => r.classList.toggle('is-dragged', i === d.v));
-    rows.forEach(r => r.classList.remove('is-drop-above', 'is-drop-below'));
-    if (to !== d.v) rows[to].classList.add(to < d.v ? 'is-drop-above' : 'is-drop-below');
-  });
-  addEventListener('pointerup', e => {
-    const d = variantDrag;
-    if (!d || e.pointerId !== d.id) return;
-    variantDrag = null;
-    variantList.classList.remove('is-sorting');
-    if (!d.moved) return;
-    // the click that ends the drag doesn't edit the row
-    const swallow = ev => ev.stopPropagation();
-    addEventListener('click', swallow, { capture: true, once: true });
-    setTimeout(() => removeEventListener('click', swallow, { capture: true }), 0); // no click came (let go elsewhere)
-    if (d.to === d.v) { showVariants(); return; }
-    moveVariant(d.v, d.to);
-    showVariants();
-    store();
-    say(`Variant ${d.v + 1} moved to ${d.to + 1}`);
-  });
   // a row taken away; the ones under it move up a number (one is always left)
   function removeVariant(v) {
     if (variantCount < 2) return;
@@ -714,20 +651,39 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     render();
   }
 
-  // a tile for every picture in the art folder, as read when the page loads (catalog.js listArt)
+  // a tile for every picture in the art folder and its painters' folders, as read when the page loads (catalog.js
+  // listArt). The folder filter in the header shows one folder's tiles (all: every one; the action tiles always),
+  // kept for the tab.
+  const FOLDER_KEY = 'discovery-museum:picker-folder';
   async function buildPicker() {
     const picker = panel.querySelector('.picture-picker');
+    const filter = byId('pickFolder');
     const firstAction = picker.querySelector('.action-tile'); // the pictures come before the random and upload tiles
-    for (const a of await listArt()) {
+    const folderOf = src => src.slice(0, src.lastIndexOf('/'));
+    const art = await listArt();
+    for (const folder of [...new Set(art.map(a => folderOf(a.src)))]) {
+      const o = document.createElement('option');
+      o.value = folder;
+      o.textContent = folder === 'art' ? 'art' : folder.replace(/^art\//, '');
+      filter.append(o);
+    }
+    const show = () => {
+      for (const t of picker.querySelectorAll('.image-tile[data-folder]')) t.hidden = !!filter.value && t.dataset.folder !== filter.value;
+    };
+    keepForTab(filter, FOLDER_KEY); // once its folders are in
+    filter.addEventListener('change', show);
+    for (const a of art) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'image-tile';
+      b.dataset.folder = folderOf(a.src);
       b.title = `Hang ${a.name}`;
       b.setAttribute('aria-label', `Hang ${a.name}`);
       b.style.backgroundImage = `url("${a.src}")`;
       b.addEventListener('click', () => addPicture(a.src));
       picker.insertBefore(b, firstAction);
     }
+    show();
   }
 
   // a random photo: the tile dims while it is on its way (the design system's random tile)
@@ -906,8 +862,10 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
       case 'frame-color': it.frame.color = input.value; break;
       case 'mat-color': it.mat.color = input.value; break;
       case 'mount': {
+        const PAPER_SHADOW = 0.2; // the shadow a picture gets when it goes onto paper
         // Paper hangs unframed: its frame goes (its width kept aside, frameW), white unless a colour was chosen, with a
-        // torn edge (one of the four, at random the first time). Back to a passe-partout: the frame comes back, and the
+        // torn edge (one of the four, at random the first time) and a light shadow (PAPER_SHADOW: a sheet lies close
+        // to the wall). Back to a passe-partout: the frame comes back, and the
         // paper's white goes back to the mat's cream.
         // Plain, straight on the wall: the frame and mat go (their widths kept aside, frameW / matW), the picture's
         // window keeping its size; a paper margin can then be set again, white like paper's. From paper it keeps its
@@ -928,6 +886,7 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
           setBorder('frame', 0);
           if (it.mat.color.toLowerCase() === '#f4f1ea') it.mat.color = '#ffffff';
           it.edge ||= 1 + Math.floor(Math.random() * 4);
+          it.shadow = PAPER_SHADOW;
         } else {
           delete it.mount;
           setBorder('frame', it.frameW ?? windowOf(it).hh * 2 * 0.04);
@@ -939,6 +898,9 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
           setOutput(control(part), control(part).value);
         }
         control('mat-color').value = it.mat.color;
+        control('shadow').value = it.shadow;
+        setOutput(control('shadow'), shown('shadow', it.shadow));
+        showDial();
         showMount(it);
         break;
       }
@@ -999,8 +961,6 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
   const zoneInputs = [
     { input: byId('wallPad'), key: 'pad', fallback: 0 },
     { input: byId('wallSoft'), key: 'soft', fallback: 0.04 },
-    // the wall's width correction: the wall is laid out anew (shapeWall), at most once a frame while it moves
-    { input: byId('zoneStretch'), key: 'stretch', fallback: 1, digits: 2, reshape: true },
   ];
   function showZoneEdges() {
     for (const { input, key, fallback, digits = 3 } of zoneInputs) {
@@ -1032,17 +992,12 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     const n = ROOMS.length, at = Math.max(0, ROOMS.findIndex(r => r.name === roomName));
     onRoom(ROOMS[(at + dir + n) % n].name);
   }
-  let reshapeFrame = 0;
-  for (const { input, key, digits = 3, reshape } of zoneInputs) {
+  for (const { input, key, digits = 3 } of zoneInputs) {
     input.addEventListener('input', () => {
       if (!zone) return;
       zone[key] = parseFloat(input.value);
-      if (key === 'stretch' && zone.stretch === 1) delete zone.stretch;
       setOutput(input, Number(input.value).toFixed(digits));
-      if (reshape) {
-        cancelAnimationFrame(reshapeFrame);
-        reshapeFrame = requestAnimationFrame(() => { if (!active) return; shapeWall(active); view = active.view; resize(); });
-      } else render();
+      render();
       storeZones();
     });
   }
@@ -1098,6 +1053,8 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     { input: byId('bgMirror'), key: 'mirror', photoOnly: true, check: true },
     // darker (below 0, towards black) or lighter (above 0, towards white), as far as the share says
     { input: byId('bgTone'), key: 'tone', photoOnly: true, def: 0 },
+    // its colour: grey at 0, as it is at 1, twice as strong at 2
+    { input: byId('bgSaturation'), key: 'saturation', photoOnly: true },
     { input: byId('bgOpacity'), key: 'opacity' },
   ];
   // the colour: live while picked, one undo step once it rests; it replaces a photo
@@ -1160,16 +1117,21 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     showBackground(); // the wall's own texture marked
   }
   buildTextures();
-  // dropping down under the Photo button, its left edge on the button's, moved left and up as far as it takes to stay
-  // in the window; in the top layer so the panel's scroll can't clip it. Placed once it is open: closed, it has no size.
-  bgPop.addEventListener('toggle', e => {
-    if (e.newState !== 'open') { bgPick.classList.remove('is-open'); return; }
-    const box = bgPick.getBoundingClientRect();
-    bgPop.style.left = `${Math.max(8, Math.min(box.left, innerWidth - bgPop.offsetWidth - 8))}px`;
-    bgPop.style.top = `${Math.max(8, Math.min(box.bottom + 4, innerHeight - bgPop.offsetHeight - 8))}px`;
-    bgPick.classList.add('is-open');
-  });
-  bgPop.addEventListener('keydown', e => e.stopPropagation()); // its keys stay its own (Esc closes it), not the wall's
+  // A drop-down under its button (the Photo button's textures), its left edge on the button's,
+  // moved left and up as far as it takes to stay in the window; in the top layer so the panel's scroll can't clip it.
+  // Placed once it is open: closed, it has no size. The button is drawn pressed while it is open.
+  function dropDown(pop, button) {
+    pop.addEventListener('toggle', e => {
+      button.classList.toggle('is-open', e.newState === 'open');
+      button.setAttribute('aria-expanded', e.newState === 'open');
+      if (e.newState !== 'open') return;
+      const box = button.getBoundingClientRect();
+      pop.style.left = `${Math.max(8, Math.min(box.left, innerWidth - pop.offsetWidth - 8))}px`;
+      pop.style.top = `${Math.max(8, Math.min(box.bottom + 4, innerHeight - pop.offsetHeight - 8))}px`;
+    });
+    pop.addEventListener('keydown', e => e.stopPropagation()); // its keys stay its own (Esc closes it), not the wall's
+  }
+  dropDown(bgPop, bgPick);
   // the +: a photo of your own
   const bgUpload = byId('bgUpload');
   byId('bgUploadButton').addEventListener('click', () => bgUpload.click());
@@ -1190,21 +1152,19 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     render();
   });
 
-  // the wall straight on, with its pictures, at the photo's full detail
-  byId('saveImage').addEventListener('click', () => {
-    const unit = Math.min(view.planePx, 8192 / Math.max(view.wall.w, view.wall.h));
+  // The wall straight on, with its pictures, as a JPEG of about 300 KB (export-jpeg.js): drawn EXPORT_SIDE px on its
+  // long side (past the photo's own detail, so the pictures on it stay sharp), then made to fit.
+  const EXPORT_SIDE = 1800;
+  async function exportImage() {
+    const unit = EXPORT_SIDE / Math.max(view.wall.w, view.wall.h);
     const w = Math.round(view.wall.w * unit), h = Math.round(view.wall.h * unit);
-    const out = straighten(photoCanvas, view.q, w, h, view.f);
-    drawComposition(out.getContext('2d'), comp, { unit, x0: view.wall.x0, y0: view.wall.y0, foot: view.foot, zone: view.zoneWall }, images);
-    out.toBlob(blob => {
-      if (!blob) return;
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `room-${roomName}-zone-${zoneNumber}${active.variant ? `-variant-${active.variant + 1}` : ''}-wall.png`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    }, 'image/png');
-  });
+    const wall = straighten(photoCanvas, view.q, w, h, view.f);
+    drawComposition(wall.getContext('2d'), comp, { unit, x0: view.wall.x0, y0: view.wall.y0, foot: view.foot, zone: view.zoneWall }, images);
+    const blob = await fitJpeg(wall, { bytes: 300 * 1024, quality: 0.93, minQuality: 0.8, shrink: 0.85 });
+    if (!blob) { say('This browser would not make the image'); return; }
+    downloadBlob(blob, `room-${roomName}-zone-${zoneNumber}${active.variant ? `-variant-${active.variant + 1}` : ''}-wall.jpg`);
+  }
+  byId('saveImage').addEventListener('click', exportImage);
 
   // every wall's composition as JSON, laid out as rooms/compositions.json, for the page's copy button. Pictures and
   // backgrounds uploaded here that are not the project's own (idb:) live in this browser only, so it says so.
@@ -1782,16 +1742,20 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
   // ---- start ----
   loadEdges().then(render); // the torn edges, for pictures mounted on paper
   fineTune(panel, { signal });
+  // Add a picture and Wall fold (Wall shut at first); which are shut is kept for the tab, the same on both pages
+  foldSections(panel, { key: 'discovery-museum:composer-folds' });
   buildPicker();
   addEventListener('resize', resize);
 
   (async () => {
     await tidyUploads(COMPOSITIONS_KEY).catch(() => {}); // uploads matched to the project's files, the rest named
-    const [zonesLoaded, comps] = await Promise.all([
+    const [zonesLoaded, comps, peopleAll] = await Promise.all([
       loadMerged('rooms/zones.json', ZONES_KEY),
       loadMerged('rooms/compositions.json', COMPOSITIONS_KEY),
+      loadMerged('rooms/people.json', PEOPLE_KEY),
     ]);
     if (signal.aborted) return; // taken away meanwhile
+    preview.setPeople(peopleAll);
     compositions = comps;
     zonesAll = zonesLoaded;
     const list = zonesAll[roomName] || [];
@@ -1899,6 +1863,7 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
   // mid-edit here
   addEventListener('storage', e => {
     if (e.key === ZONES_KEY) { followZones(e.newValue); return; }
+    if (e.key === PEOPLE_KEY) { loadMerged('rooms/people.json', PEOPLE_KEY).then(all => { if (!signal.aborted) preview.setPeople(all); }); return; }
     if (e.key !== COMPOSITIONS_KEY || pending !== null || !comp) return;
     try { compositions = JSON.parse(e.newValue) || {}; } catch { return; }
     for (const w of walls) {
@@ -1916,7 +1881,7 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     if (signal.aborted) return;
     flush();
     controller.abort();
-    cancelAnimationFrame(reshapeFrame);
+    preview.destroy();
     for (const img of images.values()) if (img instanceof HTMLMediaElement) img.pause();
     for (const pop of panel.querySelectorAll('[popover]')) { try { pop.hidePopover(); } catch {} }
     stage.remove();

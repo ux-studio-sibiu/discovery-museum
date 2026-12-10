@@ -45,7 +45,7 @@ export function cornersOf(points) {
 // their lengths compared. So a wall running away from the camera gets its real length back, not its foreshortened
 // one. (The lens can't be read from the plane itself: the walls' upright sides are near parallel in the photo, which
 // leaves it open.) Without the photo's size: its sides' mean lengths in the photo, as it looks (near enough for a
-// wall that faces the camera). A zone's width slider (zone.stretch) corrects either (plane-view.js viewOf).
+// wall that faces the camera).
 export const LENS = 0.55;
 const MAX_ASPECT = 16; // a wall seen all but edge-on: kept within reason
 export function aspectOf(q, iw, ih) {

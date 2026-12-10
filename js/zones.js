@@ -171,7 +171,6 @@ export function createZoneEditor({ svg, toPx, toUv, onChange = () => {}, onMessa
       id: z.id || newId(), points: z.points.map(p => [...p]), soft: z.soft ?? DEFAULT_SOFT, pad: z.pad ?? 0,
       ...(z.plane ? { plane: z.plane.map(p => [...p]) } : {}),
       ...(z.planeHidden ? { planeHidden: true } : {}),
-      ...(z.stretch && z.stretch !== 1 ? { stretch: z.stretch } : {}), // its wall's width correction (the composer)
     }));
     // every zone paints through a plane: one from before that rule gets one now, from its own corners
     for (const z of ed.zones) if (!z.plane) z.plane = planeFor(z);

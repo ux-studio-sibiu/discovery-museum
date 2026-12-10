@@ -7,6 +7,12 @@
 export const STAGE_HTML = `
 <canvas class="wall"></canvas>
 <div class="drop-hint">Drop a picture</div>
+<!-- on the room preview's name line, at the picture's right edge (composer-app.js drawPreview places it): the room's
+     people in the preview too. The design system's inline checkbox, on a white chip as the stage badge is -->
+<div class="preview-toggles" hidden>
+  <label class="preview-toggle" title="Show the camera's eye level in the preview: the horizon, where the walls' level lines meet"><input type="checkbox" id="previewEye">eye level</label>
+  <label class="preview-toggle" title="Show the room's people in the preview, as they stand on the main page"><input type="checkbox" id="previewPeople">people</label>
+</div>
 <span class="stage-badge" role="status" aria-live="polite"></span>
 `;
 
@@ -20,8 +26,8 @@ export const PANEL_HTML = `
     <div class="zone-list variant-list" role="list" aria-label="The walls' variants"></div>
   </div>
 </div>
-<div class="grp" data-section="add">
-  <h3>Add a picture</h3>
+<div class="grp" data-section="add" data-fold="add">
+  <h3><span class="chev"></span>Add a picture<select id="pickFolder" class="header-filter" aria-label="Folder" title="Show the pictures of one folder"><option value="">all</option></select></h3>
   <div class="grp-body">
     <!-- The design system's image picker: a square tile for each picture of the art folder (catalog.js listArt,
          put in before the action tiles), then its last two dotted action tiles, a random photo and an upload -->
@@ -80,8 +86,8 @@ export const PANEL_HTML = `
     </div>
   </div>
 </div>
-<div class="grp" data-section="wall">
-  <h3>Wall<button id="clearWall" class="iconbtn" data-mark="trash" title="Take every picture off this wall (Ctrl+Z brings them back)" aria-label="Clear the wall"></button></h3>
+<div class="grp" data-section="wall" data-fold="wall" data-fold-shut>
+  <h3><span class="chev"></span>Wall<button id="clearWall" class="iconbtn" data-mark="trash" title="Take every picture off this wall (Ctrl+Z brings them back)" aria-label="Clear the wall"></button></h3>
   <div class="grp-body">
     <!-- the wall's background, behind the pictures: a wall texture (the button: its thumbnail; it drops down the
          photos in art/wall-textures, referred to by their path there), a solid colour (the swatch), or a photo of
@@ -98,14 +104,14 @@ export const PANEL_HTML = `
     <div class="row bg-option" hidden><label>rotation</label><input type="range" id="bgRot" min="-180" max="180" step="1" value="0" title="The background turned round the wall's middle, in degrees"><output>0</output></div>
     <div class="row bg-option" hidden><label for="bgMirror">mirror</label><input id="bgMirror" type="checkbox" title="Every other tile flipped, so the tiles meet seamlessly (shows once the photo repeats: scale below 1, or moved)"></div>
     <div class="row bg-option" hidden><label>tone</label><input type="range" id="bgTone" min="-1" max="1" step="0.01" value="0" title="Darken (left) or lighten (right) the background photo; 0 as it is"><output>0.00</output></div>
+    <div class="row bg-option" hidden><label>saturation</label><input type="range" id="bgSaturation" min="0" max="2" step="0.01" value="1" title="The background photo's colour: 0 grey, 1 as it is, 2 twice as strong"><output>1.00</output></div>
     <div class="row bg-option" hidden><label>opacity</label><input type="range" id="bgOpacity" min="0" max="1" step="0.01" value="1" title="How solid the background is: 1 covers the wall, lower lets the wall show through"><output>1.00</output></div>
     <!-- the zone's own edges, as on the main page's zone settings (saved with the zone): what paint can reach -->
-    <div class="row"><label>width</label><input type="range" id="zoneStretch" min="0.5" max="2" step="0.01" value="1" title="The wall's width correction: its real proportions are worked out from the perspective, with a typical lens; widen or narrow it here if pictures and textures still look stretched or squeezed on the main page"><output>1.00</output></div>
     <div class="row"><label>padding</label><input type="range" id="wallPad" min="0" max="0.1" step="0.002" value="0" title="How far in from the zone's outline the paint stops, with a hard edge (a share of the photo's height); the soft edge starts from there"><output>0.000</output></div>
     <div class="row"><label>soft edge</label><input type="range" id="wallSoft" min="0" max="0.2" step="0.005" value="0.04" title="How far in from the outline (or the padding) the wall fades in, a share of the photo's height"><output>0.040</output></div>
     <div class="row"><label for="c_snap">snap</label><input id="c_snap" type="checkbox" checked title="Pictures snap to the plane's middle and to each other's centres and edges"></div>
     <div class="btnrow spaced">
-      <button type="button" id="saveImage" title="Save the wall straight on, with its pictures, as a PNG at the photo's full detail">Save image</button>
+      <button type="button" id="saveImage" class="export-image" title="Export the wall straight on, with its pictures, as a JPEG of about 300 KB">Export img</button>
     </div>
   </div>
 </div>

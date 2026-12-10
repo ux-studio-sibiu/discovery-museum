@@ -10,6 +10,7 @@
                                 // degrees; x, y its middle moved off the zone's, in shares of the zone's box (dragged in the
                                 // composer); mirror: every other tile flipped, so the tiles meet seamlessly;
                                 // tone -1 to 1: darker towards black, or lighter towards white (0 or absent: as it is);
+                                // saturation 0 to 2: 0 grey, 1 as it is (or absent), 2 twice as strong;
                                 // opacity 0 to 1 (1 if absent)
               | { color, opacity }       // or a solid colour
    item = {
@@ -191,6 +192,9 @@ export function drawComposition(ctx, comp, view, images) {
       const ly0 = Math.min(...seen.map(p => p[1])), ly1 = Math.max(...seen.map(p => p[1]));
       ctx.translate(cx, cy);
       ctx.rotate(a);
+      // its saturation: 0 grey, 1 as it is, above 1 stronger (the tiles only, not the tone over them)
+      const sat = Math.max(0, Math.min(2, back.saturation ?? 1));
+      if (sat !== 1) ctx.filter = `saturate(${sat})`;
       // the first tile left / above the box, counted from the one centred on the photo's middle
       const x0 = -tw / 2 - Math.ceil((-tw / 2 - lx0) / tw) * tw;
       const y0 = -th / 2 - Math.ceil((-th / 2 - ly0) / th) * th;
@@ -205,6 +209,7 @@ export function drawComposition(ctx, comp, view, images) {
         ctx.drawImage(bg, -tw / 2, -th / 2, tw + 0.5, th + 0.5);
         ctx.restore();
       }
+      ctx.filter = 'none';
       // its tone: darkened towards black (below 0) or lightened towards white (above 0), by that share
       const tone = Math.max(-1, Math.min(1, back.tone ?? 0));
       if (tone) {

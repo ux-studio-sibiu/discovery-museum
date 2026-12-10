@@ -32,6 +32,21 @@
   &[data-hover="paste"] { cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'24'%20height%3D'24'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20stroke%3D'white'%20stroke-width%3D'4.5'%20d%3D'M18%202l4%204M17%207l3-3M19%209%208.7%2019.3c-1%201-2.5%201-3.4%200l-.6-.6c-1-1-1-2.5%200-3.4L15%205M9%2011l4%204M5%2019l-3%203M14%204l6%206'%2F%3E%3Cpath%20fill%3D'%231f1c19'%20d%3D'M9%2011%204.7%2015.3c-1%201-1%202.4%200%203.4l.6.6c1%201%202.4%201%203.4%200L13%2015Z'%2F%3E%3Cpath%20stroke%3D'%231f1c19'%20stroke-width%3D'2'%20d%3D'M18%202l4%204M17%207l3-3M19%209%208.7%2019.3c-1%201-2.5%201-3.4%200l-.6-.6c-1-1-1-2.5%200-3.4L15%205M9%2011l4%204M5%2019l-3%203M14%204l6%206'%2F%3E%3C%2Fsvg%3E") 2 22, crosshair; }
   &[data-hover="blocked"] { cursor: not-allowed; }
 
+  /* the room preview's checkboxes (eye level, people), on its name's line at the picture's right edge (composer.js drawPreview
+     places it): the design system's inline checkbox (an ink box, a grey label turning ink under the pointer), on a
+     white chip framed as the stage badge, with the white ring outside its black edge */
+  .preview-toggles { position: absolute; display: flex; gap: 8px; }
+  .preview-toggles[hidden] { display: none; }
+  .preview-toggle {
+    display: flex; align-items: center; gap: 6px;
+    height: var(--ctl); padding: 0 8px; box-sizing: border-box;
+    background: var(--bg); color: var(--muted); border: 2px solid var(--ink); outline: 2px solid #ffffff;
+    font: 11px var(--ui-mono); letter-spacing: .01em; white-space: nowrap;
+    cursor: pointer; user-select: none;
+    input { width: 14px; height: 14px; margin: 0; accent-color: var(--ink); cursor: pointer; }
+    &:hover { color: var(--ink); }
+  }
+
   /* shown while a file is dragged over the window */
   .drop-hint {
     position: fixed; inset: var(--panel-gap);
@@ -54,6 +69,27 @@
   }
   .stage-badge.is-shown { opacity: 1; transition-duration: .08s; }
 }
+
+/* the composer's folding sections (js/shared/fold.js, panel.css .grp.collapsed): the whole header folds it, its
+   chevron first, on the left */
+/* The cursor alone says the header is clickable: it keeps its colour under the pointer. The chevron as the design
+   system draws it, a size up from the studio's (7px for its 5) and lifted a pixel, so it sits on the capitals'
+   middle rather than the line's. */
+.composer-body .grp > h3:has(> .chev) { cursor: pointer; }
+.composer-body .grp > h3 > .chev {
+  margin-right: 2px;
+  border-left-width: 7px; border-top-width: 5px; border-bottom-width: 5px; transform: translateY(-1px) rotate(90deg);
+}
+.composer-body .grp.collapsed > h3 > .chev { transform: translateY(-1px) rotate(0deg); }
+/* a filter at the header's right end (the design system's header filter): a compact select, lettered as the
+   panel's fields, not as the capitals; gone while the section is shut */
+.composer-body .grp > h3 > .header-filter {
+  margin-left: auto; width: auto; height: 20px; padding: 0 20px 0 6px;
+  font: 400 11px var(--ui-mono); letter-spacing: normal; text-transform: none;
+}
+.composer-body .grp.collapsed > h3 > .header-filter { display: none; }
+.composer-body .picture-picker > .image-tile[hidden] { display: none; }
+.composer-body .grp > h3 > .chev:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 /* the pictures to hang: square tiles, as many as fit a row, each the picture itself */
 .picture-picker {
@@ -222,3 +258,6 @@
   .zone-row.is-drop-above { box-shadow: inset 0 2px 0 var(--ink); }
   .zone-row.is-drop-below { box-shadow: inset 0 -2px 0 var(--ink); }
 }
+
+/* the wall's export button: half the section's width */
+.composer-body .export-image { flex: 0 0 50%; width: 50%; }

@@ -25,6 +25,7 @@ import { variantOf, poolOf, initialOf } from './variants.js';
 import { createPeopleList } from './people-list.js';
 import { createStrokeHistory } from './stroke-history.js';
 import { mountComposer } from './composer-app.js';
+import { eyeLevel } from './eye-level.js';
 import { drawComposition, loadImagesOf, loadEdges, pictureCorners } from './compose.js';
 
 const STAMP_COUNT = 5; // cloud stamps to pick from, one per stroke
@@ -97,6 +98,7 @@ const strokes = createStrokeHistory({
     wallPictures.setReveals(s.revealed);
     if (changed.length) buildWallPictures();
     people.show(s.shown.filter(p => people.list.includes(p)));
+    idleInk = -1; // the paint went back or forward: measured again
     strokeParts = null;
     queueVideoMasks();
     queueRender();
@@ -391,7 +393,7 @@ function resize() {
     if (copy.width && copy.height) c.getContext('2d').drawImage(copy, 0, 0, W, H);
   }
   if (zones) buildZoneMask();
-  if (roomImage) { drawCover(roomCtx, roomImage, W, H); placeRoomFull(); placeWallPictures(); people.place(); }
+  if (roomImage) { drawCover(roomCtx, roomImage, W, H); placeRoomFull(); placeWallPictures(); people.place(); showEyeLevel(); }
   // mid-stroke, the compositions are laid again at the new size as the stroke reaches each zone
   if (strokeParts) strokeParts = new Map();
   if (strokeBoxes.length && zones?.zones.length) strokeBoxes = zones.zones.map((_, i) => zoneBox(i));
@@ -513,6 +515,7 @@ async function setRoom(index) {
     zones.setZones(zonesByRoom[room.name]);
     keepZoneIds(room.name);
     people.set(peopleByRoom[room.name]); // nobody in yet: the room starts unpainted
+    showEyeLevel();
     resetPeopleShuffle();
     renderPeopleList();
     renderZoneList();
@@ -784,7 +787,6 @@ function saveRoomZones(name) {
     points: z.points.map(([u, v]) => [round(u), round(v)]), soft: z.soft, pad: z.pad ?? 0,
     ...(z.plane ? { plane: z.plane.map(([u, v]) => [round(u), round(v)]) } : {}),
     ...(z.planeHidden ? { planeHidden: true } : {}),
-    ...(z.stretch && z.stretch !== 1 ? { stretch: z.stretch } : {}),
   }));
   storeRoom(ZONES_KEY, name, zonesByRoom[name]); // this room only: the composer may have saved another meanwhile
 }
@@ -875,7 +877,7 @@ function paintedShare() {
 // counts too) one person comes in or goes, at random, more likely to come the fewer are in. With one or none in,
 // someone comes; with all or all but one in, someone goes.
 let shuffling = null; // { from: the ink when it began, steps: the changes made since }
-function resetPeopleShuffle() { shuffling = null; ink = 0; }
+function resetPeopleShuffle() { shuffling = null; ink = 0; idleInk = -1; lastShuffled = null; }
 function revealPeople() {
   const list = people.list;
   if (!shuffling) {
@@ -888,14 +890,39 @@ function revealPeople() {
   const due = Math.floor((ink - shuffling.from) / peopleStep() + 1e-6);
   if (due <= shuffling.steps) return;
   const shown = list.filter(p => people.isShown(p));
-  for (; shuffling.steps < due; shuffling.steps++) {
-    const hidden = list.filter(p => !shown.includes(p));
-    const come = shown.length <= 1 ? true : hidden.length <= 1 ? false : Math.random() < hidden.length / list.length;
-    if (come && hidden.length) shown.push(hidden[Math.floor(Math.random() * hidden.length)]);
-    else if (!come && shown.length) shown.splice(Math.floor(Math.random() * shown.length), 1);
-  }
+  for (; shuffling.steps < due; shuffling.steps++) shuffleOnce(list, shown);
   people.show(shown);
 }
+// one person in or out of shown, at random (see above), never the one changed last time (the one who just came or
+// went, so nobody flickers in and out), unless there is nobody else to pick
+let lastShuffled = null;
+function shuffleOnce(list, shown) {
+  const hidden = list.filter(p => !shown.includes(p));
+  const come = shown.length <= 1 ? true : hidden.length <= 1 ? false : Math.random() < hidden.length / list.length;
+  const pool = come ? hidden : shown;
+  if (!pool.length) return;
+  const others = pool.filter(p => p !== lastShuffled);
+  const from = others.length ? others : pool;
+  const p = from[Math.floor(Math.random() * from.length)];
+  if (come) shown.push(p); else shown.splice(shown.indexOf(p), 1);
+  lastShuffled = p;
+}
+
+// The room alive between strokes: once IDLE_FROM of its walls are painted, every IDLE_EVERY one person comes in or
+// goes, at random as above, while nobody is painting (and not while placing people, drawing zones or composing, nor
+// in a hidden tab). The painted share is measured again only when paint changed (ink, or an undo / redo / clear).
+const IDLE_FROM = 0.5, IDLE_EVERY = 3000;
+let idleShare = 0, idleInk = -1; // the share last measured, and the ink then (-1: measure again)
+setInterval(() => {
+  if (drawing || document.hidden || params['edit-people'] || params['edit-zones'] || params.compose) return;
+  const list = people.list;
+  if (list.length < 2) return;
+  if (ink !== idleInk) { idleShare = paintedShare(); idleInk = ink; }
+  if (idleShare < IDLE_FROM) return;
+  const shown = list.filter(p => people.isShown(p));
+  shuffleOnce(list, shown);
+  people.show(shown);
+}, IDLE_EVERY);
 
 // ---- the paint added (ink), a share of the walls' area: each dab laid on a wall adds the strip of wall it sweeps (its
 // size across, the spacing between dabs along: the dabs overlap) times its strength, about what a soft round stamp
@@ -924,6 +951,21 @@ function setMode(name, on) {
   const box = panel.querySelector(`input[name="${name}"]`);
   box.checked = on;
   box.dispatchEvent(new Event('change', { bubbles: true }));
+}
+// The camera's eye level over the room (eye-level.js: where the walls' level lines meet, from this room's zones'
+// planes), while the People tab's "eye level" is ticked: in the photo's frame, as the people are, so it follows the
+// crop and the zoom out while drawing zones. None to find (no plane at an angle): nothing shown.
+function showEyeLevel() {
+  const svg = stage.querySelector('.eye-level');
+  const planes = (zones?.zones || []).filter(z => z.plane).map(z => z.plane);
+  const eye = params['eye-level'] && roomImage ? eyeLevel(planes, roomImage.naturalWidth / roomImage.naturalHeight) : null;
+  svg.toggleAttribute('hidden', !eye); // an svg has no hidden property, only the attribute
+  if (!eye) return;
+  const [x0, y0] = toPx(0, eye.v0), [x1, y1] = toPx(1, eye.v1);
+  const line = cls => `<line class="${cls}" x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}"/>`;
+  // its name at the window's left, on the line there
+  const tx = Math.max(x0, 0) + 12, ty = y0 + (y1 - y0) * (tx - x0) / ((x1 - x0) || 1) - 6;
+  svg.innerHTML = `${line('edge')}${line('line')}<text x="${tx}" y="${ty}">EYE LEVEL</text>`;
 }
 const showPeopleOpacity = () => stage.style.setProperty('--people-opacity', params['people-opacity'] ?? 1);
 
@@ -1072,6 +1114,7 @@ zones = createZoneEditor({
   svg: stage.querySelector('.zones-view'),
   toPx: viewToPx, toUv: viewToUv,
   onChange: kind => {
+    showEyeLevel(); // a plane moved, or one came or went
     // mid-drag: the padding and soft edge redrawn round the moving outline, and the zones kept (a little behind the
     // pointer) so an open composer follows too
     if (kind === 'drag') {
@@ -1363,7 +1406,7 @@ function normalLayer() {
 // window or the zone changes
 function warpedLayer(entry, z) {
   if (!entry?.art || !z.plane) return null;
-  const key = `${W}x${H}:${JSON.stringify([z.points, z.plane, z.stretch])}`;
+  const key = `${W}x${H}:${JSON.stringify([z.points, z.plane])}`;
   if (entry.key !== key) {
     const warped = warpArt({ img: entry.art.img, plane: z.plane.map(toCanvasPx), zone: z.points.map(toCanvasPx), W, H, fit: entry.art.fit, bare: true, aspect: aspectOfZone(z) });
     if (!warped) return null; // no WebGL: they come with the paint only
@@ -1700,8 +1743,6 @@ function takeZones(json) {
       const z = zones.zones.find(q => q.id === s.id);
       if (!z) continue;
       for (const key of ['pad', 'soft']) if (s[key] != null && s[key] !== z[key]) { z[key] = s[key]; changed = true; }
-      // its width correction (the composer's width slider): the wall is laid out anew
-      if ((s.stretch ?? 1) !== (z.stretch ?? 1)) { if (s.stretch && s.stretch !== 1) z.stretch = s.stretch; else delete z.stretch; reshaped = true; }
       if (Array.isArray(s.points) && JSON.stringify(s.points) !== JSON.stringify(z.points)) { z.points = s.points.map(p => [...p]); reshaped = true; }
     }
     if (!changed && !reshaped) return;
@@ -1829,6 +1870,7 @@ function onChange(e) {
       break;
     case 'compose': setComposing(params.compose); showModeTab(); break;
     case 'people-opacity': showPeopleOpacity(); break;
+    case 'eye-level': showEyeLevel(); break;
     case 'people-step': renderPeopleList(); break; // the list's "at X% painted" follows
   }
 }

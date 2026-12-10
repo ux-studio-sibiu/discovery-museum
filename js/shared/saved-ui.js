@@ -80,13 +80,15 @@ function apply(panel, valueOf) {
   }
 }
 
-// Put the remembered values back. Call it after the handlers are bound.
-export function restoreUi(panel) {
+// Put the remembered values back. Call it after the handlers are bound. fresh: names that open with their HTML
+// default this time (the record is rewritten at once, so a reload after it keeps that).
+export function restoreUi(panel, { fresh = [] } = {}) {
   try { localStorage.removeItem(oldSavedKey); } catch {}
   const state = load(sessionStorage, tabKey, panel);
-  if (state) apply(panel, input => state[input.name]);
+  if (state) apply(panel, input => (fresh.includes(input.name) ? undefined : state[input.name]));
 
   const keep = () => store(sessionStorage, tabKey, panel);
+  if (fresh.length) keep();
   panel.addEventListener('input', keep);
   panel.addEventListener('change', keep);
 }

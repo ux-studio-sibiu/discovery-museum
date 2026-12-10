@@ -1,3 +1,4 @@
+import { isTextSrc, textImage } from './text-item.js';
 /* What both pages show: the room photos, the artworks, and one way to load any picture they refer to.
 
    A static server can't list a folder, so new files are added to these lists by hand. */
@@ -243,11 +244,12 @@ export function loadVideo(src) {
 }
 
 // any picture a composition names: a path (art/...), an address (picsum), or an upload (idb:...); or a video, the
-// same ways. Loaded once.
+// same ways; or a text (text:..., an image of it: text-item.js). Loaded once.
 const pictures = new Map();
 export function loadPicture(src) {
   if (!pictures.has(src)) {
     pictures.set(src, (async () => {
+      if (isTextSrc(src)) return loadImage(textImage(src));
       if (!src.startsWith('idb:')) return VIDEO.test(src) ? loadVideo(src) : loadImage(src);
       const blob = await storedPicture(src.slice(4));
       if (!blob) throw new Error('An uploaded picture is not in this browser');

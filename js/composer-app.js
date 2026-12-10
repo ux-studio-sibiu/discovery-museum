@@ -25,9 +25,10 @@ import { round4, jsonText, createSay, keepForTab } from './helpers.js';
 import { holdSpace, panDrag } from './shared/pan-view.js';
 import { variantOf, packVariants } from './variants.js';
 import { ROOMS, listArt, listWallTextures, ZONES_KEY, COMPOSITIONS_KEY, PEOPLE_KEY, loadImage, loadPicture, storePicture, loadMerged, storeRoom, mergedNow, isVideo, mediaSize, tidyUploads, projectPath } from './catalog.js';
+import { textSrc, textWindow, TEXT_COLOR, TEXT_SIZE } from './text-item.js';
 import { viewOf, straighten } from './plane-view.js';
 import { squareToQuad, apply } from './homography.js';
-import { drawComposition, newItem, windowOf, cropRect, loadEdges, zoneMask, STEPS, SHADOW_DIR, frontOffset, pictureCorners, toLocal } from './compose.js';
+import { drawComposition, newItem, windowOf, cropRect, loadEdges, zoneMask, STEPS, SHADOW_DIR, frontOffset, pictureCorners, toLocal, loadImagesOf } from './compose.js';
 import { STAGE_HTML, PANEL_HTML } from './composer-markup.js';
 import { createRoomPreview } from './composer-preview.js';
 import { fitJpeg, downloadBlob } from './export-jpeg.js';
@@ -98,6 +99,14 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
   const pickedItems = () => (group.size > 1 ? comp.items.filter(it => group.has(it.id)) : [itemOf(selected)].filter(Boolean));
   const isGroup = () => group.size > 1;
   function pickOnly(id) { selected = id; group = new Set(); }
+  // a piece picked on the wall: its settings brought forward, the folding sections (adding pictures, the wall) shut
+  // and the piece's own section scrolled into view. Only when the pick changes: a piece pressed again to move it
+  // leaves the panel as it is, so a section opened meanwhile stays open.
+  let folds = null;
+  function bringItemForward() {
+    folds?.shutAll();
+    itemGroup.scrollIntoView({ block: 'nearest' });
+  }
   let dpr = 1, layout = { unit: 1, ox: 0, oy: 0 }; // css px per wall unit, and where the frame's top left sits
 
   const say = createSay(badge); // a warning that passes
@@ -630,19 +639,21 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
   function redo() { if (history.future.length) { history.past.push(snapshot()); restore(history.future.pop()); } }
 
   // ---- adding pictures ----
+  // where a new piece goes: the middle of the zone (its outline's box), each next one a little lower right
   let added = 0;
+  function nextSpot() {
+    const xs = view.zoneWall.map(p => p[0]), ys = view.zoneWall.map(p => p[1]);
+    const step = (added++ % 6) * 0.04;
+    return [(Math.min(...xs) + Math.max(...xs)) / 2 + step, (Math.min(...ys) + Math.max(...ys)) / 2 + step];
+  }
   async function addPicture(src, file) {
     let img;
     try { img = await loadPicture(src); } catch { say('That picture would not load'); return; }
     images.set(src, img);
     const [mw, mh] = mediaSize(img);
     const aspect = mw / mh;
-    // in the middle of the zone (its outline's box), each next one a little lower right
-    const xs = view.zoneWall.map(p => p[0]), ys = view.zoneWall.map(p => p[1]);
-    const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-    const step = (added++ % 6) * 0.04;
     begin();
-    const it = newItem(src, aspect, cx + step, cy + step, 0.22);
+    const it = newItem(src, aspect, ...nextSpot(), 0.22);
     if (file) it.file = file; // an upload: its original name
     comp.items.push(it);
     pickOnly(it.id);
@@ -686,6 +697,33 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     show();
   }
 
+  // a text: hung as a picture is (plain, straight on the wall, at first), its window fitting it (text-item.js)
+  function fitText(it) {
+    const win = textWindow(it.text, it.textSize || TEXT_SIZE);
+    const b = it.frame.w + it.mat.w;
+    it.w = win.w + b * 2;
+    it.h = win.h + b * 2;
+  }
+  // its src follows its words and colour, and its image (a thumbnail, the main page's found picture) with it
+  function textChanged(it) {
+    it.src = textSrc(it.text, it.textColor || TEXT_COLOR);
+    const src = it.src;
+    loadPicture(src).then(img => images.set(src, img), () => {});
+  }
+  byId('addText').addEventListener('click', () => {
+    begin();
+    const it = newItem('', 1, ...nextSpot(), 0.22);
+    Object.assign(it, { text: 'Text', textColor: TEXT_COLOR, textSize: TEXT_SIZE });
+    textChanged(it);
+    fitText(it);
+    comp.items.push(it);
+    pickOnly(it.id);
+    commit();
+    showItem();
+    render();
+    panel.querySelector('[data-key="text"]').select();
+  });
+
   // a random photo: the tile dims while it is on its way (the design system's random tile)
   const randomTile = byId('addRandom');
   randomTile.addEventListener('click', async () => {
@@ -720,7 +758,7 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     if (out) out.textContent = value;
   }
   // a picture control's value as its row shows it
-  const shown = (key, v) => key === 'shadow' || key === 'zoom' ? Number(v).toFixed(2) : String(v);
+  const shown = (key, v) => key === 'shadow' || key === 'zoom' || key === 'brightness' || key === 'contrast' ? Number(v).toFixed(2) : String(v);
   function showItem() {
     const it = itemOf(selected);
     itemGroup.classList.toggle('has-item', !!it);
@@ -728,10 +766,20 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     const st = STEPS; // the panel's steps per wall unit
     const n = comp.items.indexOf(it) + 1;
     // several picked: the panel shows the last one clicked, and a change there goes to all of them
-    panel.querySelector('.item-title').textContent = isGroup() ? `${group.size} pictures picked` : `Picture ${n} of ${comp.items.length}`;
+    const isText = it.text != null;
+    itemGroup.classList.toggle('is-text', isText);
+    panel.querySelector('.item-title').textContent = isGroup() ? `${group.size} pictures picked` : `${isText ? 'Text' : 'Picture'} ${n} of ${comp.items.length}`;
+    if (isText) {
+      const tx = control('text');
+      if (document.activeElement !== tx) tx.value = it.text;
+      const size = Math.round((it.textSize || TEXT_SIZE) * st);
+      control('text-size').value = size;
+      setOutput(control('text-size'), String(size));
+      control('text-color').value = it.textColor || TEXT_COLOR;
+    }
     const values = {
       frame: Math.round(it.frame.w * st * 2) / 2, mat: Math.round(it.mat.w * st * 2) / 2,
-      shadow: it.shadow,
+      shadow: it.shadow, brightness: it.brightness ?? 0, contrast: it.contrast ?? 0,
     };
     for (const [key, v] of Object.entries(values)) {
       const input = control(key);
@@ -855,9 +903,15 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
       it.w = hw * 2 + border() * 2;
       it.h = hh * 2 + border() * 2;
     };
-    switch (input.dataset.key) {
+    const key = input.dataset.key;
+    if (key.startsWith('text') && it.text == null) return; // a text's own settings: not for the pictures picked with it
+    switch (key) {
+      case 'text': it.text = input.value; textChanged(it); fitText(it); break;
+      case 'text-size': it.textSize = v / st; fitText(it); break;
+      case 'text-color': it.textColor = input.value; textChanged(it); break;
       case 'frame': case 'mat': setBorder(input.dataset.key, v / st); break;
       case 'shadow': it.shadow = v; break;
+      case 'brightness': case 'contrast': if (v) it[input.dataset.key] = v; else delete it[input.dataset.key]; break; // 0: as it is, nothing kept
       case 'shadow-dir': it.shadowDir = v % 360; break;
       case 'frame-color': it.frame.color = input.value; break;
       case 'mat-color': it.mat.color = input.value; break;
@@ -1446,7 +1500,9 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
       render();
       return;
     }
+    const fresh = selected !== it.id || isGroup();
     pickOnly(it.id);
+    if (fresh) bringItemForward();
     begin();
     stage.setPointerCapture(e.pointerId);
     const [X, Y] = toWall(x, y);
@@ -1743,7 +1799,7 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
   loadEdges().then(render); // the torn edges, for pictures mounted on paper
   fineTune(panel, { signal });
   // Add a picture and Wall fold (Wall shut at first); which are shut is kept for the tab, the same on both pages
-  foldSections(panel, { key: 'discovery-museum:composer-folds' });
+  folds = foldSections(panel, { key: 'discovery-museum:composer-folds' });
   buildPicker();
   addEventListener('resize', resize);
 
@@ -1814,8 +1870,7 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     if (rehomed) { store(); say(`${rehomed === 1 ? 'A picture' : `${rehomed} pictures`} over another wall moved onto it`); }
 
     // the pictures they already hold
-    const srcs = new Set(walls.flatMap(w => [...w.comp.items.map(it => it.src), ...(w.comp.background?.src ? [w.comp.background.src] : [])]));
-    await Promise.all([...srcs].map(src => loadPicture(src).then(img => images.set(src, img), () => say('A picture of these walls would not load'))));
+    await loadImagesOf(walls.map(w => w.comp), loadPicture, { into: images, onFail: () => say('A picture of these walls would not load') });
     showItem();
     showBackground();
     render();

@@ -371,17 +371,139 @@
   },
   "01": {
     "bpnjhdod": {
-      "items": [],
+      "items": [
+        {
+          "id": "y1m9q2ky",
+          "src": "text:%7B%22t%22%3A%22OF%20COURSE%22%2C%22c%22%3A%22%23ffffff%22%7D",
+          "x": 0.8773865223850369,
+          "y": 0.3160126180943478,
+          "w": 0.5368885092919026,
+          "h": 0.1446324358379754,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0,
+            "color": "#121212"
+          },
+          "frameW": 0.0088,
+          "depth": 0,
+          "shadow": 0.2,
+          "text": "OF COURSE",
+          "textColor": "#ffffff",
+          "textSize": 0.08,
+          "mount": "paper",
+          "edge": 1,
+          "visible": true
+        },
+        {
+          "id": "mxbe3j7u",
+          "src": "text:%7B%22t%22%3A%22YOU%20MAY%22%2C%22c%22%3A%22%231b1b1b%22%7D",
+          "x": 1.0695867858161265,
+          "y": 0.46884927974442464,
+          "w": 0.28843953721328824,
+          "h": 0.10576361032644896,
+          "rot": 0,
+          "frame": {
+            "w": 0.0088,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0,
+            "color": "#ffffff"
+          },
+          "depth": 0,
+          "shadow": 0.2,
+          "text": "YOU MAY",
+          "textColor": "#1b1b1b",
+          "textSize": 0.0475,
+          "edge": 1,
+          "visible": true
+        },
+        {
+          "id": "s3uon1py",
+          "src": "text:%7B%22t%22%3A%22PAINT%22%2C%22c%22%3A%22%231b1b1b%22%7D",
+          "x": 0.8792058064213464,
+          "y": 0.6169392099814772,
+          "w": 0.5829238709084289,
+          "h": 0.3340936812370697,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0,
+            "color": "#ffffff"
+          },
+          "depth": 0,
+          "shadow": 0.2,
+          "text": "PAINT",
+          "textColor": "#1b1b1b",
+          "textSize": 0.18,
+          "visible": true,
+          "frameW": 0.0088,
+          "mount": "plain"
+        },
+        {
+          "id": "yz12gqai",
+          "src": "text:%7B%22t%22%3A%22THE%20WALLS%22%2C%22c%22%3A%22%231b1b1b%22%7D",
+          "x": 1.0419852218045997,
+          "y": 0.777025313871909,
+          "w": 0.3644830054169113,
+          "h": 0.13322905150863898,
+          "rot": 0,
+          "frame": {
+            "w": 0.02125,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0,
+            "color": "#f4f1ea"
+          },
+          "depth": 0,
+          "shadow": 0.2,
+          "text": "THE WALLS",
+          "textColor": "#1b1b1b",
+          "textSize": 0.0475,
+          "visible": true,
+          "edge": 2
+        }
+      ],
       "variants": [
         {
           "items": [
             {
-              "id": "ts2tw6jn",
-              "src": "art/uploads/mxdc3ued-74cft.jpg",
-              "x": 0.9024182481171308,
-              "y": 0.5662774673263383,
-              "w": 0.4649257735802863,
-              "h": 0.2902611851195605,
+              "id": "85ugue7y",
+              "src": "text:%7B%22t%22%3A%22RIGHT%20CLICK%5CnTO%20CHANGE%5CnYOUR%20BRUSH%22%2C%22c%22%3A%22%231b1b1b%22%7D",
+              "x": 0.9476242959116266,
+              "y": 0.33806625490477177,
+              "w": 0.26917968749999993,
+              "h": 0.18000000000000002,
+              "rot": 0,
+              "frame": {
+                "w": 0.01875,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "depth": 0,
+              "shadow": 0.5,
+              "text": "RIGHT CLICK\nTO CHANGE\nYOUR BRUSH",
+              "textColor": "#1b1b1b",
+              "textSize": 0.03
+            },
+            {
+              "id": "j0nahp8x",
+              "src": "art/kandinsky/images%20(1).jpeg",
+              "x": 0.6758865421874137,
+              "y": 0.3797720579259897,
+              "w": 0.26341160604243596,
+              "h": 0.26341160604243596,
               "rot": 0,
               "frame": {
                 "w": 0,
@@ -391,20 +513,66 @@
                 "w": 0.0075,
                 "color": "#ffffff"
               },
-              "depth": 0,
-              "shadow": 0.25,
               "frameW": 0.0088,
-              "edge": 0,
-              "shadowDir": 82,
+              "depth": 0,
+              "shadow": 0.2,
+              "edge": 1,
               "mount": "paper"
+            },
+            {
+              "id": "9ht5nmb1",
+              "src": "art/van-gogh/van_gogh_adv.gif",
+              "x": 0.8895336968485015,
+              "y": 0.7233894218587036,
+              "w": 0.38536088562625,
+              "h": 0.30377728532058246,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.00375,
+                "color": "#ffffff"
+              },
+              "frameW": 0.0088,
+              "depth": 0,
+              "shadow": 0.2,
+              "mount": "paper",
+              "edge": 4
             }
           ],
           "background": {
-            "src": "art/wall-textures/istockphoto-1355531876-612x612.jpg",
-            "scale": 0.47,
-            "opacity": 0.24,
-            "tone": -0.13
+            "src": "art/wall-textures/9032.jpg",
+            "opacity": 0.37,
+            "scale": 0.41
           }
+        },
+        {
+          "items": [
+            {
+              "id": "bv3s1ngu",
+              "src": "art/rothko.jpeg",
+              "x": 0.970197427027198,
+              "y": 0.5049999999999999,
+              "w": 1.0281978161410512,
+              "h": 1.0281978161410512,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "mount": "plain",
+              "frameW": 0.0088,
+              "matW": 0.022000000000000002,
+              "depth": 0,
+              "shadow": 0.5
+            }
+          ]
         },
         {
           "items": [
@@ -441,37 +609,6 @@
             "opacity": 0.27,
             "scale": 0.32
           }
-        },
-        {
-          "items": [
-            {
-              "id": "9i1iwse3",
-              "src": "art/raum/video/video-2.mp4",
-              "x": 0.8718188089775554,
-              "y": 0.5096372387105178,
-              "w": 0.7565476953266875,
-              "h": 0.4252258709096137,
-              "rot": 0,
-              "frame": {
-                "w": 0,
-                "color": "#1b1b1b"
-              },
-              "mat": {
-                "w": 0,
-                "color": "#ffffff"
-              },
-              "depth": 0,
-              "shadow": 0.5,
-              "mount": "paper",
-              "frameW": 0.0088,
-              "edge": 1
-            }
-          ],
-          "background": {
-            "src": "art/wall-textures/9032.jpg",
-            "opacity": 0.37,
-            "scale": 0.41
-          }
         }
       ],
       "initial": 0
@@ -479,12 +616,12 @@
     "1y2iiv76": {
       "items": [
         {
-          "id": "nzrrdv3m",
-          "src": "art/raum.jpg",
-          "x": 0.6012055751688482,
-          "y": 0.5,
-          "w": 0.2920698461439585,
-          "h": 0.15027340368884406,
+          "id": "oqz5p0oa",
+          "src": "art/d1.jpg",
+          "x": 0.59013544304047,
+          "y": 0.4127155326661751,
+          "w": 0.8010902175080017,
+          "h": 0.17016622267326834,
           "rot": 0,
           "frame": {
             "w": 0,
@@ -494,121 +631,50 @@
             "w": 0,
             "color": "#ffffff"
           },
-          "depth": 0,
-          "shadow": 0.3,
           "mount": "plain",
           "frameW": 0.0088,
-          "edge": 2,
-          "shadowDir": 254,
-          "matW": 0.00625,
-          "crop": {
-            "zoom": 1
+          "matW": 0.022000000000000002,
+          "depth": 0,
+          "shadow": 0.5,
+          "visible": true
+        },
+        {
+          "id": "bjxya6iu",
+          "src": "art/d2.jpg",
+          "x": 0.59013544304047,
+          "y": 0.5828817553394434,
+          "w": 0.7811439936049079,
+          "h": 0.17016622267326834,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
           },
+          "mat": {
+            "w": 0,
+            "color": "#ffffff"
+          },
+          "mount": "plain",
+          "frameW": 0.0088,
+          "matW": 0.022000000000000002,
+          "depth": 0,
+          "shadow": 0.5,
           "visible": true
         }
       ],
       "variants": [
         {
-          "items": [
-            {
-              "id": "cxu3n5fr",
-              "src": "art/raum/about/about-2.webp",
-              "x": 0.9673516254557203,
-              "y": 0.347049191833108,
-              "w": 0.24501482824221976,
-              "h": 0.262369092808223,
-              "rot": 0,
-              "frame": {
-                "w": 0,
-                "color": "#1b1b1b"
-              },
-              "mat": {
-                "w": 0.00375,
-                "color": "#ffffff"
-              },
-              "depth": 0,
-              "shadow": 0.25,
-              "frameW": 0.0088,
-              "mount": "paper",
-              "edge": 4,
-              "shadowDir": 278
-            },
-            {
-              "id": "nw5cbbzj",
-              "src": "art/raum/about/about-5.webp",
-              "x": 0.615467134533275,
-              "y": 0.6603632028751488,
-              "w": 0.4888404922058326,
-              "h": 0.250399391841001,
-              "rot": 0,
-              "frame": {
-                "w": 0,
-                "color": "#1b1b1b"
-              },
-              "mat": {
-                "w": 0,
-                "color": "#ffffff"
-              },
-              "depth": 0,
-              "shadow": 0.25,
-              "frameW": 0.0088,
-              "mount": "paper",
-              "edge": 4,
-              "shadowDir": 277
-            },
-            {
-              "id": "gdh17uc4",
-              "src": "art/raum/about/about-4.webp",
-              "x": 0.6574679410533324,
-              "y": 0.347049191833108,
-              "w": 0.15333266728611858,
-              "h": 0.16252676019935,
-              "rot": 0,
-              "frame": {
-                "w": 0,
-                "color": "#1b1b1b"
-              },
-              "mat": {
-                "w": 0.01375,
-                "color": "#ffffff"
-              },
-              "depth": 0,
-              "shadow": 0.25,
-              "frameW": 0.0088,
-              "mount": "paper",
-              "edge": 4,
-              "shadowDir": 261
-            },
-            {
-              "id": "0063eqes",
-              "src": "art/raum/about/about-1.webp",
-              "x": 0.3412281805746105,
-              "y": 0.347049191833108,
-              "w": 0.21997256391967582,
-              "h": 0.2354970897548323,
-              "rot": 0,
-              "frame": {
-                "w": 0,
-                "color": "#1b1b1b"
-              },
-              "mat": {
-                "w": 0.00375,
-                "color": "#ffffff"
-              },
-              "depth": 0,
-              "shadow": 0.25,
-              "frameW": 0.0088,
-              "mount": "paper",
-              "edge": 4,
-              "shadowDir": 269
-            }
-          ],
+          "items": [],
           "background": {
-            "src": "art/wall-textures/istockphoto-1355531876-612x612.jpg",
-            "scale": 0.47,
-            "opacity": 0.24,
-            "tone": -0.12
+            "src": "art/wall-textures/360_F_47318993_OocX1bMGM5neV5KB6NvumwpQvbl6tcF7.jpg",
+            "opacity": 0.67,
+            "scale": 0.66,
+            "x": -0.305,
+            "y": 0.4996
           }
+        },
+        {
+          "items": []
         },
         {
           "items": [
@@ -640,40 +706,6 @@
             "src": "art/wall-textures/weathered-brick-wall-texture.jpg",
             "scale": 0.43,
             "opacity": 0.3
-          }
-        },
-        {
-          "items": [
-            {
-              "id": "3ida139f",
-              "src": "art/raum/sediu-electrica.webp",
-              "x": 0.6026313824250772,
-              "y": 0.5,
-              "w": 0.6195548654311668,
-              "h": 0.6195548654311668,
-              "rot": 0,
-              "frame": {
-                "w": 0,
-                "color": "#1b1b1b"
-              },
-              "mat": {
-                "w": 0.025,
-                "color": "#ffffff"
-              },
-              "depth": 0,
-              "shadow": 0.4,
-              "mount": "paper",
-              "frameW": 0.0088,
-              "edge": 2,
-              "shadowDir": 261
-            }
-          ],
-          "background": {
-            "src": "art/wall-textures/360_F_47318993_OocX1bMGM5neV5KB6NvumwpQvbl6tcF7.jpg",
-            "opacity": 0.67,
-            "scale": 0.66,
-            "x": -0.305,
-            "y": 0.4996
           }
         }
       ],
@@ -1867,12 +1899,12 @@
     "344iyvx6": {
       "items": [
         {
-          "id": "x88cq23l",
-          "src": "art/kandinsky/images.jpeg",
-          "x": 0.530893797018702,
-          "y": 0.5,
-          "w": 0.7475012418300895,
-          "h": 0.7597553605486156,
+          "id": "4j1nwdjz",
+          "src": "art/d2.jpg",
+          "x": 0.8886536265906426,
+          "y": 0.6159070887947306,
+          "w": 1.0825869460944277,
+          "h": 0.23583325589193962,
           "rot": 0,
           "frame": {
             "w": 0,
@@ -1886,15 +1918,16 @@
           "frameW": 0.0088,
           "matW": 0.022000000000000002,
           "depth": 0,
-          "shadow": 0.5
+          "shadow": 0.5,
+          "visible": true
         },
         {
-          "id": "tbl3ljiw",
-          "src": "art/kandinsky/s-l1200.jpg",
-          "x": 1.2862412635946563,
-          "y": 0.3385911604927264,
-          "w": 0.4103713141952882,
-          "h": 0.37959346563064156,
+          "id": "e5m2jgrl",
+          "src": "art/d1.jpg",
+          "x": 0.8886536265906426,
+          "y": 0.38797079372522664,
+          "w": 1.0358774812246598,
+          "h": 0.22003933424706829,
           "rot": 0,
           "frame": {
             "w": 0,
@@ -1908,134 +1941,443 @@
           "frameW": 0.0088,
           "matW": 0.022000000000000002,
           "depth": 0,
-          "shadow": 0.5
-        },
-        {
-          "id": "35uxx6bs",
-          "src": "art/kandinsky/kan.jpg",
-          "x": 1.1369554776481494,
-          "y": 0.7210068967525701,
-          "w": 0.18381081456710177,
-          "h": 0.26470843028093355,
-          "rot": 0,
-          "frame": {
-            "w": 0,
-            "color": "#1b1b1b"
-          },
-          "mat": {
-            "w": 0.01125,
-            "color": "#ffffff"
-          },
-          "frameW": 0.0088,
-          "depth": 0,
           "shadow": 0.5,
-          "mount": "paper",
-          "edge": 1
-        },
-        {
-          "id": "o84z1qmj",
-          "src": "art/kandinsky/kandi-crop.webp",
-          "x": 1.4421964585124356,
-          "y": 0.7236660144426825,
-          "w": 0.2396582601869838,
-          "h": 0.3124233316632506,
-          "rot": 0,
-          "frame": {
-            "w": 0,
-            "color": "#1b1b1b"
-          },
-          "mat": {
-            "w": 0.01125,
-            "color": "#ffffff"
-          },
-          "frameW": 0.0088,
-          "depth": 0,
-          "shadow": 0.5,
-          "mount": "paper",
-          "edge": 2
+          "visible": true
         }
       ],
-      "background": {
-        "src": "art/wall-textures/k2.jpg",
-        "opacity": 0.07,
-        "saturation": 0
-      }
+      "variants": [
+        {
+          "items": [
+            {
+              "id": "x88cq23l",
+              "src": "art/kandinsky/images.jpeg",
+              "x": 0.530893797018702,
+              "y": 0.5,
+              "w": 0.7475012418300895,
+              "h": 0.7597553605486156,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "mount": "plain",
+              "frameW": 0.0088,
+              "matW": 0.022000000000000002,
+              "depth": 0,
+              "shadow": 0.5
+            },
+            {
+              "id": "tbl3ljiw",
+              "src": "art/kandinsky/s-l1200.jpg",
+              "x": 1.2862412635946563,
+              "y": 0.3385911604927264,
+              "w": 0.4103713141952882,
+              "h": 0.37959346563064156,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "mount": "plain",
+              "frameW": 0.0088,
+              "matW": 0.022000000000000002,
+              "depth": 0,
+              "shadow": 0.5
+            },
+            {
+              "id": "35uxx6bs",
+              "src": "art/kandinsky/kan.jpg",
+              "x": 1.1369554776481494,
+              "y": 0.7210068967525701,
+              "w": 0.18381081456710177,
+              "h": 0.26470843028093355,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.01125,
+                "color": "#ffffff"
+              },
+              "frameW": 0.0088,
+              "depth": 0,
+              "shadow": 0.2,
+              "mount": "paper",
+              "edge": 1
+            },
+            {
+              "id": "o84z1qmj",
+              "src": "art/kandinsky/kandi-crop.webp",
+              "x": 1.4421964585124356,
+              "y": 0.7236660144426825,
+              "w": 0.2396582601869838,
+              "h": 0.3124233316632506,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.01125,
+                "color": "#ffffff"
+              },
+              "frameW": 0.0088,
+              "depth": 0,
+              "shadow": 0.2,
+              "mount": "paper",
+              "edge": 2
+            }
+          ],
+          "background": {
+            "src": "art/wall-textures/k2.jpg",
+            "opacity": 0.07,
+            "saturation": 0,
+            "scale": 0.77
+          }
+        },
+        {
+          "items": [
+            {
+              "id": "jyer5vy8",
+              "src": "art/hundertwasser/End-of-the-Waters.jpg",
+              "x": 1.2661871524769597,
+              "y": 0.5,
+              "w": 0.565692990251604,
+              "h": 0.560462011477811,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "frameW": 0.0088,
+              "depth": 0,
+              "shadow": 0.2,
+              "mount": "paper",
+              "edge": 2,
+              "brightness": -0.08
+            },
+            {
+              "id": "gevahdkb",
+              "src": "art/kandinsky/k2.jpg",
+              "x": 0.48155875589831376,
+              "y": 0.43965164817770797,
+              "w": 0.48724692858719465,
+              "h": 0.36494794951180876,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "frameW": 0.0088,
+              "depth": 0,
+              "shadow": 0.2,
+              "mount": "paper",
+              "edge": 3,
+              "shadowDir": 142,
+              "brightness": -0.04
+            }
+          ],
+          "background": {
+            "src": "art/wall-textures/seamless.webp",
+            "opacity": 0.2,
+            "saturation": 1,
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "items": [
+            {
+              "id": "jyer5vy8",
+              "src": "art/hundertwasser/End-of-the-Waters.jpg",
+              "x": 1.3036871524769589,
+              "y": 0.5,
+              "w": 0.6066665356870466,
+              "h": 0.6010566734019617,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "frameW": 0.0088,
+              "depth": 0,
+              "shadow": 0.2,
+              "mount": "plain",
+              "edge": 2,
+              "brightness": -0.08
+            },
+            {
+              "id": "gevahdkb",
+              "src": "art/kandinsky/k2.jpg",
+              "x": 0.4940587558983138,
+              "y": 0.467151648177708,
+              "w": 0.5798469285871939,
+              "h": 0.45754794951180877,
+              "rot": 0,
+              "frame": {
+                "w": 0.0088,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.0375,
+                "color": "#f4f1ea"
+              },
+              "depth": 0,
+              "shadow": 0.2,
+              "edge": 3,
+              "shadowDir": 142,
+              "brightness": -0.04
+            }
+          ],
+          "background": {
+            "src": "art/wall-textures/weathered-brick-wall-texture.jpg",
+            "opacity": 0.2,
+            "scale": 0.65,
+            "mirror": true
+          }
+        }
+      ],
+      "initial": 0,
+      "skip": [
+        2
+      ]
     },
     "4kdglcoz": {
       "items": [
         {
-          "id": "okl2xqjq",
-          "src": "art/kandinsky/1925.jpg",
-          "x": 0.8348191536665642,
-          "y": 0.42727271382540905,
-          "w": 0.3730998636302657,
-          "h": 0.5394214895859263,
+          "id": "vb9giv68",
+          "src": "art/logo.jpg",
+          "x": 0.5918329574078971,
+          "y": 0.494007469148791,
+          "w": 0.16317547344147776,
+          "h": 0.1710586218227852,
           "rot": 0,
           "frame": {
-            "w": 0,
+            "w": 0.0088,
             "color": "#1b1b1b"
           },
           "mat": {
             "w": 0,
             "color": "#ffffff"
           },
-          "mount": "plain",
-          "frameW": 0.0088,
-          "matW": 0.022000000000000002,
           "depth": 0,
-          "shadow": 0.5
-        },
-        {
-          "id": "u7smjv49",
-          "src": "art/kandinsky/84.jpg",
-          "x": 0.2647643749077832,
-          "y": 0.2754677588527667,
-          "w": 0.35579952018535543,
-          "h": 0.2932804616385001,
-          "rot": 0,
-          "frame": {
-            "w": 0,
-            "color": "#1b1b1b"
-          },
-          "mat": {
-            "w": 0,
-            "color": "#ffffff"
-          },
-          "mount": "plain",
-          "frameW": 0.0088,
-          "matW": 0.022000000000000002,
-          "depth": 0,
-          "shadow": 0.5
-        },
-        {
-          "id": "wkwk4s4r",
-          "src": "art/kandinsky/s58.jpg",
-          "x": 0.4013780477871513,
-          "y": 0.6812480513707339,
-          "w": 0.2602933934716388,
-          "h": 0.3525833057868843,
-          "rot": 0,
-          "frame": {
-            "w": 0,
-            "color": "#1b1b1b"
-          },
-          "mat": {
-            "w": 0,
-            "color": "#ffffff"
-          },
-          "mount": "plain",
-          "frameW": 0.0088,
-          "matW": 0.022000000000000002,
-          "depth": 0,
-          "shadow": 0.5
+          "shadow": 0,
+          "flip": true,
+          "visible": true
         }
       ],
-      "background": {
-        "src": "art/wall-textures/k2.jpg",
-        "opacity": 0.07,
-        "saturation": 0,
-        "rot": 90
-      }
+      "variants": [
+        {
+          "items": [
+            {
+              "id": "okl2xqjq",
+              "src": "art/kandinsky/1925.jpg",
+              "x": 0.8348191536665642,
+              "y": 0.42727271382540905,
+              "w": 0.3730998636302657,
+              "h": 0.5394214895859263,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "mount": "plain",
+              "frameW": 0.0088,
+              "matW": 0.022000000000000002,
+              "depth": 0,
+              "shadow": 0.5
+            },
+            {
+              "id": "u7smjv49",
+              "src": "art/kandinsky/84.jpg",
+              "x": 0.2647643749077832,
+              "y": 0.2754677588527667,
+              "w": 0.35579952018535543,
+              "h": 0.2932804616385001,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "frameW": 0.0088,
+              "depth": 0,
+              "shadow": 0.2,
+              "mount": "paper",
+              "edge": 1
+            },
+            {
+              "id": "wkwk4s4r",
+              "src": "art/kandinsky/s58.jpg",
+              "x": 0.4013780477871513,
+              "y": 0.6812480513707339,
+              "w": 0.2602933934716388,
+              "h": 0.35258330578688424,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "frameW": 0.0088,
+              "depth": 0,
+              "shadow": 0.2,
+              "mount": "paper",
+              "edge": 4
+            }
+          ],
+          "background": {
+            "src": "art/wall-textures/k2.jpg",
+            "opacity": 0.07,
+            "saturation": 0,
+            "scale": 0.6
+          }
+        },
+        {
+          "items": [
+            {
+              "id": "94crvw3w",
+              "src": "art/window.jpg",
+              "x": 0.8815590998156693,
+              "y": 0.5,
+              "w": 0.4573528890087668,
+              "h": 0.7966792260152713,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "mount": "plain",
+              "frameW": 0.0088,
+              "matW": 0.022000000000000002,
+              "depth": 0,
+              "shadow": 0.5,
+              "contrast": 0.09,
+              "brightness": 0.07
+            },
+            {
+              "id": "q7tw70hv",
+              "src": "art/kandinsky/img_1595.webp",
+              "x": 0.2879545819572328,
+              "y": 0.5,
+              "w": 0.3821873928552394,
+              "h": 0.5095831904736525,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#ffffff"
+              },
+              "frameW": 0.0088,
+              "depth": 0,
+              "shadow": 0.2,
+              "mount": "paper",
+              "edge": 1,
+              "shadowDir": 227,
+              "brightness": -0.16
+            }
+          ],
+          "background": {
+            "src": "art/wall-textures/vangogh.jpg",
+            "opacity": 0.12
+          }
+        },
+        {
+          "items": [
+            {
+              "id": "94crvw3w",
+              "src": "art/window.jpg",
+              "x": 0.8815590998156693,
+              "y": 0.5,
+              "w": 0.4873528890087674,
+              "h": 0.8266792260152713,
+              "rot": 0,
+              "frame": {
+                "w": 0.015,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0,
+                "color": "#f4f1ea"
+              },
+              "depth": 0,
+              "shadow": 0.5,
+              "contrast": 0.09,
+              "brightness": 0.07
+            },
+            {
+              "id": "q7tw70hv",
+              "src": "art/kandinsky/img_1595.webp",
+              "x": 0.26545458195723276,
+              "y": 0.5,
+              "w": 0.4322873928552394,
+              "h": 0.5596831904736526,
+              "rot": 0,
+              "frame": {
+                "w": 0.0088,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.01625,
+                "color": "#f4f1ea"
+              },
+              "depth": 0,
+              "shadow": 0.2,
+              "edge": 1,
+              "shadowDir": 227,
+              "brightness": -0.16
+            }
+          ],
+          "background": {
+            "src": "art/wall-textures/weathered-brick-wall-texture.jpg",
+            "opacity": 0.2,
+            "scale": 0.65,
+            "mirror": true
+          }
+        }
+      ],
+      "initial": 0,
+      "skip": [
+        2
+      ]
     }
   }
 }

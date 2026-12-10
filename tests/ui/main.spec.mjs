@@ -38,17 +38,32 @@ test('brush: strokes paint, undo takes them back to the clean wall, redo brings 
   expect(await pixels(page)).toBe(painted);
 });
 
-test('brush: another room starts unpainted', async ({ page }) => {
+test('brush: another room starts unpainted, and a painted room keeps its paint when stepped back to', async ({ page }) => {
   await openMain(page);
   await goToRoom(page, '03');
   const clean = await pixels(page);
   await stroke(page, 0.1, 0.4, 0.6, 0.5);
-  expect(await pixels(page)).not.toBe(clean);
+  const painted = await pixels(page);
+  expect(painted).not.toBe(clean);
   await page.keyboard.press('ArrowRight');
   await settle(page);
+  const next = await pixels(page);
+  await stroke(page, 0.1, 0.4, 0.6, 0.5);
+  expect(await pixels(page)).not.toBe(next); // room 04 was clean: the stroke shows
   await page.keyboard.press('ArrowLeft');
   await settle(page, 1200);
-  expect(await pixels(page)).toBe(clean);
+  expect(await pixels(page)).not.toBe(clean); // room 03 as it was left
+});
+
+test('a new visit starts in room 01, a reload keeps the room', async ({ page }) => {
+  await openMain(page);
+  await goToRoom(page, '03');
+  await page.reload();
+  await expect(page.locator('.stage')).not.toHaveClass(/is-loading/);
+  await expect(page.locator('.phead .room-number')).toHaveText('03');
+  await page.goto(page.url()); // the same address opened anew, as a new visit
+  await expect(page.locator('.stage')).not.toHaveClass(/is-loading/);
+  await expect(page.locator('.phead .room-number')).toHaveText('01');
 });
 
 test('zones: a zone drawn by its corners, taken back and brought back', async ({ page }) => {
@@ -95,12 +110,10 @@ test('the panel keeps its values over a reload', async ({ page }) => {
   await openMain(page);
   const size = page.locator('#pane-brush input[name="size"]');
   const was = await size.inputValue();
-  await page.locator('#brushButton').click(); // the brush's settings drop down from its button
   const box = await size.boundingBox();
   await page.mouse.click(box.x + box.width * 0.8, box.y + box.height / 2); // a click along the slider sets it there
   const set = await size.inputValue();
   expect(set).not.toBe(was);
-  await page.keyboard.press('Escape');
   await page.locator('#roomNext').click(); // and the room
   await settle(page, 1000);
   await page.reload();

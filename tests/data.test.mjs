@@ -83,6 +83,7 @@ test('compositions: every picture and background is a file in the project (no up
   for (const [src, at] of srcsOf(compositions)) {
     assert.ok(!src.startsWith('idb:'), `compositions.json${at}: ${src} is an upload, in one browser only`);
     if (/^https?:/.test(src)) continue; // a picsum address
+    if (src.startsWith('text:')) continue; // a text (text-item.js): drawn, no file
     if (!exists(src)) missing.push(`${src} (at${at})`);
   }
   assert.deepEqual(missing, [], 'pictures named that are not in the project');

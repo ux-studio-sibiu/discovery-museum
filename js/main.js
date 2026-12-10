@@ -491,6 +491,49 @@ function endCrossfade(box) {
 // After ROOM_WAIT it shows anyway, with what is ready; the rest comes in as it arrives.
 const ROOM_WAIT = 4000; // ms
 let roomToken = 0;
+let shownRoom = null; // the room whose paint the layers hold
+
+// ---- each room's paint, kept while the page is open: stepping away and back finds the walls as they were left
+// (their paint, the variants they turned to, the pictures and people found). Kept in memory only, so a new visit or a
+// reload starts clean. The layers are kept as PNG blobs (toBlob copies the canvas when called), not as canvases: ten
+// rooms of full-window layers would be hundreds of MB. Undo starts fresh in each room. ----
+const paintByRoom = new Map(); // room name -> what keepPaint took
+function keepPaint(room) {
+  if (!room) return;
+  if (!zoneLayers.size && !zoneBases.size) { paintByRoom.delete(room); return; } // nothing painted: nothing to keep
+  const blobs = map => [...map].map(([id, c]) => [id, new Promise(r => c.toBlob(r, 'image/png'))]);
+  paintByRoom.set(room, {
+    layers: blobs(zoneLayers), bases: blobs(zoneBases), touches: blobs(zoneTouches),
+    variant: new Map(zoneVariant), layerNo: new Map(zoneLayerNo),
+    ink, shuffling: shuffling && { ...shuffling },
+    shown: people.list.filter(p => people.isShown(p)).map(p => p.id),
+    revealed: wallPictures.revealedKeys(),
+  });
+}
+// The room's kept paint back, onto a fresh room (setRoom, after everything was cleared). The variants and counts at
+// once, so the walls are laid with the variants they had; the layers once decoded, unless another room was picked
+// meanwhile. Resolves when they are drawn.
+function restorePaint(room, token) {
+  const kept = paintByRoom.get(room);
+  if (!kept) return Promise.resolve();
+  const ids = new Set(zones.zones.map(z => z.id)); // a zone deleted meanwhile is left out
+  for (const [id, v] of kept.variant) if (ids.has(id)) zoneVariant.set(id, v);
+  for (const [id, n] of kept.layerNo) if (ids.has(id)) zoneLayerNo.set(id, n);
+  ink = kept.ink;
+  shuffling = kept.shuffling && { ...kept.shuffling };
+  idleInk = -1;
+  people.show(people.list.filter(p => kept.shown.includes(p.id)));
+  wallPictures.setReveals(kept.revealed);
+  const draw = (pairs, map) => pairs.filter(([id]) => ids.has(id)).map(async ([id, blob]) => {
+    const b = await blob;
+    if (!b) return;
+    const img = await createImageBitmap(b);
+    if (token !== roomToken) return;
+    canvasOf(map, id).getContext('2d').drawImage(img, 0, 0, W, H); // the window may have changed size meanwhile
+    img.close();
+  });
+  return Promise.all([...draw(kept.layers, zoneLayers), ...draw(kept.bases, zoneBases), ...draw(kept.touches, zoneTouches)].map(p => p.catch(() => {})));
+}
 async function setRoom(index) {
   const room = ROOMS[index];
   if (!room) return;
@@ -506,6 +549,7 @@ async function setRoom(index) {
     roomFull.src = room.src;
     placeRoomFull();
     cancelFills();
+    keepPaint(shownRoom); // the room left, as it was left
     zoneLayers.clear();
     resetTurns();
     wallPictures.resetReveals(); // another room: its pictures are found anew
@@ -517,6 +561,8 @@ async function setRoom(index) {
     people.set(peopleByRoom[room.name]); // nobody in yet: the room starts unpainted
     showEyeLevel();
     resetPeopleShuffle();
+    shownRoom = room.name;
+    const paintBack = restorePaint(room.name, token); // as it was left, if it was painted before
     renderPeopleList();
     renderZoneList();
     showZoneSoft();
@@ -524,7 +570,7 @@ async function setRoom(index) {
     buildZoneMask();
     if (params.compose && !composer) mountRoomComposer(); // composing: on the new room's walls
     await Promise.race([
-      compositionsReady.then(() => { if (token === roomToken) { pickVariants(); return prepareCompositions(); } }),
+      Promise.all([paintBack, compositionsReady.then(() => { if (token === roomToken) { pickVariants(); return prepareCompositions(); } })]),
       new Promise(r => setTimeout(r, ROOM_WAIT)),
     ]);
     if (token !== roomToken) return;
@@ -1174,15 +1220,6 @@ function renderZoneList() {
         : `Show zone ${i + 1}'s perspective plane while drawing zones, to place its corners`;
     eye.setAttribute('aria-label', `Perspective plane of zone ${i + 1}`);
     eye.addEventListener('click', () => togglePlane(i));
-    // the picked zone only: its edge settings (the cog drops them below the row)
-    const tools = [];
-    if (i === zones.selected) {
-      const cog = rowButton('settings', `Zone ${i + 1}'s edges: padding and soft edge`, `Edge settings of zone ${i + 1}`);
-      cog.classList.add('zone-cog');
-      cog.setAttribute('aria-expanded', String(!zoneSettings.hidden));
-      cog.addEventListener('click', () => openZoneSettings(zoneSettings.hidden));
-      tools.push(cog);
-    }
     const trash = document.createElement('button');
     trash.type = 'button';
     trash.className = 'iconbtn row-action';
@@ -1190,7 +1227,7 @@ function renderZoneList() {
     trash.title = 'Delete this zone: click twice';
     trash.setAttribute('aria-label', `Delete zone ${i + 1}`);
     trash.addEventListener('click', () => zoneArm.press(i, () => zones.remove(i)));
-    row.append(load, ...tools, eye, trash);
+    row.append(load, eye, trash);
     // rows up to the picked one before the open settings, the rest after them
     if (zoneSettings.parentNode === zoneList && i <= zones.selected) zoneList.insertBefore(row, zoneSettings);
     else zoneList.append(row);
@@ -1198,38 +1235,17 @@ function renderZoneList() {
   placeZoneSettings();
 }
 
-// a small icon button for a zone's row
-function rowButton(mark, title, label) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'iconbtn row-tool';
-  b.dataset.mark = mark;
-  b.title = title;
-  b.setAttribute('aria-label', label);
-  return b;
-}
-
-// ---- the picked zone's edge settings: a small dropdown under its row, opened by the cog. It closes with a press
-// elsewhere, Esc, or when no zone is picked. ----
+// ---- the picked zone's edge settings: shown just under its row whenever a zone is picked ----
 const zoneArea = panel.querySelector('.zone-area');
 const zoneSettings = panel.querySelector('.zone-settings');
-function openZoneSettings(open) {
-  zoneSettings.hidden = !open || zones.selected < 0;
-  zoneList.querySelector('.zone-cog')?.setAttribute('aria-expanded', String(!zoneSettings.hidden));
-  placeZoneSettings();
-}
 // in the list, just after the picked row, pushing the rows below down (floating over the panel, the panel's own
 // edge would cut it off). The list redraws on every change, so it is put back each time.
 function placeZoneSettings() {
   const row = zoneList.querySelector('.zone-row.is-selected');
-  if (!row) zoneSettings.hidden = true;
-  if (zoneSettings.hidden) { if (zoneSettings.parentNode !== zoneArea) zoneArea.append(zoneSettings); return; }
+  zoneSettings.hidden = !row;
+  if (!row) { if (zoneSettings.parentNode !== zoneArea) zoneArea.append(zoneSettings); return; }
   if (row.nextElementSibling !== zoneSettings) row.after(zoneSettings); // moved only when it must be
 }
-document.addEventListener('pointerdown', e => {
-  if (!zoneSettings.hidden && !zoneSettings.contains(e.target) && !e.target.closest?.('.zone-cog')) openZoneSettings(false);
-});
-zoneSettings.addEventListener('keydown', e => { if (e.key === 'Escape') { openZoneSettings(false); zoneList.querySelector('.zone-cog')?.focus(); } });
 
 // the one compose button (the zones' title): it opens the composer on the picked zone's wall, or the first zone with a
 // plane; the composer switches between the walls itself. Off while no zone has a plane.
@@ -1458,7 +1474,7 @@ async function buildWallPictures() {
     compositionOf(z).items.forEach((it, i) => list.push({
       // keyed by the wall's layer too: each layer's pictures are found anew, even when a variant comes round again
       key: `${room}/${z.id}/${layerNoOf(z)}/${it.id}`, zone: z, layer: layerNoOf(z), item: it, src: it.src,
-      label: it.src.startsWith('idb:') ? `picture ${i + 1} of zone ${zones.zones.indexOf(z) + 1}` : decodeURIComponent(it.src.split('/').pop().split('?')[0]),
+      label: it.text != null ? it.text.replace(/\s+/g, ' ').trim() || 'text' : it.src.startsWith('idb:') ? `picture ${i + 1} of zone ${zones.zones.indexOf(z) + 1}` : decodeURIComponent(it.src.split('/').pop().split('?')[0]),
     }));
   }
   // an upload is kept in this browser: its element shows it through the loaded picture's own address
@@ -1813,22 +1829,6 @@ stage.addEventListener('wheel', e => {
 
 // ---- the panel ----
 
-// the brush button: its sliders drop down under it, its right edge on the button's (upwards when there is no room
-// below), in the top layer so the panel can't clip them; the row reads the brush's size and flow
-const brushPop = document.getElementById('brushPop');
-const brushButton = document.getElementById('brushButton');
-const brushSum = panel.querySelector('.brush-sum');
-const showBrushSum = () => { brushSum.textContent = `${Math.round(params.size)} px, flow ${Number(params.flow).toFixed(2)}`; };
-brushPop.addEventListener('beforetoggle', e => {
-  if (e.newState !== 'open') { brushButton.classList.remove('is-open'); return; }
-  const box = brushButton.getBoundingClientRect();
-  brushPop.style.left = `${box.right}px`;
-  const up = box.bottom + 190 > innerHeight;
-  brushPop.style.top = `${up ? box.top - 4 : box.bottom + 4}px`;
-  brushPop.style.translate = up ? '-100% -100%' : '';
-  brushButton.classList.add('is-open');
-});
-brushPop.addEventListener('keydown', e => e.stopPropagation()); // its keys stay its own (Esc closes it), not the rooms'
 
 function readParams() {
   for (const input of panel.querySelectorAll('input[name]')) {
@@ -1855,8 +1855,7 @@ function onChange(e) {
   switch (input.name) {
     case 'room': setRoom(params.room); break;
     case 'softness': buildStamps(); styleCursor(); break;
-    case 'flow': styleCursor(); showBrushSum(); break;
-    case 'size': showBrushSum(); break;
+    case 'flow': styleCursor(); break;
     case 'edit-zones':
       if (params['edit-zones'] && params['edit-people']) setMode('edit-people', false); // one or the other
       if (params['edit-zones'] && params.compose) setMode('compose', false);
@@ -1945,13 +1944,14 @@ function showModeTab() {
   const on = Object.keys(modeTab).find(name => params[name]);
   if (on) pickTab(document.getElementById(modeTab[on]));
 }
-restoreUi(panel);
+// A new visit starts in room 01; a reload keeps the room it was in (with the panel's other values)
+const reloaded = performance.getEntriesByType('navigation')[0]?.type === 'reload';
+restoreUi(panel, { fresh: reloaded ? [] : ['room'] });
 readParams();
 for (const input of panel.querySelectorAll('input[type="range"]')) showValue(input);
 showModeTab(); // the tab of the mode the tab was left in
 buildStamps();
 styleCursor();
-showBrushSum();
 renderZoneList();
 
 showPeopleOpacity();

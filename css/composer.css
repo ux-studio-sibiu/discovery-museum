@@ -33,18 +33,24 @@
   &[data-hover="blocked"] { cursor: not-allowed; }
 
   /* the room preview's checkboxes (eye level, people), on its name's line at the picture's right edge (composer.js drawPreview
-     places it): the design system's inline checkbox (an ink box, a grey label turning ink under the pointer), on a
-     white chip framed as the stage badge, with the white ring outside its black edge */
-  .preview-toggles { position: absolute; display: flex; gap: 8px; }
+     places it): set as that name is (bold 10px mono capitals, white at 45% on the preview's grey band), with a box
+     edged in the text's own colour and a checkmark when ticked (the zone rows' check, style.css); brighter under the
+     pointer and while on */
+  .preview-toggles { position: absolute; display: flex; gap: 14px; }
   .preview-toggles[hidden] { display: none; }
   .preview-toggle {
-    display: flex; align-items: center; gap: 6px;
-    height: var(--ctl); padding: 0 8px; box-sizing: border-box;
-    background: var(--bg); color: var(--muted); border: 2px solid var(--ink); outline: 2px solid #ffffff;
-    font: 11px var(--ui-mono); letter-spacing: .01em; white-space: nowrap;
+    display: flex; align-items: center; gap: 6px; height: 16px;
+    color: rgba(255, 255, 255, .45);
+    font: 700 10px var(--ui-mono); letter-spacing: .04em; text-transform: uppercase; white-space: nowrap;
     cursor: pointer; user-select: none;
-    input { width: 14px; height: 14px; margin: 0; accent-color: var(--ink); cursor: pointer; }
-    &:hover { color: var(--ink); }
+    input {
+      appearance: none; flex: none; width: 12px; height: 12px; margin: 0; box-sizing: border-box;
+      color: inherit; /* a form control keeps its own text colour otherwise, and its edge would be black */
+      border: 2px solid currentColor; background: transparent no-repeat center / 8px 8px; cursor: pointer; /* the edge as heavy as the bold letters */
+    }
+    input:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='rgba(255,255,255,0.85)' d='M1.5 10.5l2.1-2.1 4 4L16.4 3.6l2.1 2.1L7.6 16.6z'/%3E%3C/svg%3E"); }
+    input:focus-visible { outline: 1px dashed currentColor; outline-offset: 2px; }
+    &:hover, &:has(input:checked) { color: rgba(255, 255, 255, .85); }
   }
 
   /* shown while a file is dragged over the window */
@@ -261,3 +267,18 @@
 
 /* the wall's export button: half the section's width */
 .composer-body .export-image { flex: 0 0 50%; width: 50%; }
+
+/* a text instead of a picture (text-item.js): its words, size and colour show, the picture's own rows (its image,
+   zoom, brightness, contrast) don't. The tile's mark: dashicons' editor-textcolor (effects-collection/icons). */
+[data-mark="text"] { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M13.23 15h1.9L11 4H9L5 15h1.88l1.07-3h4.18zm-1.53-4.54H8.51L10 5.6z'/%3E%3C/svg%3E"); }
+.item-group :is(.text-row, .text-size-row) { display: none; }
+.item-group.is-text :is(.text-row, .text-size-row) { display: flex; }
+.item-group.is-text :is(.pic-row, .row:has([data-key="zoom"], [data-key="brightness"], [data-key="contrast"])) { display: none; }
+.item-group .text-row {
+  align-items: flex-start;
+  textarea {
+    flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 4px 6px; resize: vertical;
+    font: 11px var(--ui-mono); color: var(--ink); background: var(--bg); border: 1px solid var(--ink); border-radius: 0;
+  }
+  textarea:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; }
+}

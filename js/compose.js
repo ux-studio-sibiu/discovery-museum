@@ -29,6 +29,11 @@
      edge,                    // which torn edge, 1 to 4 (masks/rough-edge-<n>.svg): always with 'paper', optional
                               // with 'plain' (absent: a straight edge)
      file,                    // an upload's original file name (src idb:<id>), as it was picked; backgrounds too
+     text, textColor,         // a text instead of a picture (text-item.js; src text:...): its lines, drawn in the window
+     textSize,                // centred in textColor, the letters textSize high (wall units), on the mat or paper
+     brightness,              // -0.5 to 0.5, optional: the picture itself lighter (+) or darker (-), its frame, mat
+                              // and paper as they are; absent: as it is
+     contrast,                // -0.5 to 0.5, optional: the picture's contrast raised (+) or lowered (-), the same way
      flip,                    // true: the picture mirrored left to right in its window (frame, mat and tear as they are)
      visible,                 // true: on the main page it shows from the start, found, without painting
      blend,                   // 'normal': on the main page laid on as it is; absent: multiplied onto the wall (its shade shows)
@@ -40,6 +45,8 @@
    } */
 
 // where a shadow falls when a picture doesn't say: a little right of straight down, as it always fell
+import { drawText, TEXT_COLOR, TEXT_SIZE } from './text-item.js';
+
 export const SHADOW_DIR = 149;
 
 // the panel's sizes (frame, mat, nudges): plain steps of 1/400 of the plane's height. No real dimensions.
@@ -154,6 +161,9 @@ const shade = (hex, k) => {
           stood, wall units), distance (how far, wall units), zone (the zone's outline, wall units: the background
           covers it) }
    images: Map src -> loaded image or video (pictures not loaded yet are skipped; a video draws its current frame) */
+// the picture's own brightness and contrast (item.brightness, item.contrast) as a canvas filter; 'none' when neither is set
+const pictureFilter = it => [it.brightness && `brightness(${1 + it.brightness})`, it.contrast && `contrast(${1 + it.contrast})`].filter(Boolean).join(' ') || 'none';
+
 export function drawComposition(ctx, comp, view, images) {
   const { unit, x0, y0 } = view;
   const foot = view.foot ?? [0, 0.5];
@@ -296,9 +306,13 @@ export function drawComposition(ctx, comp, view, images) {
     }
     const { hw, hh } = windowOf(it);
     const ww = hw * 2 * unit, wh = hh * 2 * unit;
-    if (img && sizeOf(img)[0] > 0) {
-      const [iw, ih] = sizeOf(img);
-      const { sx, sy, sw, sh } = cropRect(it, iw, ih, ww, wh); // covering the window, as cropped
+    // a text: its letters drawn at this size into a canvas the window's, on the mat's or paper's colour (none when it
+    // hangs plain: straight on the wall), then laid in as a picture is, so a torn edge and a flip take it too
+    const text = it.text != null ? textCanvas(it, ww, wh, unit, plain && !(it.mat.w > 0) ? null : it.mat.color) : null;
+    if (text || (img && sizeOf(img)[0] > 0)) {
+      const pic = text ?? img;
+      const [iw, ih] = text ? [text.width, text.height] : sizeOf(img);
+      const { sx, sy, sw, sh } = text ? { sx: 0, sy: 0, sw: iw, sh: ih } : cropRect(it, iw, ih, ww, wh); // covering the window, as cropped
       const torn = paper ? it.edge ?? 1 : plain ? it.edge : 0; // plain: torn only if it has an edge; edge 0: none
       const mask = torn ? edgeMask(torn, Math.round(ww), Math.round(wh)) : null;
       if (mask) {
@@ -309,14 +323,18 @@ export function drawComposition(ctx, comp, view, images) {
         g.drawImage(mask, 0, 0);
         g.globalCompositeOperation = 'source-in';
         if (it.flip) g.setTransform(-1, 0, 0, 1, mask.width, 0); // the picture mirrored, its tear not
-        g.drawImage(img, sx, sy, sw, sh, 0, 0, mask.width, mask.height);
+        g.filter = pictureFilter(it);
+        g.drawImage(pic, sx, sy, sw, sh, 0, 0, mask.width, mask.height);
+        g.filter = 'none';
         g.setTransform(1, 0, 0, 1, 0, 0);
         g.globalCompositeOperation = 'source-over';
         ctx.drawImage(c, 0, 0, mask.width, mask.height, -ww / 2, -wh / 2, ww, wh);
       } else {
-        if (it.flip) { ctx.save(); ctx.scale(-1, 1); } // about the window's middle: it stays in place
-        ctx.drawImage(img, sx, sy, sw, sh, -ww / 2, -wh / 2, ww, wh);
-        if (it.flip) ctx.restore();
+        ctx.save();
+        if (it.flip) ctx.scale(-1, 1); // about the window's middle: it stays in place
+        ctx.filter = pictureFilter(it); // the picture only, not its frame or mat
+        ctx.drawImage(pic, sx, sy, sw, sh, -ww / 2, -wh / 2, ww, wh);
+        ctx.restore();
       }
     } else {
       ctx.fillStyle = '#cfcfcf';
@@ -329,6 +347,20 @@ export function drawComposition(ctx, comp, view, images) {
     }
     ctx.restore();
   }
+}
+
+// a text item's window as a canvas (its own, kept for the next draw): its letters in it, on `ground` (a colour) or clear
+const textCanvases = new Map();
+function textCanvas(it, ww, wh, unit, ground) {
+  const w = Math.max(1, Math.round(ww)), h = Math.max(1, Math.round(wh));
+  let c = textCanvases.get(it.id);
+  if (!c) { c = document.createElement('canvas'); textCanvases.set(it.id, c); }
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, w, h);
+  if (ground) { g.fillStyle = ground; g.fillRect(0, 0, w, h); }
+  drawText(g, it.text, it.textColor || TEXT_COLOR, (it.textSize || TEXT_SIZE) * unit * (w / ww), w, h);
+  return c;
 }
 
 /* zoneMask: a zone's edge mask, as the main page builds it for painting: w x h, opaque inside the outline (path, in this
@@ -375,10 +407,10 @@ export function zoneMask(w, h, path, pad, soft) {
   return m;
 }
 
-// every picture a list of compositions names, loaded (failures left out)
-export async function loadImagesOf(comps, loadPicture) {
+// every picture a list of compositions names, loaded (failures left out, each told to onFail), into a map of its own
+// or the one given
+export async function loadImagesOf(comps, loadPicture, { into = new Map(), onFail = () => {} } = {}) {
   const srcs = new Set(comps.flatMap(c => [...(c?.items?.map(it => it.src) ?? []), ...(c?.background?.src ? [c.background.src] : [])]));
-  const images = new Map();
-  await Promise.all([...srcs].map(src => loadPicture(src).then(img => images.set(src, img), () => {})));
-  return images;
+  await Promise.all([...srcs].map(src => loadPicture(src).then(img => into.set(src, img), onFail)));
+  return into;
 }

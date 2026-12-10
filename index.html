@@ -87,16 +87,12 @@
       <div class="grp" data-section="brush">
         <h3>Brush<button id="undoStroke" class="iconbtn" data-mark="undo" title="Undo the last stroke (Ctrl+Z)" aria-label="Undo stroke" disabled></button><button id="redoStroke" class="iconbtn" data-mark="redo" title="Redo the stroke (Ctrl+Shift+Z)" aria-label="Redo stroke" disabled></button><button id="clearPaint" class="iconbtn" data-mark="trash" title="Clear the walls: every stroke goes" aria-label="Clear the walls"></button></h3>
         <div class="grp-body">
-          <!-- the brush's own settings, dropping down under the brush button as the composer's shadow dial does (main.js):
-               a popover, so it sits over everything; a click outside or Esc closes it. The row reads the size and flow. -->
-          <div class="row brush-row"><label>brush</label><span class="brush-sum"></span><button type="button" id="brushButton" class="iconbtn row-cog" popovertarget="brushPop" data-mark="brush" title="The brush: size, flow, softness, spacing and scatter" aria-label="Brush settings"></button></div>
-          <div id="brushPop" class="brush-pop" popover>
-            <div class="row"><label>size</label><input type="range" name="size" min="10" max="600" step="1" value="230" title="The brush's diameter, in screen pixels"><output>230</output></div>
-            <div class="row"><label>flow</label><input type="range" name="flow" min="0.01" max="1" step="0.01" value="0.39" title="How much of the artwork one stamp lays down: low needs many strokes for a full reveal"><output>0.39</output></div>
-            <div class="row"><label>softness</label><input type="range" name="softness" min="0" max="1" step="0.01" value="0.7" title="0 a hard-edged cloud, 1 all feather"><output>0.70</output></div>
-            <div class="row"><label>spacing</label><input type="range" name="spacing" min="0.02" max="1.5" step="0.01" value="0.22" title="The gap between stamps along a stroke, as a share of the size: low lays paint on fast, high leaves dotted trails"><output>0.22</output></div>
-            <div class="row"><label>scatter</label><input type="range" name="scatter" min="0" max="1" step="0.01" value="0.15" title="Stamps wander off the line, as a share of the size"><output>0.15</output></div>
-          </div>
+          <!-- the brush's own settings, up front in its tab -->
+          <div class="row"><label>size</label><input type="range" name="size" min="10" max="600" step="1" value="230" title="The brush's diameter, in screen pixels"><output>230</output></div>
+          <div class="row"><label>flow</label><input type="range" name="flow" min="0.01" max="1" step="0.01" value="0.39" title="How much of the artwork one stamp lays down: low needs many strokes for a full reveal"><output>0.39</output></div>
+          <div class="row"><label>softness</label><input type="range" name="softness" min="0" max="1" step="0.01" value="0.7" title="0 a hard-edged cloud, 1 all feather"><output>0.70</output></div>
+          <div class="row"><label>spacing</label><input type="range" name="spacing" min="0.02" max="1.5" step="0.01" value="0.22" title="The gap between stamps along a stroke, as a share of the size: low lays paint on fast, high leaves dotted trails"><output>0.22</output></div>
+          <div class="row"><label>scatter</label><input type="range" name="scatter" min="0" max="1" step="0.01" value="0.15" title="Stamps wander off the line, as a share of the size"><output>0.15</output></div>
         </div>
       </div>
       </div>
@@ -108,13 +104,13 @@
         <div class="grp-body">
           <!-- no name: the view, not a setting; it applies only while drawing zones (the wheel over the photo too) -->
           <div class="row"><label>zoom</label><input type="range" id="zoneZoom" min="0.25" max="1.5" step="0.01" value="1" title="While drawing zones: below 1 shrinks the view to reach past the window's edges (the photo the window crops off shows dimmed), above 1 enlarges it for fine corners; the wheel over the photo does it too"><output>1.00</output></div>
-          <!-- the room's zones, a row each (main.js renderZoneList): its name, then on the picked one a cog (its edge
-               settings, below) and the wall composer (composer.html), then on every one its plane's eye and a trashcan -->
+          <!-- the room's zones, a row each (main.js renderZoneList): its name, with the picked one's edge settings under it,
+               then on every one its plane's eye and a trashcan -->
           <div class="zone-area">
             <div class="zone-list" role="list"></div>
-            <!-- the picked zone's edge settings, dropped below its row by the cog. No names: the values are the zone's
-                 own, saved with the zones (main.js showZoneSoft) -->
-            <div class="zone-settings" role="dialog" aria-label="Zone edges" hidden>
+            <!-- the picked zone's edge settings, shown below its row while it is picked. No names: the values are the
+                 zone's own, saved with the zones (main.js showZoneSoft) -->
+            <div class="zone-settings" role="group" aria-label="Zone edges" hidden>
               <div class="row"><label>padding</label><input type="range" id="zonePad" min="0" max="0.1" step="0.002" value="0"><output>0.000</output></div>
               <div class="row"><label>soft edge</label><input type="range" id="zoneSoft" min="0" max="0.2" step="0.005" value="0.04"><output>0.040</output></div>
             </div>

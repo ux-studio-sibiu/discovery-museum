@@ -8,7 +8,7 @@ export const STAGE_HTML = `
 <canvas class="wall"></canvas>
 <div class="drop-hint">Drop a picture</div>
 <!-- on the room preview's name line, at the picture's right edge (composer-app.js drawPreview places it): the room's
-     people in the preview too. The design system's inline checkbox, on a white chip as the stage badge is -->
+     people in the preview too, set as the name line is -->
 <div class="preview-toggles" hidden>
   <label class="preview-toggle" title="Show the camera's eye level in the preview: the horizon, where the walls' level lines meet"><input type="checkbox" id="previewEye">eye level</label>
   <label class="preview-toggle" title="Show the room's people in the preview, as they stand on the main page"><input type="checkbox" id="previewPeople">people</label>
@@ -30,10 +30,11 @@ export const PANEL_HTML = `
   <h3><span class="chev"></span>Add a picture<select id="pickFolder" class="header-filter" aria-label="Folder" title="Show the pictures of one folder"><option value="">all</option></select></h3>
   <div class="grp-body">
     <!-- The design system's image picker: a square tile for each picture of the art folder (catalog.js listArt,
-         put in before the action tiles), then its last two dotted action tiles, a random photo and an upload -->
+         put in before the action tiles), then its dotted action tiles: a text, a random photo and an upload -->
     <div class="picture-picker" role="list" aria-label="Pictures to hang">
+      <button type="button" id="addText" class="image-tile action-tile text-tile" data-mark="text" title="Hang a text: framed, on paper or straight on the wall, as a picture is"><span class="tile-name">Text</span></button>
       <button type="button" id="addRandom" class="image-tile action-tile random-tile" data-mark="randomize" title="Hang a random photo (picsum.photos)"><span class="tile-name">Random<br>photo</span></button>
-      <label class="image-tile action-tile upload-tile" data-mark="upload" title="Hang a picture or a video of your own (the video plays muted, looping): it is kept in this browser"><input type="file" id="upload" accept="image/*,video/*" hidden><span class="tile-name">Upload<br>image / video</span></label>
+      <label class="image-tile action-tile upload-tile" data-mark="upload" title="Hang a picture or a video of your own (the video plays muted, looping): it is kept in this browser"><input type="file" id="upload" accept="image/*,video/*" hidden><span class="tile-name">Upload</span></label>
     </div>
   </div>
 </div>
@@ -52,7 +53,13 @@ export const PANEL_HTML = `
         <label class="pic-thumb" title="Replace this picture with one of your own, or a video: the same size on the wall (kept in this browser)"><input type="file" id="picReplace" accept="image/*,video/*" hidden></label>
         <button type="button" id="picRandom" class="iconbtn" data-mark="randomize" title="A random photo in its place (picsum.photos), the same size on the wall" aria-label="Random picture"></button>
       </div>
+      <!-- a text instead (text-item.js): its words (a line break for a new line), its letters' size and colour; its
+           window fits the text when they change -->
+      <div class="row text-row"><label>text</label><textarea data-key="text" rows="2" spellcheck="false" title="The text: a line break starts a new line"></textarea></div>
+      <div class="row text-size-row"><label>font size</label><input type="range" data-key="text-size" min="4" max="120" step="1" value="12" title="The letters' height"><output>12</output><input type="color" data-key="text-color" value="#1b1b1b" aria-label="Text colour" title="The letters' colour"></div>
       <div class="row"><label>zoom</label><input type="range" data-key="zoom" min="1" max="4" step="0.01" value="1" title="How far the picture is zoomed in its window: 1 just covers it. Double-click the picture to move it in its window (drag) and zoom it (wheel)"><output>1.00</output></div>
+      <div class="row"><label>brightness</label><input type="range" data-key="brightness" min="-0.5" max="0.5" step="0.01" value="0" title="The picture lighter (right) or darker (left); its frame, mat and paper stay as they are. 0: as it is"><output>0.00</output></div>
+      <div class="row"><label>contrast</label><input type="range" data-key="contrast" min="-0.5" max="0.5" step="0.01" value="0" title="The picture's contrast raised (right) or lowered (left); its frame, mat and paper stay as they are. 0: as it is"><output>0.00</output></div>
       <!-- visible: on the main page this picture is on its wall from the start, found already, without painting -->
       <!-- multiply: on the main page the room's light and shade show through it; unticked it is laid on as it is -->
       <div class="row"><label for="c_multiply">multiply</label><input id="c_multiply" type="checkbox" data-key="multiply" title="On the main page, multiply this picture onto the wall, so the room's light and shade show through it. Unticked, it is laid on as it is, in its own colours"></div>

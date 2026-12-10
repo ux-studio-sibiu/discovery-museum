@@ -10,6 +10,7 @@
 // Markup: <div class="grp" data-fold="motion" data-fold-shut><h3><span class="chev"></span>Motion</h3>
 //         <div class="grp-body">...</div></div>
 // data-fold names the section (for the memory); data-fold-shut keeps it shut until it is opened.
+// It returns shutAll(): every folding section shut (kept as if clicked), for a page that brings one forward.
 
 export function foldSections(panel, { key = `fold:${location.pathname}` } = {}) {
   let saved = {};
@@ -19,6 +20,7 @@ export function foldSections(panel, { key = `fold:${location.pathname}` } = {}) 
     try { sessionStorage.setItem(key, JSON.stringify(Object.fromEntries(groups.map(g => [g.dataset.fold, g.classList.contains('collapsed')])))); } catch {}
   };
 
+  const setters = [];
   groups.forEach((group, i) => {
     group.dataset.fold ||= String(i);
     const header = group.querySelector(':scope > h3');
@@ -33,6 +35,7 @@ export function foldSections(panel, { key = `fold:${location.pathname}` } = {}) 
     chev.setAttribute('role', 'button');
     chev.setAttribute('aria-label', `Fold ${name}`);
     set(group.dataset.fold in saved ? saved[group.dataset.fold] : group.hasAttribute('data-fold-shut'));
+    setters.push(set);
 
     const toggle = () => { set(!group.classList.contains('collapsed')); keep(); };
     header.addEventListener('click', e => {
@@ -45,4 +48,5 @@ export function foldSections(panel, { key = `fold:${location.pathname}` } = {}) 
       toggle();
     });
   });
+  return { shutAll() { for (const set of setters) set(true); keep(); } };
 }

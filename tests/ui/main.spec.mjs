@@ -23,7 +23,7 @@ test('the arrows and the titlebar step the rooms, round the list', async ({ page
 
 test('brush: strokes paint, undo takes them back to the clean wall, redo brings them back', async ({ page }) => {
   await openMain(page);
-  await goToRoom(page, '03'); // no videos on its walls: the paint holds still between strokes
+  await goToRoom(page, '10'); // no videos on its walls: the paint holds still between strokes
   const clean = await pixels(page);
   await stroke(page, 0.1, 0.4, 0.6, 0.5);
   await stroke(page, 0.2, 0.7, 0.65, 0.3);
@@ -40,7 +40,7 @@ test('brush: strokes paint, undo takes them back to the clean wall, redo brings 
 
 test('brush: another room starts unpainted, and a painted room keeps its paint when stepped back to', async ({ page }) => {
   await openMain(page);
-  await goToRoom(page, '03');
+  await goToRoom(page, '10');
   const clean = await pixels(page);
   await stroke(page, 0.1, 0.4, 0.6, 0.5);
   const painted = await pixels(page);
@@ -52,15 +52,15 @@ test('brush: another room starts unpainted, and a painted room keeps its paint w
   expect(await pixels(page)).not.toBe(next); // room 04 was clean: the stroke shows
   await page.keyboard.press('ArrowLeft');
   await settle(page, 1200);
-  expect(await pixels(page)).not.toBe(clean); // room 03 as it was left
+  expect(await pixels(page)).not.toBe(clean); // room 10 as it was left
 });
 
 test('a new visit starts in room 01, a reload keeps the room', async ({ page }) => {
   await openMain(page);
-  await goToRoom(page, '03');
+  await goToRoom(page, '10');
   await page.reload();
   await expect(page.locator('.stage')).not.toHaveClass(/is-loading/);
-  await expect(page.locator('.phead .room-number')).toHaveText('03');
+  await expect(page.locator('.phead .room-number')).toHaveText('10');
   await page.goto(page.url()); // the same address opened anew, as a new visit
   await expect(page.locator('.stage')).not.toHaveClass(/is-loading/);
   await expect(page.locator('.phead .room-number')).toHaveText('01');
@@ -157,7 +157,7 @@ test('wheel: a notch picks a brush and shows the room\'s dots, the initial state
 
 test('Ctrl+Q paints the whole room at once, one undo step; Shift+Q clears it', async ({ page }) => {
   await openMain(page);
-  await goToRoom(page, '03');
+  await goToRoom(page, '10');
   const clean = await pixels(page);
   await page.keyboard.press('Control+q');
   const painted = await pixels(page);

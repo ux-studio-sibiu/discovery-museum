@@ -66,18 +66,20 @@ export const PEOPLE_KEY = 'discovery-museum:people';
 // to 10, so 09 is 08, 10 is 09 and 12 is 10. What this browser saved under the old names (zones, people, walls) is
 // moved to the new ones once, before anything reads it (every browser and every address keeps its own storage:
 // localhost and Live Server's 127.0.0.1:5500 each move theirs on their first load); a flag says it is done, so it never moves twice.
-const RENAMED_ROOMS = {"10":"09","12":"10","09":"08"};
+// Since 2026-12-11 they are shown in another order, renumbered so the numbers still run 01 to 10: 09 is 02, 05 is 03,
+// 10 is 04, 02 is 05, 04 is 06, 06 is 07, 07 is 08, 08 is 09, 03 is 10 (01 stays). The same once-only move, after the
+// first (the people's eye levels, kept by room inside the people, move with them).
+const RENAMES = [['1-10', { 10: '09', 12: '10', '09': '08' }], ['order-2', { '09': '02', '05': '03', 10: '04', '02': '05', '04': '06', '06': '07', '07': '08', '08': '09', '03': '10' }]];
 const ROOMS_FLAG = 'discovery-museum:room-names';
+const renamed = (o, names) => Object.fromEntries(Object.entries(o).map(([room, value]) => [names[room] ?? room, room === 'eyeLevel' && value && typeof value === 'object' ? renamed(value, names) : value]));
 try {
-  if (localStorage.getItem(ROOMS_FLAG) !== '1-10') {
+  const done = localStorage.getItem(ROOMS_FLAG);
+  for (const [flag, names] of RENAMES.slice(RENAMES.findIndex(([f]) => f === done) + 1)) {
     for (const key of [ZONES_KEY, COMPOSITIONS_KEY, PEOPLE_KEY]) {
       const saved = JSON.parse(localStorage.getItem(key) || 'null');
-      if (!saved || typeof saved !== 'object') continue;
-      const moved = {};
-      for (const [room, value] of Object.entries(saved)) moved[RENAMED_ROOMS[room] ?? room] = value;
-      localStorage.setItem(key, JSON.stringify(moved));
+      if (saved && typeof saved === 'object') localStorage.setItem(key, JSON.stringify(renamed(saved, names)));
     }
-    localStorage.setItem(ROOMS_FLAG, '1-10');
+    localStorage.setItem(ROOMS_FLAG, flag);
   }
 } catch {} // no storage (a private window): nothing saved to move
 

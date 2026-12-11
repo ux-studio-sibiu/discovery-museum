@@ -130,3 +130,62 @@ test('copy: every setting as JSON, the rooms\' zones among them', async ({ page 
   expect(JSON.stringify(copied)).toContain('"01"');
   await expect(page.locator('#copyPrompt')).toHaveClass(/is-copied/);
 });
+
+// ---- recent: the brush palette (the wheel picks a variant), the first stroke, painting and clearing a room at once,
+// the eye level dragged by hand
+
+const dots = page => page.locator('.brush-palette .dot');
+
+test('brush: the first stroke in room 01 paints with the first brush, no wheel needed', async ({ page }) => {
+  await openMain(page);
+  const clean = await pixels(page);
+  await stroke(page, 0.6, 0.35, 0.9, 0.6); // across the right wall, still on its initial state
+  await expect(dots(page).nth(0)).toHaveClass(/is-picked/);
+  expect(await pixels(page)).not.toBe(clean);
+  await expect(page.locator('.stage-badge')).not.toHaveText(/Getting the wall ready/);
+});
+
+test('wheel: a notch picks a brush and shows the room\'s dots, the initial state not among them', async ({ page }) => {
+  await openMain(page);
+  const { width, height } = page.viewportSize();
+  await page.mouse.move(width * 0.5, height * 0.5);
+  await page.mouse.wheel(0, 120);
+  await expect(page.locator('.stage')).toHaveClass(/is-picking-dot/);
+  await expect(page.locator('.brush-palette .dot:not(.is-absent)')).toHaveCount(3); // room 01: three variants besides the initial one
+  await expect(page.locator('.brush-palette .dot.is-picked')).toHaveCount(1);
+});
+
+test('Ctrl+Q paints the whole room at once, one undo step; Shift+Q clears it', async ({ page }) => {
+  await openMain(page);
+  await goToRoom(page, '03');
+  const clean = await pixels(page);
+  await page.keyboard.press('Control+q');
+  const painted = await pixels(page);
+  expect(painted).not.toBe(clean);
+  await expect(page.locator('#undoStroke')).toBeEnabled();
+  await page.keyboard.press('Control+z');
+  await expect(page.locator('#undoStroke')).toBeDisabled();
+  await page.keyboard.press('Control+y');
+  await page.keyboard.press('Shift+Q');
+  await expect(page.locator('#undoStroke')).toBeDisabled();
+  expect(await pixels(page)).toBe(clean);
+});
+
+test('eye level: dragged, kept over a reload', async ({ page }) => {
+  await openMain(page);
+  await openTab(page, 'people');
+  await page.locator('#eyeLevel').check();
+  const hit = page.locator('svg.eye-level line.hit');
+  await expect(hit).toHaveCount(1);
+  const box = await hit.boundingBox();
+  const x = box.x + box.width * 0.3, y = box.y + box.height * 0.3;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 60, { steps: 10 });
+  await page.mouse.up();
+  const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem('discovery-museum:people') || '{}').eyeLevel?.['01'] ?? null);
+  await expect.poll(kept).not.toBeNull();
+  await page.reload();
+  await expect(page.locator('.stage')).not.toHaveClass(/is-loading/);
+  expect(await kept()).not.toBeNull();
+});

@@ -55,19 +55,22 @@ export function createRoomPreview({ byId, ctx, images, render, signal, state }) 
     const { photo, zones, roomName } = state();
     if (!photo) return null;
     const planes = (zones?.[roomName] || []).filter(z => z.plane).map(z => z.plane);
-    const found = eyeLevel(planes, (photo.naturalWidth || 1) / (photo.naturalHeight || 1));
+    const kept = eyeLevels[roomName]; // dragged on the main page (people.json's eyeLevel): it wins
+    const found = kept && Number.isFinite(kept.v0) && Number.isFinite(kept.v1) ? { ...kept, walls: -1 } : eyeLevel(planes, (photo.naturalWidth || 1) / (photo.naturalHeight || 1));
     eyeLabel.title = !found ? `${EYE_TITLE}. None here: it needs a zone with a perspective plane on a wall seen at an angle`
+      : found.walls < 0 ? `${EYE_TITLE}. Placed by hand`
       : found.walls > 1 ? `${EYE_TITLE}. Found from ${found.walls} walls`
       : `${EYE_TITLE}. Found from one wall, taking the camera as level`;
     return eyeBox.checked && found ? { v0: +found.v0.toFixed(4), v1: +found.v1.toFixed(4) } : null;
   }
 
   // the room's people; their silhouettes load once
-  let roomPeople = [], peopleOpacity = 1;
+  let roomPeople = [], peopleOpacity = 1, eyeLevels = {};
   const shapes = new Map(); // shape -> its silhouette, loaded (null while on its way)
   function setPeople(all) {
     roomPeople = Array.isArray(all?.[state().roomName]) ? all[state().roomName] : [];
     if (typeof all?.opacity === 'number') peopleOpacity = all.opacity;
+    eyeLevels = all?.eyeLevel && typeof all.eyeLevel === 'object' ? all.eyeLevel : {};
     for (const n of new Set(roomPeople.map(p => p.shape))) {
       if (shapes.has(n)) continue;
       shapes.set(n, null);

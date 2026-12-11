@@ -1,15 +1,16 @@
 /* The composer's list of variants: a row each, the edited one picked. A row's name edits it, and dragged up or down
-   reorders it (a press that moves a few px; a plain click still edits). After the name, two row checks (the design
-   system's): "left out of the cycle" and "the initial state"; then duplicate, and the trashcan, which deletes on a
+   reorders it (a press that moves a few px; a plain click still edits). A click on the picked row's name renames it
+   (Enter or leaving the field keeps it, Esc doesn't; emptied, the row gets back its own name). After the name, two row checks (the design
+   system's): "ignore" (left off the main page's palette) and "the initial state"; then duplicate, and the trashcan, which deletes on a
    second click. The initial state is always the first row: it doesn't move, nothing goes above it, and it has no
-   cycle box (it is only ever shown first).
+   palette box (it is no brush: it is only ever shown first).
 
    createVariantList({ list, signal, state, on }) -> { show() }
      list     the .variant-list element
      signal   an AbortSignal: the window listeners go with it
-     state()  { count, picked, initial, out }: how many, the edited one (or -1), the initial state (or -1), and the
-              set of those left out of the cycle (row numbers, from 0)
-     on       what a row asks for: pick(v), duplicate(v), initial(v, on) (on: it is the initial state now, so the
+     state()  { count, picked, initial, out, names }: how many, the edited one (or -1), the initial state (or -1), the
+              set of those left off the palette (row numbers, from 0), and each row's name
+     on       what a row asks for: pick(v), rename(v, name), duplicate(v), initial(v, on) (on: it is the initial state now, so the
               click takes it off), out(v, isOut) (isOut: it is left out now), remove(v), move(from, to) */
 
 import { armTwice } from './helpers.js';
@@ -29,36 +30,60 @@ export function createVariantList({ list, signal, state, on }) {
   }
 
   function show() {
-    const { count, picked, initial, out } = state();
+    const { count, picked, initial, out, names } = state();
     list.replaceChildren();
     for (let v = 0; v < count; v++) {
-      const n = v + 1;
+      const n = names[v];
       const row = document.createElement('div');
       row.className = 'zone-row' + (picked === v ? ' is-selected' : '') + (arm.armed === v ? ' is-armed' : '');
       row.setAttribute('role', 'listitem');
-      const load = button('row-load', null, initial === 0 && v === 0 ? `Edit variant ${n}'s walls` : `Edit variant ${n}'s walls; drag up or down to reorder (the main page runs them in this order)`, null, () => on.pick(v));
-      load.textContent = arm.armed === v ? 'click again to delete' : `variant ${n}`;
+      // hover titles: four words at most
+      const load = button('row-load', null, picked === v ? 'Click to rename' : initial === 0 && v === 0 ? 'Edit its walls' : 'Edit, drag to reorder', null, () => (picked === v ? editName(load, v, n) : on.pick(v)));
+      load.textContent = arm.armed === v ? 'click again to delete' : n;
       load.addEventListener('pointerdown', e => startDrag(e, v));
       // the initial state: this row moved to the top (a second click takes it off)
       const isInitial = initial === v;
-      const check = button('iconbtn row-tool row-check start-mark', 'check',
-        isInitial ? 'The initial state: shown when the room opens, never again while painting. Click to take it off'
-          : `Make variant ${n} the initial state (it moves to the top): shown when the room opens, never again while painting`,
-        `Variant ${n} as the initial state`, () => on.initial(v, isInitial));
+      const check = button('iconbtn row-tool row-check start-mark', 'check', isInitial ? 'Initial state' : 'Make initial state', `${n} as the initial state`, () => on.initial(v, isInitial));
       check.setAttribute('aria-pressed', String(isInitial));
-      // left out of the cycle: checked when it is, empty while it is in
+      // ignored: left off the main page's palette (no brush for it), checked when it is
       const isOut = out.has(v);
-      const pool = button('iconbtn row-tool row-check pool-mark', 'check',
-        isOut ? `Variant ${n} is left out of the cycle: never shown. Click to put it back in`
-          : `Leave variant ${n} out of the cycle (now in it: painting turns the walls to it in turn)`,
-        `Variant ${n} left out of the cycle`, () => on.out(v, isOut));
+      const pool = button('iconbtn row-tool row-check pool-mark', 'check', 'Ignore', `Ignore ${n}`, () => on.out(v, isOut));
       pool.setAttribute('aria-pressed', String(isOut));
       pool.hidden = isInitial;
-      const dup = button('iconbtn row-tool', 'copy', `Duplicate variant ${n}: a new row with the same pictures and backgrounds, to change`, `Duplicate variant ${n}`, () => on.duplicate(v));
+      const dup = button('iconbtn row-tool', 'copy', 'Duplicate', `Duplicate ${n}`, () => on.duplicate(v));
       row.append(load, pool, check, dup);
-      if (count > 1) row.append(button('iconbtn row-action', 'trash', `Delete variant ${n}, every picture on its walls: click twice`, `Delete variant ${n}`, () => arm.press(v, () => on.remove(v))));
+      if (count > 1) row.append(button('iconbtn row-action', 'trash', 'Delete (click twice)', `Delete ${n}`, () => arm.press(v, () => on.remove(v))));
       list.append(row);
     }
+  }
+
+  // the picked row's name as a field, in its place
+  function editName(load, v, name) {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'row-name';
+    input.value = name;
+    input.spellcheck = false;
+    input.setAttribute('aria-label', `Rename ${name}`);
+    load.replaceWith(input);
+    input.focus();
+    input.select();
+    let done = false;
+    // a press anywhere else ends it too, kept: the stage's presses take no focus (they prevent it), so no blur comes
+    const outside = e => { if (e.target !== input) finish(true); };
+    window.addEventListener('pointerdown', outside, { capture: true, signal });
+    const finish = keep => {
+      if (done) return;
+      done = true;
+      window.removeEventListener('pointerdown', outside, { capture: true });
+      if (keep && input.value.trim() !== name) on.rename(v, input.value.trim()); else show();
+    };
+    input.addEventListener('keydown', e => {
+      e.stopPropagation(); // the composer's keys (Delete, the arrows) are the field's while it is open
+      if (e.key === 'Enter') finish(true);
+      else if (e.key === 'Escape') finish(false);
+    });
+    input.addEventListener('blur', () => finish(true));
   }
 
   // dragging a row by its name

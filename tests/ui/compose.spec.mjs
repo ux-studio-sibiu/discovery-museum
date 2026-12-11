@@ -81,3 +81,20 @@ test('composer.html on its own: the wall asked for, the URL following the room',
   await expect.poll(() => page.evaluate(() => window.__copied.length)).toBe(1);
   expect(Object.keys(JSON.parse(await page.evaluate(() => window.__copied[0])))).toContain('03');
 });
+
+test('interactive: unticked, the picture is kept as one a click does not open', async ({ page }) => {
+  await openMain(page);
+  await goToRoom(page, '02');
+  await openTab(page, 'compose');
+  const tile = page.locator('#pane-compose .picture-picker .image-tile:not(.action-tile)').first();
+  await expect(async () => {
+    await tile.click();
+    await expect(page.locator('#pane-compose .item-group')).toHaveClass(/has-item/, { timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
+  const box = page.locator('#c_interactive');
+  await expect(box).toBeChecked(); // a new picture opens on a click
+  await box.uncheck();
+  await openTab(page, 'brush');
+  const stored = await page.evaluate(key => JSON.parse(localStorage.getItem(key) || '{}'), COMPS);
+  expect(JSON.stringify(stored['02'] ?? {})).toContain('"interactive":false');
+});

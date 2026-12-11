@@ -2,11 +2,12 @@
 // geometry. No browser needed.   node --test tests/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { variantOf, filledOf, poolOf, initialOf, packVariants } from '../js/variants.js';
+import { variantOf, filledOf, poolOf, initialOf, packVariants, brushesOf } from '../js/variants.js';
 import { jsonText, round4, armTwice } from '../js/helpers.js';
 import { squareToQuad, apply, invert, cornersOf, aspectOf } from '../js/homography.js';
 import { toSquare, frameOf, viewOf } from '../js/plane-view.js';
-import { cropRect, windowOf, toLocal, pictureCorners, frontOffset, newItem } from '../js/compose.js';
+import { cropRect, windowOf, toLocal, pictureCorners, frontOffset, newItem, pictureFilter, SIDE_SLANT, tornEdgeOf } from '../js/compose.js';
+import { DOTS, paletteMarkup } from '../js/palette.js';
 
 const near = (a, b, eps = 1e-9, what = '') => assert.ok(Math.abs(a - b) <= eps, `${what} ${a} is not ${b}`);
 const nearPt = (p, q, eps = 1e-9) => { near(p[0], q[0], eps, 'x'); near(p[1], q[1], eps, 'y'); };
@@ -174,4 +175,46 @@ test('newItem: plain on the wall, the picture\'s proportions kept', () => {
   near(it.w / it.h, 1.5);
   assert.equal(it.frame.w + it.mat.w, 0);
   assert.match(it.id, /^[a-z0-9]+$/);
+});
+
+// ---- recent: a canvas's thickness turned by hand, the picture's colour adjustments, the brush palette
+
+test('frontOffset: a direction of its own (depthDir) shows the sides that way, the front moved away from them', () => {
+  const it = { ...newItem('a.jpg', 1, 1, 0.5, 0.4), depth: 0.1 };
+  const len = 0.1 * SIDE_SLANT;
+  nearPt(frontOffset({ ...it, depthDir: 90 }, [1, 0.5]), [-len, 0], 1e-12); // sides on the right: the front moves left
+  nearPt(frontOffset({ ...it, depthDir: 180 }, [1, 0.5]), [0, -len], 1e-12); // sides below: the front moves up
+  nearPt(frontOffset({ ...it, depthDir: 0, x: 5 }, [1, 0.5]), [0, len], 1e-12); // where it hangs doesn't matter
+  nearPt(frontOffset({ ...it, x: 2 }, [1, 0.5]), [0.1 / 3, 0], 1e-12); // none: from the photographer's place
+});
+
+test('pictureFilter: only the adjustments set, in order; none set is none', () => {
+  assert.equal(pictureFilter({}), 'none');
+  assert.equal(pictureFilter({ brightness: 0, hue: 0 }), 'none');
+  assert.equal(pictureFilter({ saturation: -1 }), 'saturate(0)');
+  assert.equal(pictureFilter({ hue: 45 }), 'hue-rotate(45deg)');
+  assert.equal(pictureFilter({ brightness: 0.2, contrast: -0.1, saturation: 0.5, hue: -30 }), 'brightness(1.2) contrast(0.9) saturate(1.5) hue-rotate(-30deg)');
+});
+
+test('palette: four dots, each a circle numbered 0 to 3', () => {
+  assert.equal(DOTS.length, 4);
+  const markup = paletteMarkup();
+  for (let i = 0; i < 4; i++) assert.match(markup, new RegExp('data-dot="' + i + '"'));
+});
+
+test('brushesOf: the rows neither initial nor left out, in order, four at most', () => {
+  assert.deepEqual(brushesOf(4, 0, []), [1, 2, 3]);
+  assert.deepEqual(brushesOf(4, -1, [2]), [0, 1, 3]);
+  assert.deepEqual(brushesOf(8, 0, new Set([3])), [1, 2, 4, 5]); // a Set as the composer keeps them; rows past four unused
+  assert.deepEqual(brushesOf(1, 0, []), []);
+});
+
+test('tornEdgeOf: paper always tears (1 by default, 0 kept as none), plain only if set, the rest never', () => {
+  assert.equal(tornEdgeOf({ mount: 'paper' }), 1);
+  assert.equal(tornEdgeOf({ mount: 'paper', edge: 3 }), 3);
+  assert.equal(tornEdgeOf({ mount: 'paper', edge: 0 }), 0);
+  assert.equal(tornEdgeOf({ mount: 'plain' }), 0);
+  assert.equal(tornEdgeOf({ mount: 'plain', edge: 2 }), 2);
+  assert.equal(tornEdgeOf({ edge: 2 }), 0); // a passe-partout
+  assert.equal(tornEdgeOf({ mount: 'canvas', edge: 2 }), 0);
 });

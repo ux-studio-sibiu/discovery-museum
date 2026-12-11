@@ -12,7 +12,8 @@ export const ART = ['art.jpeg', 'gallery-wall.png'];
 export const ART_FOLDERS = {
   'art/van-gogh': ['van_gogh_adv.gif', 'vg1.jpg'],
   'art/hundertwasser': ["218.webp","End-of-the-Waters.jpg","h.jpeg","h2.jpeg","images (1).jpeg","images.jpeg","The-30-Days-Fax-Painting.jpg","untitled-1952.jpg"],
-  'art/kandinsky': ["1925.jpg","84.jpg","cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDI2LTA1L3BkMTQwLTExLWpqLXJtMzE1Ni1tcDFkbHJuMC5qcGc.jpg","images (1).jpeg","images.jpeg","img_1595.webp","k2.jpg","kan.jpg","kandi-crop.webp","Munich-Schwabing.jpg","s-l1200.jpg","s58.jpg","Wassily-Kandinsky.jpg"],
+  'art/brutalist': ["b.jpg","b1.avif","b1.jpg","b2.jpg","b3.jpg","b4.jpeg","b5.jpeg","b5.jpg","b6.jpg"],
+  'art/kandinsky': ["1925.jpg","84.jpg","Munich-Schwabing.jpg","Wassily-Kandinsky.jpg","cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDI2LTA1L3BkMTQwLTExLWpqLXJtMzE1Ni1tcDFkbHJuMC5qcGc.jpg","images (1).jpeg","images.jpeg","img_1595.webp","k2.jpg","kan.jpg","kandi-crop.webp","s-l1200.jpg","s58.jpg"],
 };
 export const WALL_TEXTURES = ["360_F_127918575_dtXyKURRY5Ik8wZ6iKFo70WQHL7sfPJ8.jpg","360_F_47318993_OocX1bMGM5neV5KB6NvumwpQvbl6tcF7.jpg","695.jpg","9032.jpg","building-facade-with-repetitive-pattern-windows_23-2151966502.avif","e06f672346fb4b4976c20c9e76ddcf8f.jpg","graffiti.webp","images (2).jpeg","images (3).jpeg","istockphoto-1355531876-612x612.jpg","osb-60899ec6904aa-1200.jpg","res_a9de1a3a4f9fbd0d429bf466baceb9f8.avif","rough-wood-wall.jpg","texture-lines.png","weathered-brick-wall-texture.jpg"];
 

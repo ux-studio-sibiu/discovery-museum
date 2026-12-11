@@ -171,6 +171,24 @@ body.is-composing :is(.stage, .room-nav) { visibility: hidden; }
 .stage.is-zoning[data-hover="panning"] { cursor: grabbing; }
 .stage.is-zoning .brush-cursor { display: none; }
 
+/* the brushes' palette (main.js pickDot): for a moment after a wheel turn, in the brush cursor's place, the picked
+   dot lit and grown, the others dimmed. A white outline keeps it apart on dark walls, as the logo's white gaps do. */
+.brush-palette {
+  --dot-1: #fff; --dot-2: #fff; --dot-3: #fff; --dot-4: #fff;
+  position: absolute; left: 0; top: 0; width: 76px; height: 79px;
+  pointer-events: none; overflow: visible;
+  opacity: 0; transition: opacity .15s ease;
+
+  .body, .brush { fill: #000; stroke: #fff; stroke-width: 4px; vector-effect: non-scaling-stroke; stroke-linejoin: round; paint-order: stroke; } /* a 2px halo: half the stroke shows */
+  .dot { opacity: .35; transform-box: fill-box; transform-origin: center; transition: opacity .12s ease, transform .12s ease; }
+  .dot.is-picked { opacity: 1; transform: scale(1.3); }
+  .dot.is-absent { display: none; } /* more dots than the room has brushes */
+}
+.stage.is-picking-dot {
+  .brush-palette { opacity: 1; transition-duration: .05s; }
+  .brush-cursor { opacity: 0; }
+}
+
 /* the room's zones, a row each, as cubism's template list: the picked one inverted with its trashcan */
 .zone-list {
   margin: 2px 0 8px; border: 1px solid var(--ink);
@@ -418,11 +436,14 @@ body:has(.picture-view:not([hidden])) .room-nav { visibility: hidden; }
 /* ===== people standing in the room (people.js) =====
    Each a silhouette with its feet on a point of the photo: the element sits on that point, drawn up and to both sides
    of it. Shown over the paint, never while drawing zones; they take the pointer only while placing. */
-/* the eye level: a dashed white line on a dark edge, across the room (main.js showEyeLevel) */
+/* the eye level: a dashed white line on a dark edge, across the room (main.js showEyeLevel). Its unseen wide hit line
+   takes the pointer: dragged up or down (a double-click puts it back) */
 .stage .eye-level {
   position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none;
   .edge { stroke: rgba(0, 0, 0, .6); stroke-width: 3; }
   .line { stroke: #ffffff; stroke-width: 1.2; stroke-dasharray: 8 5; }
+  .hit { stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: ns-resize; }
+  &.is-dragging .line { stroke-dasharray: none; }
   text { font: 700 10px var(--ui-mono); letter-spacing: .1em; fill: #ffffff; stroke: rgba(0, 0, 0, .6); stroke-width: 3; paint-order: stroke; }
 }
 .stage .eye-level[hidden] { display: none; }

@@ -25,7 +25,9 @@
                               // window; 'paper', a plain sheet (mat.color, white by default) with mat.w of margin,
                               // the picture on it with a torn edge; 'plain', straight on the wall: no frame, shadow
                               // or depth, only a paper margin if mat.w is set (0 at first: the frame's and mat's
-                              // widths kept aside in frameW / matW), and a torn edge if edge is set
+                              // widths kept aside in frameW / matW), and a torn edge if edge is set; 'canvas', printed
+                              // on a stretched canvas: no frame or mat, depth its thickness, its sides the picture's
+                              // edge wrapped round (wrapSides), and its shadow
      edge,                    // which torn edge, 1 to 4 (masks/rough-edge-<n>.svg): always with 'paper', optional
                               // with 'plain' (absent: a straight edge)
      file,                    // an upload's original file name (src idb:<id>), as it was picked; backgrounds too
@@ -34,10 +36,15 @@
      brightness,              // -0.5 to 0.5, optional: the picture itself lighter (+) or darker (-), its frame, mat
                               // and paper as they are; absent: as it is
      contrast,                // -0.5 to 0.5, optional: the picture's contrast raised (+) or lowered (-), the same way
+     saturation,              // -1 to 1, optional: its colour stronger (+) or greyer (-, -1 grey), the same way
+     hue,                     // -180 to 180, optional: its colours turned round the colour wheel, degrees
      flip,                    // true: the picture mirrored left to right in its window (frame, mat and tear as they are)
-     visible,                 // true: on the main page it shows from the start, found, without painting
+     interactive,             // false: on the main page a click doesn't open it in the lightbox; absent: it does
      blend,                   // 'normal': on the main page laid on as it is; absent: multiplied onto the wall (its shade shows)
-     depth,                   // how far the frame stands off the wall (wall units): its sides show in perspective
+     depth,                   // how far the frame (or the canvas) stands off the wall (wall units): its sides show in
+                              // perspective
+     depthDir,                // which way its sides show, degrees clockwise from up (as shadowDir); absent: from the
+                              // photographer's place (frontOffset)
      shadow,                  // 0 to 1: the drop shadow's strength
      crop,                    // { zoom, x, y }, optional: how the picture sits in its window (cropRect)
      shadowDir,               // where the shadow falls, degrees clockwise from up (180 straight down); absent: the
@@ -57,6 +64,9 @@ export const STEPS = 400;
 // what is inside. 1 to 3 are finely torn, 4 gentler. ----
 export const EDGES = [1, 2, 3, 4];
 export const edgeUrl = n => `masks/rough-edge-${n}.svg`;
+// which torn edge a picture has, 0 for none: paper always tears (1 if it has none set, an edge 0 kept as none), plain
+// only if it has one set; a passe-partout and a canvas never
+export const tornEdgeOf = it => (it.mount === 'paper' ? it.edge ?? 1 : it.mount === 'plain' ? it.edge || 0 : 0);
 const edgeImages = new Map(); // n -> loaded svg image
 let edgesReady = null;
 export function loadEdges() {
@@ -122,7 +132,16 @@ export function cropRect(it, iw, ih, ww, wh) {
 
 // How far a picture's front sits from its place on the wall (wall units): its frame's depth pushes it away from where
 // the photographer stood (foot), the more the farther from them, over their distance from the wall
-export const frontOffset = (it, foot, distance = 3) => [(it.x - foot[0]) * it.depth / distance, (it.y - foot[1]) * it.depth / distance];
+// With a direction of its own (depthDir) the sides show that way, as if seen from the other side at a slant:
+// SIDE_SLANT of the depth (about what a picture well off to one side gets from the photographer's place)
+export const SIDE_SLANT = 0.5;
+export const frontOffset = (it, foot, distance = 3) => {
+  if (it.depthDir != null) {
+    const a = (it.depthDir * Math.PI) / 180, len = (it.depth || 0) * SIDE_SLANT;
+    return [-Math.sin(a) * len, Math.cos(a) * len]; // the front moves away from where its sides show
+  }
+  return [(it.x - foot[0]) * it.depth / distance, (it.y - foot[1]) * it.depth / distance];
+};
 
 // a drag (dx, dy, wall units) in a picture's own axes, turned by rot
 export const toLocal = (rot, dx, dy) => {
@@ -161,8 +180,13 @@ const shade = (hex, k) => {
           stood, wall units), distance (how far, wall units), zone (the zone's outline, wall units: the background
           covers it) }
    images: Map src -> loaded image or video (pictures not loaded yet are skipped; a video draws its current frame) */
-// the picture's own brightness and contrast (item.brightness, item.contrast) as a canvas filter; 'none' when neither is set
-const pictureFilter = it => [it.brightness && `brightness(${1 + it.brightness})`, it.contrast && `contrast(${1 + it.contrast})`].filter(Boolean).join(' ') || 'none';
+// the picture's own colour adjustments (item.brightness, contrast, saturation, hue) as a canvas filter; 'none' when none is set
+export const pictureFilter = it => [
+  it.brightness && `brightness(${1 + it.brightness})`,
+  it.contrast && `contrast(${1 + it.contrast})`,
+  it.saturation && `saturate(${1 + it.saturation})`,
+  it.hue && `hue-rotate(${it.hue}deg)`,
+].filter(Boolean).join(' ') || 'none';
 
 export function drawComposition(ctx, comp, view, images) {
   const { unit, x0, y0 } = view;
@@ -241,6 +265,7 @@ export function drawComposition(ctx, comp, view, images) {
     const [cx, cy] = px(it.x, it.y);
     const w = it.w * unit, h = it.h * unit;
     const plain = it.mount === 'plain'; // straight on the wall: no shadow, depth or frame
+    const canvas = it.mount === 'canvas'; // on a stretched canvas: its sides the picture's own edge
 
     // the drop shadow, on the wall, falling its way (shadowDir), softer and further the more the frame stands off
     if (it.shadow > 0 && !plain) {
@@ -261,7 +286,16 @@ export function drawComposition(ctx, comp, view, images) {
     // on the side facing them. Drawn as the outline swept from the wall to the front, in the side's colour.
     const v = plain ? [0, 0] : frontOffset(it, foot, distance);
     const vx = v[0] * unit, vy = v[1] * unit;
-    const steps = Math.min(80, Math.ceil(Math.hypot(vx, vy)));
+    const { hw, hh } = windowOf(it);
+    const ww = hw * 2 * unit, wh = hh * 2 * unit;
+    // a text: its letters drawn at this size into a canvas the window's, on the mat's or paper's colour (none when it
+    // hangs plain: straight on the wall), then laid in as a picture is, so a torn edge and a flip take it too
+    const text = it.text != null ? textCanvas(it, ww, wh, unit, plain && !(it.mat.w > 0) ? null : it.mat.color) : null;
+    const pic = text ?? (img && sizeOf(img)[0] > 0 ? img : null);
+    const [iw, ih] = text ? [text.width, text.height] : pic ? sizeOf(img) : [0, 0];
+    const crop = !pic ? null : text ? { sx: 0, sy: 0, sw: iw, sh: ih } : cropRect(it, iw, ih, ww, wh); // covering the window, as cropped
+    const steps = canvas ? 0 : Math.min(80, Math.ceil(Math.hypot(vx, vy)));
+    if (canvas && (vx || vy)) wrapSides(ctx, it, pic, crop, cx, cy, w, h, vx, vy);
     if (steps > 0) {
       ctx.fillStyle = it.frame.w > 0 ? shade(it.frame.color, 0.62) : '#4a4a4a';
       for (let k = 0; k < steps; k++) {
@@ -304,16 +338,9 @@ export function drawComposition(ctx, comp, view, images) {
         ctx.strokeRect(-w / 2 + fw, -h / 2 + fw, w - fw * 2, h - fw * 2);
       }
     }
-    const { hw, hh } = windowOf(it);
-    const ww = hw * 2 * unit, wh = hh * 2 * unit;
-    // a text: its letters drawn at this size into a canvas the window's, on the mat's or paper's colour (none when it
-    // hangs plain: straight on the wall), then laid in as a picture is, so a torn edge and a flip take it too
-    const text = it.text != null ? textCanvas(it, ww, wh, unit, plain && !(it.mat.w > 0) ? null : it.mat.color) : null;
-    if (text || (img && sizeOf(img)[0] > 0)) {
-      const pic = text ?? img;
-      const [iw, ih] = text ? [text.width, text.height] : sizeOf(img);
-      const { sx, sy, sw, sh } = text ? { sx: 0, sy: 0, sw: iw, sh: ih } : cropRect(it, iw, ih, ww, wh); // covering the window, as cropped
-      const torn = paper ? it.edge ?? 1 : plain ? it.edge : 0; // plain: torn only if it has an edge; edge 0: none
+    if (pic) {
+      const { sx, sy, sw, sh } = crop;
+      const torn = tornEdgeOf(it);
       const mask = torn ? edgeMask(torn, Math.round(ww), Math.round(wh)) : null;
       if (mask) {
         // torn: the picture kept only inside the edge mask, drawn through a scratch canvas the window's size
@@ -340,13 +367,64 @@ export function drawComposition(ctx, comp, view, images) {
       ctx.fillStyle = '#cfcfcf';
       ctx.fillRect(-ww / 2, -wh / 2, ww, wh);
     }
-    if (!paper && !plain && it.mat.w > 0) { // the window's own cut edge, lit from above
+    if (canvas) { // the canvas's front edge, where it turns to its sides: a hairline
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.18)';
+      ctx.lineWidth = Math.max(0.5, unit * 0.0012);
+      ctx.strokeRect(-ww / 2, -wh / 2, ww, wh);
+    }
+    if (!paper && !plain && !canvas && it.mat.w > 0) { // the window's own cut edge, lit from above
       ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
       ctx.lineWidth = Math.max(1, unit * 0.0025);
       ctx.strokeRect(-ww / 2, -wh / 2, ww, wh);
     }
     ctx.restore();
   }
+}
+
+// A stretched canvas's sides (mount 'canvas'): its front stands depth off the wall, so the sides between the wall and
+// the front show on the side facing the photographer (v: the front's offset, px, as frontOffset gives it). Each side
+// is a parallelogram, the picture's outermost column or row of pixels stretched across it (the print wrapped round
+// the stretcher, as it is cropped and flipped), then shaded by how much it faces the light: the light comes from
+// opposite where the shadow falls (shadowDir), so the side turned to it is lighter, the one turned away darker. All
+// four are drawn; the front, laid after, covers the two hidden ones. No picture yet: a plain grey.
+function wrapSides(ctx, it, pic, crop, cx, cy, w, h, vx, vy) {
+  const c = Math.cos(it.rot), s = Math.sin(it.rot);
+  const v = [vx * c + vy * s, -vx * s + vy * c]; // the offset in the picture's own axes
+  const a = ((it.shadowDir ?? SHADOW_DIR) * Math.PI) / 180;
+  const lx = -Math.sin(a), ly = Math.cos(a); // towards the light, on the wall
+  const light = [lx * c + ly * s, -lx * s + ly * c]; // the same, in the picture's axes
+  const L = -w / 2, T = -h / 2, R = w / 2, B = h / 2;
+  const f = it.flip;
+  const px = pic && crop ? { x0: Math.floor(crop.sx), y0: Math.floor(crop.sy), x1: Math.max(Math.floor(crop.sx), Math.ceil(crop.sx + crop.sw) - 1), y1: Math.max(Math.floor(crop.sy), Math.ceil(crop.sy + crop.sh) - 1) } : null;
+  // each side: its origin and two axes (the unit square mapped onto it), the source strip, which way it faces
+  const sides = [
+    { o: [L, T], ax: v, ay: [0, h], src: px && [f ? px.x1 : px.x0, crop.sy, 1, crop.sh], n: [-1, 0] },
+    { o: [R, T], ax: v, ay: [0, h], src: px && [f ? px.x0 : px.x1, crop.sy, 1, crop.sh], n: [1, 0] },
+    { o: f ? [R, T] : [L, T], ax: [f ? -w : w, 0], ay: v, src: px && [crop.sx, px.y0, crop.sw, 1], n: [0, -1] },
+    { o: f ? [R, B] : [L, B], ax: [f ? -w : w, 0], ay: v, src: px && [crop.sx, px.y1, crop.sw, 1], n: [0, 1] },
+  ];
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(it.rot);
+  const base = ctx.getTransform();
+  for (const side of sides) {
+    ctx.setTransform(base);
+    ctx.transform(side.ax[0], side.ax[1], side.ay[0], side.ay[1], side.o[0], side.o[1]);
+    if (side.src) {
+      ctx.filter = pictureFilter(it);
+      ctx.drawImage(pic, ...side.src, 0, 0, 1, 1);
+      ctx.filter = 'none';
+    } else {
+      ctx.fillStyle = '#cfcfcf';
+      ctx.fillRect(0, 0, 1, 1);
+    }
+    const facing = side.n[0] * light[0] + side.n[1] * light[1]; // 1 full in the light, -1 turned away
+    ctx.fillStyle = '#000000';
+    ctx.globalAlpha = 0.28 - 0.2 * facing; // from 0.08 (lit) to 0.48 (in shade)
+    ctx.fillRect(0, 0, 1, 1);
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
 }
 
 // a text item's window as a canvas (its own, kept for the next draw): its letters in it, on `ground` (a colour) or clear

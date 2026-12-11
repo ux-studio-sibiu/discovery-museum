@@ -1,19 +1,18 @@
 // Undo and redo for brush strokes (the main page). A step is one stroke, from press to release, with what it set off:
-// the pictures it filled in, a wall it turned to another variant, the people it let in. For each zone the stroke
-// painted, the step keeps the zone's canvases (its paint layer, its touches, its base) as they were, cut to the part
-// the stroke and its fills reached (the whole zone's box when the wall turned), and the page's own state (readState:
-// the ink, the people, the found pictures, the variants). Undo puts that back; what it replaces is kept for redo,
+// the pictures it filled in, the people it let in. For each zone the stroke painted, the step keeps the zone's
+// canvases (its paint layer, its base) as they were, cut to the part the stroke and its fills reached, and the page's
+// own state (readState: the ink, the people, the found pictures). Undo puts that back; what it replaces is kept for redo,
 // read at that moment (fills still running are finished first, so the redo has them whole).
 //
 //   const history = createStrokeHistory({ limit, layersOf, setBase, settle, readState, writeState, onChange });
 //   history.begin()                 // a stroke starts
 //   history.touch(id, box)          // before its first dab in zone id (box: the zone's box on the canvas)
 //   history.grow(id, rect)          // a dab laid, or a fill started, there
-//   history.end(turnedIds)          // the stroke done (its reveals and turns made): kept as a step, if it painted
+//   history.end()                   // the stroke done (its reveals made): kept as a step, if it painted
 //   history.undo() / redo()         // false when there is nothing to take back / bring back
 //   history.reset()                 // gone: another room, the walls cleared, the window resized
 //
-// layersOf(id) -> { layer, touch, base? } the zone's canvases as they are; setBase(id, on) makes or drops its base;
+// layersOf(id) -> { layer, base? } the zone's canvases as they are; setBase(id, on) makes or drops its base;
 // settle(id?) finishes the fills running (in that zone, or all); onChange() when undo / redo become (un)available.
 
 const area = r => r.w > 0 && r.h > 0;
@@ -39,8 +38,8 @@ export function createStrokeHistory({ limit = 20, layersOf, setBase, settle, rea
   let past = [], future = [];
   let step = null; // the stroke under way: { state, zones: Map id -> { box, reach, before } }
 
-  // the zone's canvases cut to r: { layer, touch, base (null: it has none) }
-  const read = (id, r) => { const l = layersOf(id); return { layer: cut(l.layer, r), touch: cut(l.touch, r), base: l.base ? cut(l.base, r) : null }; };
+  // the zone's canvases cut to r: { layer, base (null: it has none) }
+  const read = (id, r) => { const l = layersOf(id); return { layer: cut(l.layer, r), base: l.base ? cut(l.base, r) : null }; };
   const apply = (s, which) => {
     for (const [id, z] of s.zones) {
       const imgs = z[which];
@@ -48,7 +47,6 @@ export function createStrokeHistory({ limit = 20, layersOf, setBase, settle, rea
       const l = layersOf(id);
       if (!l) continue; // the zone was deleted since
       put(l.layer, imgs.layer, z.rect);
-      put(l.touch, imgs.touch, z.rect);
       if (imgs.base) put(setBase(id, true), imgs.base, z.rect);
       else setBase(id, false);
     }
@@ -71,26 +69,23 @@ export function createStrokeHistory({ limit = 20, layersOf, setBase, settle, rea
       const z = step?.zones.get(id);
       if (z) z.reach = union(z.reach, rect);
     },
-    end(turned = []) {
+    end() {
       const s = step;
       step = null;
       if (!s) return;
       for (const [id, z] of [...s.zones]) {
-        // the part it reached, inside the zone's box; all of it when the wall turned (its layers moved)
+        // the part it reached, inside the zone's box
         const b = z.box;
-        let r = b;
-        if (!turned.includes(id)) {
-          if (!z.reach) { s.zones.delete(id); continue; }
-          const p = pixels(z.reach, b.x + b.w, b.y + b.h);
-          r = { x: Math.max(p.x, b.x), y: Math.max(p.y, b.y) };
-          r.w = Math.min(p.x + p.w, b.x + b.w) - r.x;
-          r.h = Math.min(p.y + p.h, b.y + b.h) - r.y;
-          if (!area(r)) { s.zones.delete(id); continue; }
-        }
+        if (!z.reach) { s.zones.delete(id); continue; }
+        const p = pixels(z.reach, b.x + b.w, b.y + b.h);
+        const r = { x: Math.max(p.x, b.x), y: Math.max(p.y, b.y) };
+        r.w = Math.min(p.x + p.w, b.x + b.w) - r.x;
+        r.h = Math.min(p.y + p.h, b.y + b.h) - r.y;
+        if (!area(r)) { s.zones.delete(id); continue; }
         const from = { x: r.x - b.x, y: r.y - b.y, w: r.w, h: r.h };
         const before = z.before;
         z.rect = r;
-        z.before = { layer: cut(before.layer, from), touch: cut(before.touch, from), base: before.base ? cut(before.base, from) : null };
+        z.before = { layer: cut(before.layer, from), base: before.base ? cut(before.base, from) : null };
         delete z.box; delete z.reach;
       }
       if (!s.zones.size) return; // it painted nothing

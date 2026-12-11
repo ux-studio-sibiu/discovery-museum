@@ -23,7 +23,7 @@ import { fineTune } from './shared/fine-tune.js';
 import { foldSections } from './shared/fold.js';
 import { round4, jsonText, createSay, keepForTab } from './helpers.js';
 import { holdSpace, panDrag } from './shared/pan-view.js';
-import { variantOf, packVariants } from './variants.js';
+import { variantOf, packVariants, brushesOf } from './variants.js';
 import { ROOMS, listArt, listWallTextures, ZONES_KEY, COMPOSITIONS_KEY, PEOPLE_KEY, loadImage, loadPicture, storePicture, loadMerged, storeRoom, mergedNow, isVideo, mediaSize, tidyUploads, projectPath } from './catalog.js';
 import { textSrc, textWindow, TEXT_COLOR, TEXT_SIZE } from './text-item.js';
 import { viewOf, straighten } from './plane-view.js';
@@ -33,6 +33,7 @@ import { STAGE_HTML, PANEL_HTML } from './composer-markup.js';
 import { createRoomPreview } from './composer-preview.js';
 import { fitJpeg, downloadBlob } from './export-jpeg.js';
 import { createVariantList } from './variant-list.js';
+import { drawPalette, DOTS } from './palette.js';
 
 // mountComposer({ host, panelBody, panel, room, zone, variant, onRoom, onShow }) -> { destroy, flush, stepRoom, copyText }
 //   host        where its stage goes (a full-window layer, css/composer.css .wall-stage)
@@ -159,8 +160,15 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
   // plane top on one line, so they read as the room unfolded, a row per variant. A wall wider than the screen is shrunk
   // to fit it; more walls than fit run off to the right. That is the layout at zoom 1; the camera (below) zooms and
   // moves it.
-  const MARGIN = 32, ROW_TOP = 48, GAP = 40; // css px: round the row, above it (room for the walls' names), between walls
-  const ROW_GAP = 36; // css px: between the variants' rows (room for their names)
+  const MARGIN = 32, ROW_TOP = 24, GAP = 40; // css px: round the row, above it, between walls
+  const ROW_GAP = 20; // css px: between the variants' rows
+  // The rows' names and palettes (drawRowNames) keep the same size beside the walls in every room and at every zoom:
+  // these css px are for a row ROW_REF px high, and scale with the row's height on screen.
+  const ROW_REF = 160;
+  const NAME_W = 150; // left of the rows, for their names and palettes
+  const NAME_OFF = 50; // how far the names stand off the rows' left edge
+  const NAME_SIZE = 17.6; // the names' letters
+  const PALETTE_SIZE = 40; // the palette left of each name
   function resize() {
     dpr = Math.min(devicePixelRatio || 1, 2);
     const W = stage.clientWidth, H = stage.clientHeight;
@@ -180,13 +188,14 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     const unit = Math.min((H - TOP - MARGIN - ROW_GAP * (rows - 1)) / ((bottom - top) * rows), ...first.map(w => clear / w.view.wall.w));
     const rowW = first.reduce((sum, w) => sum + w.view.wall.w * unit, 0) + GAP * (first.length - 1);
     const rowH = (bottom - top) * unit;
-    const fits = rowW + MARGIN * 2 <= W;
+    const nameW = NAME_W * rowH / ROW_REF; // the names' room, as high rows have larger names
+    const fits = rowW + nameW + MARGIN * 2 <= W;
     const y = TOP + (H - TOP - MARGIN - rowH * rows - ROW_GAP * (rows - 1)) / 2;
     // the preview centred over the rows
-    const cx = fits ? W / 2 : MARGIN + rowW / 2;
+    const cx = fits ? W / 2 + nameW / 2 : MARGIN + nameW + rowW / 2;
     preview.place(cx, ph);
     for (let v = 0; v < rows; v++) {
-      let x = fits ? (W - rowW) / 2 : MARGIN;
+      let x = fits ? (W - rowW + nameW) / 2 : MARGIN + nameW;
       for (const f of first) {
         const w = walls.find(o => o.id === f.id && o.variant === v);
         if (!w) continue;
@@ -350,17 +359,64 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
       ctx.drawImage(g.canvas, Math.round((ox + vx0) * dpr), Math.round((oy + vy0) * dpr));
     }
 
-    // its outline, dashed, and its name above it
+    // its outline, dashed
     ctx.setTransform(dpr, 0, 0, dpr, ox * dpr, oy * dpr);
     ctx.lineWidth = 1.5;
     ctx.setLineDash([6, 4]);
     ctx.strokeStyle = isActive ? 'rgba(255, 42, 26, 0.9)' : 'rgba(255, 255, 255, 0.25)';
     ctx.stroke(zonePath);
     ctx.setLineDash([]);
-    ctx.font = '700 10px "JetBrains Mono", monospace';
-    ctx.textBaseline = 'bottom';
-    ctx.fillStyle = isActive ? '#ffffff' : 'rgba(255, 255, 255, 0.45)';
-    ctx.fillText(variantCount > 1 ? `ZONE ${w.number} · VARIANT ${w.variant + 1}` : `ZONE ${w.number}`, 0, -10);
+  }
+
+  // the rows the main page's palette offers as brushes, in order (as its roomBrushes): all but the initial state and
+  // those left off the palette, the first four (more stay unused)
+  const rowBrushes = () => brushesOf(variantCount, initialVariant, outOfPool, DOTS.length); // as the main page's dots
+  // zebra rows: every other variant's row on a slightly lighter band, the full width, from the first (the preview
+  // above stays on the dark ground), each band reaching halfway into the gaps round its row
+  function drawRowBands() {
+    const gap = ROW_GAP * cam.zoom / 2;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+    for (let v = 0; v < variantCount; v += 2) {
+      const row = walls.filter(w => w.variant === v);
+      if (!row.length) continue;
+      const y0 = Math.min(...row.map(w => w.layout.oy)), y1 = Math.max(...row.map(w => w.layout.oy + w.view.wall.h * w.layout.unit));
+      ctx.fillRect(0, y0 - gap, canvas.width / dpr, y1 - y0 + gap * 2);
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  // the text cut to fit max css px in the current font, with an ellipsis where it was cut
+  function clipText(text, max) {
+    if (ctx.measureText(text).width <= max) return text;
+    let n = text.length;
+    while (n > 0 && ctx.measureText(text.slice(0, n).trimEnd() + '…').width > max) n--;
+    return n ? text.slice(0, n).trimEnd() + '…' : '';
+  }
+  // each row's name, large (no longer than the row is high: cut with an ellipsis), turned to run up its left side and centred on it; the edited row's white
+  function drawRowNames() {
+    const brushes = rowBrushes();
+    for (let v = 0; v < variantCount; v++) {
+      const row = walls.filter(w => w.variant === v);
+      if (!row.length) continue;
+      const x = Math.min(...row.map(w => w.layout.ox));
+      const y0 = Math.min(...row.map(w => w.layout.oy)), y1 = Math.max(...row.map(w => w.layout.oy + w.view.wall.h * w.layout.unit));
+      const k = (y1 - y0) / ROW_REF; // the row's height on screen, against the reference: zoom and room alike
+      const size = NAME_SIZE * k;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.translate(x - (NAME_OFF + NAME_SIZE * 0.5) * k, (y0 + y1) / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.font = `700 ${size}px "JetBrains Mono", monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = active?.variant === v ? '#ffffff' : 'rgba(255, 255, 255, 0.45)';
+      ctx.fillText(clipText(variantName(v), y1 - y0), 0, 0);
+      // its brush on the main page's palette: that dot lit (none for a row that isn't a brush); the initial state has none
+      if (v === initialVariant) continue;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawPalette(ctx, x - (NAME_OFF + NAME_SIZE + 10 + PALETTE_SIZE / 2) * k, (y0 + y1) / 2, PALETTE_SIZE * k, { count: brushes.length, lit: brushes.indexOf(v) });
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.textAlign = 'start';
   }
 
   // ---- the room's preview, above the rows (composer-preview.js) ----
@@ -375,8 +431,10 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     if (!view) return;
     preview.draw();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    drawRowBands();
     for (const w of walls) if (w !== active) drawWall(w, false);
     drawWall(active, true);
+    drawRowNames();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     // the edited zone's corners: round handles, dragged to fit the outline to the wall's edges
@@ -517,9 +575,26 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
   // The initial state (the checked row, always the first, or none: -1): the variant the main page shows when the room opens, never turned
   // back to while painting. Kept with every zone of the room (initial: its row number, from 0).
   let initialVariant = -1;
-  // The variants left out of the cycle (their row numbers, from 0): the main page never picks them, at the start
-  // or while painting. Every variant is in it unless taken out. Kept with every zone of the room (skip).
+  // The variants left off the palette (their row numbers, from 0): the main page never starts a wall on them, and
+  // offers no brush for them. Every variant is on it unless taken off. Kept with every zone of the room (skip).
   let outOfPool = new Set();
+  // A row's name: its own (kept as name in the composition of each of its walls), else "initial" for the initial
+  // state and "variant n" for the others, counted without the initial state (as the main page's palette counts them).
+  function variantName(v) {
+    const own = (active?.variant === v ? comp : walls.find(w => w.variant === v)?.comp)?.name;
+    if (own) return own;
+    if (v === initialVariant) return 'initial';
+    return `variant ${v + 1 - (initialVariant >= 0 && initialVariant < v ? 1 : 0)}`;
+  }
+  // renamed in the panel: every wall of the row; an empty name gives it back its own
+  function renameVariant(v, name) {
+    const comps = new Set(walls.filter(w => w.variant === v).map(w => w.comp));
+    if (active?.variant === v) comps.add(comp);
+    for (const c of comps) if (name) c.name = name; else delete c.name;
+    showVariants();
+    render();
+    store();
+  }
   function newWall(z, number, variant, comp) {
     return { zone: z, id: z.id, number, variant, comp, layout: { unit: 1, ox: 0, oy: 0 }, history: { past: [], future: [] } };
   }
@@ -527,13 +602,14 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
   // the panel's list: a row per variant, the edited one picked (variant-list.js); what its rows ask for is done here
   const variantRows = createVariantList({
     list: panel.querySelector('.variant-list'), signal,
-    state: () => ({ count: variantCount, picked: active?.variant ?? -1, initial: initialVariant, out: outOfPool }),
+    state: () => ({ count: variantCount, picked: active?.variant ?? -1, initial: initialVariant, out: outOfPool, names: Array.from({ length: variantCount }, (_, v) => variantName(v)) }),
     on: {
       pick: v => pickVariant(v),
+      rename: (v, name) => renameVariant(v, name),
       duplicate: v => addVariant(v),
       // the initial state: taken off, or this row moved to the top as it
       initial(v, isInitial) {
-        if (isInitial) { initialVariant = -1; showVariants(); store(); say('No initial state: each wall starts with its first variant'); return; }
+        if (isInitial) { initialVariant = -1; showVariants(); render(); store(); say('No initial state: each wall starts with its first variant'); return; }
         moveVariantFirst(v);
         initialVariant = 0;
         showVariants();
@@ -543,8 +619,9 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
       out(v, isOut) {
         if (isOut) outOfPool.delete(v); else outOfPool.add(v);
         showVariants();
+        render(); // the rows' palettes
         store();
-        say(isOut ? `Variant ${v + 1} back in the cycle` : `Variant ${v + 1} left out of the cycle`);
+        say(isOut ? `${variantName(v)} no longer ignored` : `${variantName(v)} ignored: no brush`);
       },
       remove: v => removeVariant(v),
       move(from, to) {
@@ -568,6 +645,7 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     for (const f of walls.filter(w => w.variant === 0)) {
       const source = from >= 0 ? walls.find(w => w.id === f.id && w.variant === from)?.comp : null;
       const w = newWall(f.zone, f.number, v, source ? structuredClone(source) : { items: [] });
+      delete w.comp.name; // a row of its own: its own name
       Object.assign(w, { view: f.view, photo: f.photo });
       walls.push(w);
     }
@@ -662,6 +740,20 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     render();
   }
 
+  // a square picture tile (the pictures to hang, to put in a picture's place, the wall textures): the picture itself,
+  // named by its title, its folder and address kept on it for the filters and the picked mark
+  function imageTile(src, title, onClick, folder) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'image-tile';
+    b.dataset.src = src;
+    if (folder) b.dataset.folder = folder;
+    b.title = title;
+    b.setAttribute('aria-label', title);
+    b.style.backgroundImage = `url("${src}")`;
+    b.addEventListener('click', onClick);
+    return b;
+  }
   // a tile for every picture in the art folder and its painters' folders, as read when the page loads (catalog.js
   // listArt). The folder filter in the header shows one folder's tiles (all: every one; the action tiles always),
   // kept for the tab.
@@ -683,18 +775,29 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     };
     keepForTab(filter, FOLDER_KEY); // once its folders are in
     filter.addEventListener('change', show);
-    for (const a of art) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'image-tile';
-      b.dataset.folder = folderOf(a.src);
-      b.title = `Hang ${a.name}`;
-      b.setAttribute('aria-label', `Hang ${a.name}`);
-      b.style.backgroundImage = `url("${a.src}")`;
-      b.addEventListener('click', () => addPicture(a.src));
-      picker.insertBefore(b, firstAction);
-    }
+    for (const a of art) picker.insertBefore(imageTile(a.src, `Hang ${a.name}`, () => addPicture(a.src), folderOf(a.src)), firstAction);
     show();
+    // the same pictures in the drop-down under a picture's thumb, to put in its place; its filter kept as the add
+    // section's (either changed, both follow)
+    const grid = picPop.querySelector('.texture-grid');
+    const picFolder = byId('picFolder');
+    for (const o of filter.options) if (o.value) picFolder.append(o.cloneNode(true));
+    const showPop = () => {
+      for (const t of grid.children) t.hidden = !!picFolder.value && t.dataset.folder !== picFolder.value;
+    };
+    picFolder.addEventListener('change', () => {
+      filter.value = picFolder.value;
+      filter.dispatchEvent(new Event('change', { bubbles: true }));
+      showPop();
+    });
+    picPop.addEventListener('beforetoggle', e => {
+      if (e.newState !== 'open') return;
+      picFolder.value = filter.value;
+      showPop();
+      const now = comp ? itemOf(selected)?.src : null; // no wall open: nothing to mark
+      for (const t of grid.children) t.classList.toggle('is-picked', t.dataset.src === now);
+    });
+    for (const a of art) grid.append(imageTile(a.src, a.name, () => { picPop.hidePopover(); replacePicture(a.src); }, folderOf(a.src)));
   }
 
   // a text: hung as a picture is (plain, straight on the wall, at first), its window fitting it (text-item.js)
@@ -758,7 +861,8 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     if (out) out.textContent = value;
   }
   // a picture control's value as its row shows it
-  const shown = (key, v) => key === 'shadow' || key === 'zoom' || key === 'brightness' || key === 'contrast' ? Number(v).toFixed(2) : String(v);
+  const ADJUSTS = ['brightness', 'contrast', 'saturation', 'hue']; // the colour drop-down's four (0: as it is)
+  const shown = (key, v) => key === 'shadow' || key === 'zoom' || key === 'brightness' || key === 'contrast' || key === 'saturation' ? Number(v).toFixed(2) : String(v);
   function showItem() {
     const it = itemOf(selected);
     itemGroup.classList.toggle('has-item', !!it);
@@ -778,8 +882,8 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
       control('text-color').value = it.textColor || TEXT_COLOR;
     }
     const values = {
-      frame: Math.round(it.frame.w * st * 2) / 2, mat: Math.round(it.mat.w * st * 2) / 2,
-      shadow: it.shadow, brightness: it.brightness ?? 0, contrast: it.contrast ?? 0,
+      frame: Math.round(it.frame.w * st * 2) / 2, mat: Math.round(it.mat.w * st * 2) / 2, depth: Math.round((it.depth || 0) * st * 2) / 2,
+      shadow: it.shadow, brightness: it.brightness ?? 0, contrast: it.contrast ?? 0, saturation: it.saturation ?? 0, hue: it.hue ?? 0,
     };
     for (const [key, v] of Object.entries(values)) {
       const input = control(key);
@@ -787,9 +891,11 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
       setOutput(input, shown(key, v));
     }
     control('shadow-dir').value = Math.round(it.shadowDir ?? SHADOW_DIR); // no row of its own: the dial shows it
+    control('depth-dir').value = it.depthDir == null ? -1 : Math.round(it.depthDir);
+    adjustPick.classList.toggle('has-adjust', ADJUSTS.some(k => it[k]));
     control('frame-color').value = it.frame.color;
     control('mat-color').value = it.mat.color;
-    control('visible').checked = !!it.visible;
+    control('interactive').checked = it.interactive !== false;
     control('multiply').checked = it.blend !== 'normal';
     const zoomInput = control('zoom');
     zoomInput.value = it.crop?.zoom ?? 1;
@@ -813,6 +919,9 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     return c.toDataURL('image/jpeg', 0.8);
   }
   const picRandom = byId('picRandom');
+  const picPop = byId('picPop');
+  const adjustPick = byId('adjustPick');
+  byId('picUploadButton').addEventListener('click', () => byId('picReplace').click());
   async function replacePicture(src, file) {
     const it = itemOf(selected);
     if (!it) return;
@@ -871,6 +980,7 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     const paper = it.mount === 'paper' || plain;
     itemGroup.classList.toggle('is-paper', it.mount === 'paper');
     itemGroup.classList.toggle('is-plain', plain);
+    itemGroup.classList.toggle('is-canvas', it.mount === 'canvas');
     control('mount').value = it.mount || 'mat';
     const edge = it.edge ?? (plain ? 0 : 1); // 0: none
     for (const r of panel.querySelectorAll('[data-key="edge"]')) r.checked = Number(r.value) === edge;
@@ -888,6 +998,7 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     begin();
     for (const it of items) applyTo(it, input);
     if (input.type === 'range' && !input.hidden) setOutput(input, shown(input.dataset.key, parseFloat(input.value)));
+    adjustPick.classList.toggle('has-adjust', ADJUSTS.some(k => itemOf(selected)?.[k])); // its swatch in colour while any is set
     render();
     clearTimeout(restTimer);
     restTimer = setTimeout(commit, 500);
@@ -911,8 +1022,10 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
       case 'text-color': it.textColor = input.value; textChanged(it); break;
       case 'frame': case 'mat': setBorder(input.dataset.key, v / st); break;
       case 'shadow': it.shadow = v; break;
-      case 'brightness': case 'contrast': if (v) it[input.dataset.key] = v; else delete it[input.dataset.key]; break; // 0: as it is, nothing kept
+      case 'depth': it.depth = v / st; break; // a canvas's thickness
+      case 'brightness': case 'contrast': case 'saturation': case 'hue': if (v) it[input.dataset.key] = v; else delete it[input.dataset.key]; break; // 0: as it is, nothing kept
       case 'shadow-dir': it.shadowDir = v % 360; break;
+      case 'depth-dir': if (v < 0) delete it.depthDir; else it.depthDir = v % 360; break; // -1: auto
       case 'frame-color': it.frame.color = input.value; break;
       case 'mat-color': it.mat.color = input.value; break;
       case 'mount': {
@@ -924,9 +1037,23 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
         // Plain, straight on the wall: the frame and mat go (their widths kept aside, frameW / matW), the picture's
         // window keeping its size; a paper margin can then be set again, white like paper's. From paper it keeps its
         // torn edge; from a passe-partout it has none. Leaving plain brings the mat back first, unless a margin was set.
+        // Canvas: printed on a stretched canvas, nothing round it (the frame and mat kept aside, as plain), standing
+        // CANVAS_DEPTH off the wall (its thickness slider), white under a text, with its shadow. Leaving it, it lies
+        // flat again (depth 0) and the mat comes back as from plain.
+        const CANVAS_DEPTH = 4 / st;
         const was = it.mount || 'mat';
-        if (it.mount === 'plain') { if (!(it.mat.w > 0)) setBorder('mat', it.matW ?? 0); delete it.matW; delete it.mount; }
-        if (input.value === 'plain') {
+        if (it.mount === 'plain' || it.mount === 'canvas') { if (!(it.mat.w > 0)) setBorder('mat', it.matW ?? 0); delete it.matW; delete it.mount; it.depth = 0; }
+        if (input.value === 'canvas') {
+          if (it.mat.w > 0) it.matW = it.mat.w;
+          if (it.frame.w > 0) it.frameW = it.frame.w;
+          setBorder('mat', 0);
+          setBorder('frame', 0);
+          it.mount = 'canvas';
+          it.depth = CANVAS_DEPTH;
+          if (it.mat.color.toLowerCase() === '#f4f1ea') it.mat.color = '#ffffff';
+          delete it.edge;
+          if (!(it.shadow > 0)) it.shadow = 0.5;
+        } else if (input.value === 'plain') {
           if (it.mat.w > 0) it.matW = it.mat.w;
           if (it.frame.w > 0) it.frameW = it.frame.w;
           setBorder('mat', 0);
@@ -951,6 +1078,8 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
           control(part).value = Math.round(it[part].w * st * 2) / 2;
           setOutput(control(part), control(part).value);
         }
+        control('depth').value = Math.round((it.depth || 0) * st * 2) / 2;
+        setOutput(control('depth'), control('depth').value);
         control('mat-color').value = it.mat.color;
         control('shadow').value = it.shadow;
         setOutput(control('shadow'), shown('shadow', it.shadow));
@@ -959,7 +1088,7 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
         break;
       }
       case 'edge': it.edge = Number(input.value); break; // 0: none, kept as 0 (paper with no edge saved tears with 1)
-      case 'visible': if (input.checked) it.visible = true; else delete it.visible; break;
+      case 'interactive': if (input.checked) delete it.interactive; else it.interactive = false; break; // absent: opens on a click
       case 'multiply': if (input.checked) delete it.blend; else it.blend = 'normal'; break;
       case 'zoom': setZoom(it, v); break;
     }
@@ -990,6 +1119,27 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     showItem();
     render();
   }
+  // fit to the picture: each picked picture's window given its picture's proportions, keeping its area and its middle
+  // (frame and mat round it as they were), the whole picture shown (no crop). A text fits its words already.
+  byId('itemFit').addEventListener('click', () => {
+    const items = pickedItems().filter(it => it.text == null && images.get(it.src));
+    if (!items.length) return;
+    begin();
+    for (const it of items) {
+      const [iw, ih] = mediaSize(images.get(it.src));
+      if (!iw || !ih) continue;
+      const { hw, hh } = windowOf(it);
+      const area = hw * hh, aspect = iw / ih;
+      const nh = Math.sqrt(area / aspect), nw = nh * aspect;
+      const b = it.frame.w + it.mat.w;
+      it.w = nw * 2 + b * 2;
+      it.h = nh * 2 + b * 2;
+      delete it.crop;
+    }
+    commit();
+    showItem();
+    render();
+  });
   byId('itemBack').addEventListener('click', () => restack(-1));
   byId('itemFront').addEventListener('click', () => restack(1));
   byId('itemCopy').addEventListener('click', () => {
@@ -1158,34 +1308,42 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
   const bgPop = byId('bgPop');
   async function buildTextures() {
     const grid = bgPop.querySelector('.texture-grid');
-    for (const t of await listWallTextures()) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'image-tile';
-      b.dataset.src = t.src;
-      b.title = b.ariaLabel = `Cover the wall with ${t.name}`;
-      b.style.backgroundImage = `url("${t.src}")`;
-      b.addEventListener('click', () => { bgPop.hidePopover(); if (comp) setBackground(t.src); });
-      grid.append(b);
-    }
+    for (const t of await listWallTextures()) grid.append(imageTile(t.src, `Cover the wall with ${t.name}`, () => { bgPop.hidePopover(); if (comp) setBackground(t.src); }));
     showBackground(); // the wall's own texture marked
   }
   buildTextures();
-  // A drop-down under its button (the Photo button's textures), its left edge on the button's,
-  // moved left and up as far as it takes to stay in the window; in the top layer so the panel's scroll can't clip it.
-  // Placed once it is open: closed, it has no size. The button is drawn pressed while it is open.
-  function dropDown(pop, button) {
+  // Every drop-down (a popover: the textures, the pictures, the colour, the dials) under its button: its left edge on
+  // the button's (end: its right edge on the button's), above the button when there is no room below, then moved as
+  // far as it takes to stay in the window. In the top layer, so the panel's scroll can't clip it. Placed once it is
+  // open (closed, it has no size), then onOpen. The button is drawn pressed while it is open.
+  function dropDown(pop, button, { end = false, onOpen } = {}) {
     pop.addEventListener('toggle', e => {
-      button.classList.toggle('is-open', e.newState === 'open');
-      button.setAttribute('aria-expanded', e.newState === 'open');
-      if (e.newState !== 'open') return;
-      const box = button.getBoundingClientRect();
-      pop.style.left = `${Math.max(8, Math.min(box.left, innerWidth - pop.offsetWidth - 8))}px`;
-      pop.style.top = `${Math.max(8, Math.min(box.bottom + 4, innerHeight - pop.offsetHeight - 8))}px`;
+      const open = e.newState === 'open';
+      button.classList.toggle('is-open', open);
+      button.setAttribute('aria-expanded', open);
+      if (!open) return;
+      const box = button.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+      const left = end ? box.right - w : box.left;
+      const top = box.bottom + 4 + h > innerHeight - 8 ? box.top - 4 - h : box.bottom + 4;
+      pop.style.left = `${Math.max(8, Math.min(left, innerWidth - w - 8))}px`;
+      pop.style.top = `${Math.max(8, Math.min(top, innerHeight - h - 8))}px`;
+      onOpen?.();
     });
     pop.addEventListener('keydown', e => e.stopPropagation()); // its keys stay its own (Esc closes it), not the wall's
   }
   dropDown(bgPop, bgPick);
+  dropDown(picPop, picThumb);
+  // the colour adjustments' drop-down; its Reset puts all four back to 0 for the picked pictures, one undo step
+  dropDown(byId('adjustPop'), adjustPick);
+  byId('adjustReset').addEventListener('click', () => {
+    const items = pickedItems();
+    if (!items.length) return;
+    begin();
+    for (const it of items) for (const k of ADJUSTS) delete it[k];
+    commit();
+    showItem();
+    render();
+  });
   // the +: a photo of your own
   const bgUpload = byId('bgUpload');
   byId('bgUploadButton').addEventListener('click', () => bgUpload.click());
@@ -1745,55 +1903,82 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
   // falls (clockwise from up), its distance from the middle the shadow's strength. It sets the shadow slider and the
   // hidden direction one, so the picture, the panel and undo follow as if they were dragged. Shift snaps to 15
   // degrees. A click outside or Esc closes it (a popover). ----
-  const shadowPop = byId('shadowPop');
-  const shadowCog = byId('shadowDial');
-  const dial = shadowPop.querySelector('.dial');
+  // The thickness dial (a canvas's): the same, its knob's angle where the sides show (depthDir), its distance the
+  // thickness (the depth slider, 0 to its max). Double-click: auto, the sides following the photographer's place;
+  // the knob then shows where that puts them.
   const KNOB_INSET = 4; // the knob's reach stops this far inside the ring
-  function showDial() {
-    const dir = Number(control('shadow-dir').value), strength = Number(control('shadow').value);
-    const a = (dir * Math.PI) / 180, r = dial.clientWidth / 2 - KNOB_INSET;
-    const dx = Math.sin(a), dy = -Math.cos(a);
-    shadowPop.querySelector('.dial-knob').style.transform = `translate(${dx * r * strength}px, ${dy * r * strength}px)`;
-    const sh = shadowPop.querySelector('.dial-shadow');
-    sh.style.transform = `translate(${dx * 10 * strength}px, ${dy * 10 * strength}px)`;
-    sh.style.opacity = Math.min(1, strength) * 0.6;
-    shadowPop.querySelector('.dial-dir').textContent = `${Math.round(dir)}°`;
-    shadowPop.querySelector('.dial-strength').textContent = strength.toFixed(2);
-  }
   function setSlider(input, v) {
     input.value = v;
     input.dispatchEvent(new Event('input', { bubbles: true }));
   }
-  function dialTo(e) {
-    const box = dial.getBoundingClientRect();
-    const x = e.clientX - (box.left + box.width / 2), y = e.clientY - (box.top + box.height / 2);
-    let dir = ((Math.atan2(x, -y) * 180) / Math.PI + 360) % 360;
-    if (e.shiftKey) dir = (Math.round(dir / 15) * 15) % 360;
-    const strength = Math.min(1, Math.hypot(x, y) / (box.width / 2 - KNOB_INSET));
-    setSlider(control('shadow-dir'), Math.round(dir));
-    setSlider(control('shadow'), Math.round(strength / 0.05) * 0.05);
-    showDial();
+  // one dial: its popover, its cog, how it reads (dir, degrees, or null; amount 0 to 1), sets and labels its values
+  function makeDial(pop, cog, { read, write, label, paint, commit }) {
+    const dial = pop.querySelector('.dial');
+    const show = () => {
+      const { dir, amount } = read();
+      const a = (dir * Math.PI) / 180, r = dial.clientWidth / 2 - KNOB_INSET;
+      const dx = Math.sin(a), dy = -Math.cos(a);
+      pop.querySelector('.dial-knob').style.transform = `translate(${dx * r * amount}px, ${dy * r * amount}px)`;
+      paint(pop, dx, dy, amount);
+      const [d, s] = label(dir, amount);
+      pop.querySelector('.dial-dir').textContent = d;
+      pop.querySelector('.dial-strength').textContent = s;
+    };
+    const to = e => {
+      const box = dial.getBoundingClientRect();
+      const x = e.clientX - (box.left + box.width / 2), y = e.clientY - (box.top + box.height / 2);
+      let dir = ((Math.atan2(x, -y) * 180) / Math.PI + 360) % 360;
+      if (e.shiftKey) dir = (Math.round(dir / 15) * 15) % 360;
+      write(Math.round(dir), Math.min(1, Math.hypot(x, y) / (box.width / 2 - KNOB_INSET)));
+      show();
+    };
+    dial.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      dial.setPointerCapture(e.pointerId);
+      to(e);
+    });
+    dial.addEventListener('pointermove', e => { if (dial.hasPointerCapture(e.pointerId)) to(e); });
+    dial.addEventListener('pointerup', commit); // one undo step
+    // dropping down under the cog, its right edge on the cog's; the knob placed once it is open (before, the dial
+    // has no size to place it by)
+    dropDown(pop, cog, { end: true, onOpen: show });
+    return { dial, show };
   }
-  dial.addEventListener('pointerdown', e => {
-    if (e.button !== 0) return;
-    dial.setPointerCapture(e.pointerId);
-    dialTo(e);
+  const shadowDial = makeDial(byId('shadowPop'), byId('shadowDial'), {
+    read: () => ({ dir: Number(control('shadow-dir').value), amount: Number(control('shadow').value) }),
+    write: (dir, amount) => { setSlider(control('shadow-dir'), dir); setSlider(control('shadow'), Math.round(amount / 0.05) * 0.05); },
+    label: (dir, amount) => [`${Math.round(dir)}°`, amount.toFixed(2)],
+    paint: (pop, dx, dy, amount) => {
+      const sh = pop.querySelector('.dial-shadow');
+      sh.style.transform = `translate(${dx * 10 * amount}px, ${dy * 10 * amount}px)`;
+      sh.style.opacity = Math.min(1, amount) * 0.6;
+    },
+    commit: () => control('shadow').dispatchEvent(new Event('change', { bubbles: true })),
   });
-  dial.addEventListener('pointermove', e => { if (dial.hasPointerCapture(e.pointerId)) dialTo(e); });
-  dial.addEventListener('pointerup', () => control('shadow').dispatchEvent(new Event('change', { bubbles: true }))); // one undo step
-  // dropping down under the cog, its right edge on the cog's (in the top layer, so the panel's scroll can't clip it)
-  shadowPop.addEventListener('beforetoggle', e => {
-    if (e.newState !== 'open') { shadowCog.classList.remove('is-open'); return; }
-    const box = shadowCog.getBoundingClientRect();
-    shadowPop.style.left = `${box.right}px`;
-    const up = box.bottom + 160 > innerHeight; // no room below: it opens upwards
-    shadowPop.style.top = `${up ? box.top - 4 : box.bottom + 4}px`;
-    shadowPop.style.translate = up ? '-100% -100%' : '';
-    shadowCog.classList.add('is-open');
+  const showDial = shadowDial.show;
+  const depthInput = control('depth'), depthDirInput = control('depth-dir');
+  const depthDial = makeDial(byId('depthPop'), byId('depthDial'), {
+    read: () => {
+      const amount = Number(depthInput.value) / Number(depthInput.max);
+      const kept = Number(depthDirInput.value);
+      if (kept >= 0) return { dir: kept, amount };
+      // auto: where the photographer's place puts the sides (opposite the front's offset); straight ahead, below
+      const it = itemOf(selected);
+      const [fx, fy] = it ? frontOffset({ ...it, depth: 1 }, view.foot) : [0, 0];
+      return { dir: fx || fy ? ((Math.atan2(-fx, fy) * 180) / Math.PI + 360) % 360 : 180, amount };
+    },
+    write: (dir, amount) => { setSlider(depthDirInput, dir); setSlider(depthInput, Math.round((amount * Number(depthInput.max)) / 0.5) * 0.5); },
+    label: (dir, amount) => [Number(depthDirInput.value) < 0 ? 'auto' : `${Math.round(dir)}°`, String(Math.round(amount * Number(depthInput.max) * 2) / 2)],
+    paint: (pop, dx, dy, amount) => {
+      pop.querySelector('.dial-side').style.transform = `translate(${dx * 10 * amount}px, ${dy * 10 * amount}px)`;
+    },
+    commit: () => depthInput.dispatchEvent(new Event('change', { bubbles: true })),
   });
-  // the knob placed once it is open: before, the dial has no size to place it by (it sat in the middle)
-  shadowPop.addEventListener('toggle', e => { if (e.newState === 'open') showDial(); });
-  shadowPop.addEventListener('keydown', e => e.stopPropagation()); // its keys stay its own (Esc closes it), not the wall's
+  depthDial.dial.addEventListener('dblclick', () => {
+    setSlider(depthDirInput, -1);
+    depthInput.dispatchEvent(new Event('change', { bubbles: true }));
+    depthDial.show();
+  });
 
   // ---- start ----
   loadEdges().then(render); // the torn edges, for pictures mounted on paper

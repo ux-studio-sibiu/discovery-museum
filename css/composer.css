@@ -143,6 +143,8 @@
    two overlapping squares, the one that ends up on top solid. To front: the front one solid over an outlined back
    one; to back: the back one solid, behind an outlined front one. */
 [data-mark="to-front"] { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M1 1H12V12H1Z M2.5 2.5V10.5H10.5V2.5Z M8 8H19V19H8Z'/%3E%3C/svg%3E"); }
+/* fit to the picture (its window given the picture's proportions): a picture between four corner marks */
+[data-mark="fit-picture"] { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M1 1H7V2.5H2.5V7H1Z M19 1V7H17.5V2.5H13V1Z M1 19V13H2.5V17.5H7V19Z M19 19H13V17.5H17.5V13H19Z M5 6.5H15V13.5H5Z'/%3E%3C/svg%3E"); }
 [data-mark="to-back"] { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M1 1H12V6.5H6.5V12H1Z M8 8H19V19H8Z M9.5 9.5V17.5H17.5V9.5Z'/%3E%3C/svg%3E"); }
 
 .composer-body :is(.btnrow button, .uploadbtn) { border-width: 2px; }
@@ -156,6 +158,10 @@
 .item-group.is-plain :is(.frame-row, .shadow-row) { display: none; }
 /* plain: its paper margin (the mat row) and its torn edge, "none" among them, as paper has them */
 .item-group.is-plain .edge-row { display: flex; }
+/* canvas: on a stretched canvas, nothing round it; only its thickness and its shadow */
+.item-group .depth-row { display: none; }
+.item-group.is-canvas .depth-row { display: flex; }
+.item-group.is-canvas :is(.frame-row, .mat-row) { display: none; }
 .edge-chips label { min-width: 26px; justify-content: center; }
 
 /* the wall's background: one button for the wall texture, its thumbnail at its start (a hatched square while there
@@ -177,12 +183,39 @@
   #bgRemove[hidden] { display: none; }
 }
 .bg-option[hidden] { display: none; }
-/* the wall textures, dropping down under the Photo button (composer.js): square tiles as the pictures to hang, the
-   wall's own one outlined. A popover, so it sits over everything, framed as the shadow dial. */
-.bg-pop {
-  position: fixed; inset: auto; margin: 0; padding: 8px; width: 528px; max-height: min(520px, 100vh - 16px); overflow: auto; /* tiles about 126px */
+/* the picture's colour: a button dropping down brightness, contrast, saturation and hue, its swatch a colour wheel,
+   filled once any of them is set */
+.adjust-row {
+  .adjust-pick { flex: 1 1 auto; justify-content: flex-start; gap: 8px; padding-left: 2px; margin: 0; }
+  .adjust-pick.is-open { background: var(--ink); color: var(--bg); }
+  .adjust-swatch {
+    flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1px solid currentColor;
+    background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); filter: grayscale(1) opacity(.5);
+  }
+  .adjust-pick.has-adjust .adjust-swatch { filter: none; }
+}
+.adjust-pop {
+  width: 300px; padding: 8px;
+  .row { display: flex; align-items: center; }
+  .btnrow { display: flex; justify-content: flex-end; margin-top: 6px; }
+  .btnrow .uploadbtn { flex: none; width: auto; padding: 0 12px; margin: 0; }
+}
+/* the pictures to put in a picture's place: as the wall textures, a folder filter above them */
+.pic-pop {
+  .pop-head { display: flex; justify-content: flex-end; margin: 0 0 8px; }
+  .pop-head select { width: auto; height: 20px; padding: 0 20px 0 6px; font: 400 11px var(--ui-mono); }
+  .image-tile[hidden] { display: none; }
+}
+/* Every drop-down (composer.js dropDown): a popover, so it sits over everything, placed under its button by script */
+.drop-pop {
+  position: fixed; inset: auto; margin: 0;
   background: var(--bg); color: var(--ink); border: 2px solid var(--ink);
   outline: 2px solid #ffffff; /* the white ring outside the black edge, on the dark stage */
+}
+/* the wall textures and the pictures to put in a picture's place: square tiles as the pictures to hang, the one in
+   use outlined */
+.tile-pop {
+  padding: 8px; width: 528px; max-height: min(520px, 100vh - 16px); overflow: auto; /* tiles about 126px */
   .texture-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .image-tile {
     aspect-ratio: 1; height: auto; min-width: 0; padding: 0;
@@ -200,7 +233,9 @@
     background: var(--wash) center / cover no-repeat;
   }
   .pic-thumb:hover { outline: 2px solid var(--ink); outline-offset: 1px; }
-  .pic-thumb:has(:focus-visible) { outline: 2px dashed var(--ink); outline-offset: 1px; }
+  .pic-thumb { padding: 0; min-width: 0; }
+  .pic-thumb:focus-visible { outline: 2px dashed var(--ink); outline-offset: 1px; }
+  .pic-thumb.is-open { outline: 2px solid var(--ink); outline-offset: 1px; }
   #picRandom.is-loading { cursor: progress; opacity: .5; }
 }
 
@@ -217,14 +252,11 @@
 /* the cog open: drawn pressed, as the zone rows' tools */
 .composer-body .row > .row-cog.is-open { background: var(--ink); color: var(--bg); }
 
-/* The shadow dial (composer.js), dropping down under the shadow row's cog, its right edge on the cog's: a ring with
-   the picture in its middle and its shadow falling the knob's way; the knob's angle is the direction, its distance
-   from the middle the strength. A popover, so it sits over everything. */
-.shadow-pop {
-  position: fixed; inset: auto; margin: 0; padding: 8px 8px 6px;
-  translate: -100% 0;
-  background: var(--bg); color: var(--ink); border: 2px solid var(--ink);
-  outline: 2px solid #ffffff; /* the white ring outside the black edge, on the dark stage */
+/* The dials (composer.js makeDial: the shadow, a canvas's thickness), dropping down under their row's cog, the right
+   edges on the cog's: a ring with the picture in its middle and its shadow (or side) falling the knob's way; the
+   knob's angle is the direction, its distance from the middle the strength (or thickness). */
+.dial-pop {
+  padding: 8px 8px 6px;
   font: 700 9px var(--ui-mono); letter-spacing: .1em; text-transform: uppercase;
 
   .dial {
@@ -245,6 +277,8 @@
   }
   .dial-picture { background: var(--wash); border: 3px solid var(--ink); box-sizing: border-box; }
   .dial-shadow { background: #000000; filter: blur(3px); }
+  /* the thickness dial: the canvas's side, swept out from under the picture the knob's way */
+  .dial-side { position: absolute; left: 50%; top: 50%; z-index: 1; width: 28px; height: 34px; margin: -17px 0 0 -14px; background: var(--muted); pointer-events: none; }
   .dial-knob {
     position: absolute; left: 50%; top: 50%; z-index: 2;
     width: 10px; height: 10px; margin: -5px 0 0 -5px;
@@ -263,6 +297,15 @@
   .zone-row.is-dragged { outline: 1px dashed currentColor; outline-offset: -2px; }
   .zone-row.is-drop-above { box-shadow: inset 0 2px 0 var(--ink); }
   .zone-row.is-drop-below { box-shadow: inset 0 -2px 0 var(--ink); }
+  /* the picked row's name being renamed (variant-list.js editName): a white field in the name's place on the inverted
+     row, so it reads as editable, its caret blinking and its selection blue */
+  .row-name {
+    flex: 1 1 auto; min-width: 0; height: 22px; margin: 2px; padding: 0 4px;
+    border: 0; outline: none; background: var(--bg); color: var(--ink); caret-color: var(--ink);
+    font: inherit; font-size: 10px; letter-spacing: .02em;
+
+    &::selection { background: #2f6fed; color: #ffffff; }
+  }
 }
 
 /* the wall's export button: half the section's width */
@@ -273,7 +316,7 @@
 [data-mark="text"] { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M13.23 15h1.9L11 4H9L5 15h1.88l1.07-3h4.18zm-1.53-4.54H8.51L10 5.6z'/%3E%3C/svg%3E"); }
 .item-group :is(.text-row, .text-size-row) { display: none; }
 .item-group.is-text :is(.text-row, .text-size-row) { display: flex; }
-.item-group.is-text :is(.pic-row, .row:has([data-key="zoom"], [data-key="brightness"], [data-key="contrast"])) { display: none; }
+.item-group.is-text :is(.pic-row, .adjust-row, .row:has([data-key="zoom"])) { display: none; }
 .item-group .text-row {
   align-items: flex-start;
   textarea {

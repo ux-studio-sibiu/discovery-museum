@@ -18,12 +18,13 @@ import { createZoneEditor, MAX as MAX_ZONES } from './zones.js';
 import { warpArt } from './warp.js';
 import { squareToQuad, apply } from './homography.js';
 import { createWallPictures } from './wall-pictures.js';
-import { ROOMS, ZONES_KEY, COMPOSITIONS_KEY, PEOPLE_KEY, loadImage, loadPicture, loadMerged, storeRoom, mergedNow, isVideo, tidyUploads } from './catalog.js';
+import { ROOMS, ZONES_KEY, COMPOSITIONS_KEY, PEOPLE_KEY, loadImage, loadPicture, loadMerged, storeRoom, storedNow, mergedNow, isVideo, tidyUploads } from './catalog.js';
 import { createPeople, SHAPES, shapeSrc } from './people.js';
 import { viewOf } from './plane-view.js';
-import { variantOf, poolOf, initialOf } from './variants.js';
+import { variantOf, poolOf, initialOf, filledOf, brushesOf } from './variants.js';
 import { createPeopleList } from './people-list.js';
 import { createStrokeHistory } from './stroke-history.js';
+import { paletteMarkup } from './palette.js';
 import { mountComposer } from './composer-app.js';
 import { eyeLevel } from './eye-level.js';
 import { drawComposition, loadImagesOf, loadEdges, pictureCorners } from './compose.js';
@@ -54,11 +55,10 @@ const normalMask = document.createElement('canvas'); // every zone's normal pict
 let normalKey = '';
 const visibleArt = new Map(); // zone id -> its pictures shown from the start: { art (flat), warped (W x H), key } (visibleLayer)
 const zoneMasks = new Map(); // id -> canvas: that zone alone, faded at its soft edge
-// A wall mostly touched by the brush (TURN) turns to another variant (turnVariant): the paint so far, and its pictures shown from the
-// start, are kept under (its base), and the next strokes paint the other variant over them, on a fresh layer.
+// A wall turned to another variant on the palette (pickVariant, turnVariant): the paint so far, and its pictures shown
+// from the start, are kept under (its base), and the next strokes paint the other variant over them, on a fresh layer.
 const zoneBases = new Map(); // id -> canvas: the zone's paint from its earlier variants, under the current one
 let ink = 0, reachPx = 0; // the paint added, and the walls' area it is counted over (addInk)
-const zoneTouches = new Map(); // id -> canvas: where the brush has touched the zone since its variant last turned (zoneShare)
 const zoneVariant = new Map(); // id -> the variant the zone shows, once it has turned from the one it started with (startVariant)
 const zoneLayerNo = new Map(); // id -> how many times the zone has turned: its pictures are found anew on each layer,
                                // even when a variant comes round again
@@ -76,27 +76,18 @@ function canvasOf(map, id) {
 // Undo and redo of brush strokes (stroke-history.js): each stroke's paint, and what it set off, taken back and brought
 // back. A new room, the walls cleared or the window resized start a fresh history.
 const strokes = createStrokeHistory({
-  layersOf: id => (zones?.zones.some(z => z.id === id) ? { layer: canvasOf(zoneLayers, id), touch: canvasOf(zoneTouches, id), base: zoneBases.get(id) } : null),
+  layersOf: id => (zones?.zones.some(z => z.id === id) ? { layer: canvasOf(zoneLayers, id), base: zoneBases.get(id) } : null),
   setBase: (id, on) => (on ? canvasOf(zoneBases, id) : (zoneBases.delete(id), null)),
   settle: id => { for (const job of [...fills]) if (!id || job.zone === id) job.finish(); },
   readState: () => ({
     ink, shuffling: shuffling && { ...shuffling },
     shown: people.list.filter(p => people.isShown(p)),
     revealed: wallPictures.revealedKeys(),
-    variant: new Map(zoneVariant), layerNo: new Map(zoneLayerNo),
-  }),
+  }), // the variants aren't in it: only the palette turns a wall, and that starts a fresh history
   writeState: s => {
     ink = s.ink;
     shuffling = s.shuffling && { ...s.shuffling };
-    // the walls whose variant the step changed: their compositions laid anew, and the pictures with them
-    const changed = zones.zones.filter(z => zoneVariant.get(z.id) !== s.variant.get(z.id) || layerNoOf(z) !== (s.layerNo.get(z.id) ?? 0));
-    zoneVariant.clear();
-    for (const [id, v] of s.variant) zoneVariant.set(id, v);
-    zoneLayerNo.clear();
-    for (const [id, n] of s.layerNo) zoneLayerNo.set(id, n);
-    for (const z of changed) prepareZone(z);
     wallPictures.setReveals(s.revealed);
-    if (changed.length) buildWallPictures();
     people.show(s.shown.filter(p => people.list.includes(p)));
     idleInk = -1; // the paint went back or forward: measured again
     strokeParts = null;
@@ -108,15 +99,15 @@ const strokes = createStrokeHistory({
     document.getElementById('redoStroke').disabled = !strokes.canRedo;
   },
 });
-// every wall back to the room's variant: nothing kept under its paint, no touches counted
+// every wall back to the room's variant: nothing kept under its paint
 function resetTurns() {
   strokes.reset();
   zoneLayerNo.clear();
   zoneBases.clear();
-  zoneTouches.clear();
   zoneVariant.clear();
 }
 function clearPaint() {
+  pickedVariant = null;
   cancelFills(); // nothing left to fill in
   for (const c of zoneLayers.values()) c.getContext('2d').clearRect(0, 0, W, H);
   resetTurns();
@@ -378,7 +369,7 @@ function resize() {
   if (w === W && h === H) return;
 
   // each zone's layer (and its base) stretched to the new size rather than lost
-  const oldLayers = [...zoneLayers.values(), ...zoneBases.values(), ...zoneTouches.values()].map(c => {
+  const oldLayers = [...zoneLayers.values(), ...zoneBases.values()].map(c => {
     const copy = document.createElement('canvas');
     copy.width = c.width; copy.height = c.height;
     if (c.width && c.height) copy.getContext('2d').drawImage(c, 0, 0);
@@ -452,7 +443,7 @@ function partFor(i) {
     }
     const b = zoneBox(i);
     strokes.touch(z.id, b); // as it was, for undo, before the stroke's first dab here
-    part = { z, ctx: canvasOf(zoneLayers, z.id).getContext('2d'), touch: canvasOf(zoneTouches, z.id).getContext('2d'), base: zoneBases.get(z.id)?.getContext('2d'), clip: zonePath(i), art: c, pattern: null };
+    part = { z, ctx: canvasOf(zoneLayers, z.id).getContext('2d'), base: zoneBases.get(z.id)?.getContext('2d'), clip: zonePath(i), art: c, pattern: null };
   }
   strokeParts.set(i, part);
   return part;
@@ -503,7 +494,7 @@ function keepPaint(room) {
   if (!zoneLayers.size && !zoneBases.size) { paintByRoom.delete(room); return; } // nothing painted: nothing to keep
   const blobs = map => [...map].map(([id, c]) => [id, new Promise(r => c.toBlob(r, 'image/png'))]);
   paintByRoom.set(room, {
-    layers: blobs(zoneLayers), bases: blobs(zoneBases), touches: blobs(zoneTouches),
+    layers: blobs(zoneLayers), bases: blobs(zoneBases),
     variant: new Map(zoneVariant), layerNo: new Map(zoneLayerNo),
     ink, shuffling: shuffling && { ...shuffling },
     shown: people.list.filter(p => people.isShown(p)).map(p => p.id),
@@ -532,9 +523,10 @@ function restorePaint(room, token) {
     canvasOf(map, id).getContext('2d').drawImage(img, 0, 0, W, H); // the window may have changed size meanwhile
     img.close();
   });
-  return Promise.all([...draw(kept.layers, zoneLayers), ...draw(kept.bases, zoneBases), ...draw(kept.touches, zoneTouches)].map(p => p.catch(() => {})));
+  return Promise.all([...draw(kept.layers, zoneLayers), ...draw(kept.bases, zoneBases)].map(p => p.catch(() => {})));
 }
 async function setRoom(index) {
+  pickedVariant = null;
   const room = ROOMS[index];
   if (!room) return;
   if (composer && composer.room !== room.name) { unmountComposer(); composeZone = null; } // what it kept is kept first
@@ -613,11 +605,6 @@ function dab(x, y) {
     fillDab(part, part.ctx, part.clip, s, left, top);
     strokes.grow(part.z.id, { x0: left, y0: top, x1: left + s, y1: top + s });
     laid = true;
-    // the brush's footprint, whatever it laid (bare wall round the pictures lays nothing): what zoneShare counts
-    part.touch.save();
-    part.touch.clip(part.clip);
-    part.touch.drawImage(stampScratch, left, top);
-    part.touch.restore();
     // on a wall turned to another variant, each dab also thins the earlier layers under it (BASE_WIPE of its
     // strength): the new variant takes over quicker where it is painted, the old one fading there stroke by stroke
     if (part.base) {
@@ -675,9 +662,88 @@ function moveCursor(e) {
   const s = params.size;
   cursor.style.width = cursor.style.height = s + 'px';
   cursor.style.transform = `translate(${e.clientX - s / 2}px, ${e.clientY - s / 2}px)`;
+  palette.style.transform = `translate(${e.clientX - palette.clientWidth / 2}px, ${e.clientY - palette.clientHeight / 2}px)`;
 }
 
+// ---- the palette: a dot per brush, up the rim from the one by the brush (the first brush). The brushes are the room's
+// variants (the composer's rows), the first four, leaving out the initial state (that is where the walls start, not
+// something to paint) and the rows left off the palette (skip). The wheel over the room, while painting, picks the
+// next or the previous brush: every wall that has something in that variant turns to it (turnVariant), so the next
+// strokes paint it over what is there; a wall with nothing in it stays as it is. The palette stands in for the brush cursor for a moment, the brush in use lit (none while on the initial).
+const palette = stage.querySelector('.brush-palette');
+palette.innerHTML = paletteMarkup();
+const paletteDots = [...palette.querySelectorAll('.dot')];
+let paletteTimer = 0, wheelSum = 0;
+let pickedVariant = null; // the one picked last with the wheel (null: none since the room or the walls were cleared)
+
+// the room's brushes, in the composer's order, one per dot. Its rows, initial state and skipped rows are kept with
+// every zone of the room (the composer writes them so): the most rows any zone has, the first zone's marks.
+function roomBrushes() {
+  const kept = zones.zones.map(storedOf).filter(Boolean);
+  const rows = Math.max(0, ...kept.map(st => 1 + (st.variants?.length ?? 0)));
+  const initial = kept.map(st => st.initial).find(Number.isInteger) ?? -1;
+  const skip = kept.map(st => st.skip).find(Array.isArray) ?? [];
+  return brushesOf(rows, initial, skip, paletteDots.length);
+}
+// the variant in use: the one picked, while some wall shows it, else the one the first composed wall shows
+function shownVariant() {
+  if (pickedVariant !== null && zones.zones.some(z => variantOfZone(z) === pickedVariant)) return pickedVariant;
+  const z = zones.zones.find(hasComposition);
+  return z ? variantOfZone(z) : -1;
+}
+function showDots(brushes) {
+  const on = brushes.indexOf(shownVariant());
+  paletteDots.forEach((dot, i) => {
+    dot.classList.toggle('is-absent', i >= brushes.length);
+    dot.classList.toggle('is-picked', i === on);
+  });
+}
+
+// every wall that has it turned to this variant, the brush from now on
+function useBrush(next) {
+  pickedVariant = next;
+  let turned = false;
+  for (const z of zones.zones) if (filledOf(storedOf(z)).includes(next) && turnVariant(z, next)) turned = true;
+  if (turned) { strokes.reset(); buildWallPictures(); } // the turns aren't undone stroke by stroke: a fresh history
+  // the brushes one notch either side drawn ahead, so the next pick paints at once (warmBrushes)
+  const brushes = roomBrushes(), at = brushes.indexOf(next);
+  if (at >= 0) warmBrushes([brushes[(at + 1) % brushes.length], brushes[(at - 1 + brushes.length) % brushes.length]]);
+}
+// A stroke with no brush in use (the walls still on the initial state, which is no brush): the first one, the lowest
+// dot, as if picked, so the stroke paints something new rather than the initial state over itself
+function brushForStroke() {
+  const brushes = roomBrushes();
+  if (brushes.length && !brushes.includes(shownVariant())) { useBrush(brushes[0]); showDots(brushes); }
+}
+function pickVariant(step, e) {
+  const brushes = roomBrushes();
+  if (!brushes.length) return; // nothing to paint with in this room
+  const at = brushes.indexOf(shownVariant());
+  // from the initial state (no brush in use yet): down the first, up the last
+  const next = brushes[at < 0 ? (step < 0 ? 0 : brushes.length - 1) : (at + step + brushes.length) % brushes.length];
+  useBrush(next);
+  showDots(brushes);
+  moveCursor(e); // where the wheel turned: the pointer may not have moved over the room yet
+  stage.classList.add('is-picking-dot');
+  clearTimeout(paletteTimer);
+  paletteTimer = setTimeout(() => stage.classList.remove('is-picking-dot'), 900);
+}
+
+// one brush per notch of the wheel (a touchpad's small deltas add up to one), only while painting
+stage.addEventListener('wheel', e => {
+  if (drawing) return;
+  if (params['edit-zones'] || params['edit-people'] || params.compose) return;
+  e.preventDefault();
+  wheelSum += e.deltaY;
+  if (Math.abs(wheelSum) < 40) return;
+  pickVariant(-Math.sign(wheelSum), e); // down goes down the rim, towards the brush
+  wheelSum = 0;
+}, { passive: false });
+
 stage.addEventListener('pointerdown', e => {
+  // a press right after a pick: the brush is back at once (no waiting for the palette to fade), and paints
+  clearTimeout(paletteTimer);
+  stage.classList.remove('is-picking-dot');
   if (params['edit-zones'] && roomImage && (e.button === 1 || (e.button === 0 && spaceHeld()))) { pan.start(e); return; }
   if (e.button !== 0 || !roomImage) return;
   if (params['edit-people']) return; // placing people: people.js has the pointer
@@ -692,6 +758,7 @@ stage.addEventListener('pointerdown', e => {
   // A stroke paints each zone it passes over, from wherever it starts (outside them it lays nothing); each zone gets
   // its composition when the stroke first reaches it (partFor). A room without zones takes no paint.
   if (!zones.zones.length) { say('No walls here yet: draw them in the zones tab'); return; }
+  brushForStroke();
   strokeParts = new Map();
   strokeBoxes = zones.zones.map((_, i) => zoneBox(i));
   stamp = stamps[Math.floor(Math.random() * stamps.length)];
@@ -745,8 +812,9 @@ stage.addEventListener('pointermove', e => {
   queueRender();
 });
 
-// a picture that opens on a click: found, and on its wall's current layer (not one a new layer was started over)
-const openable = entry => entry && wallPictures.isRevealed(entry.key) && entry.layer === layerNoOf(entry.zone) ? entry : null;
+// a picture that opens on a click: interactive (not unticked in the composer), found, and on its wall's current layer
+// (not one a new layer was started over)
+const openable = entry => entry && entry.item.interactive !== false && wallPictures.isRevealed(entry.key) && entry.layer === layerNoOf(entry.zone) ? entry : null;
 let press = null; // where and when the last press began, and the revealed picture under it, if any
 const endStroke = e => {
   if (pan.end(e)) return;
@@ -764,20 +832,49 @@ const endStroke = e => {
     wallPictures.open(p.entry);
     return;
   }
-  // on every wall the stroke crossed: a picture brushed in far enough shows, and a wall touched past TURN in sight
-  // (or with PIECES_TURN of its pictures' area covered) turns to another variant, for the next stroke to paint over it
-  const turned = [];
-  if (painted && strokeParts) {
-    for (const part of strokeParts.values()) {
-      if (!part) continue;
-      checkReveals(part);
-      if (readyToTurn(part.z) && turnVariant(part.z)) turned.push(part.z.id);
-    }
-    if (turned.length) buildWallPictures();
-  }
-  if (painted) strokes.end(turned); // one undo step: the stroke, its fills and its turns (the people after it count too)
+  // on every wall the stroke crossed: a picture brushed in far enough shows
+  if (painted && strokeParts) for (const part of strokeParts.values()) if (part) checkReveals(part);
+  if (painted) strokes.end(); // one undo step: the stroke and its fills (the people after it count too)
   if (painted) revealPeople(); // the walls fuller: the next people in, in order
 };
+// Ctrl+Q while painting: every wall of the room painted at once to FULL_PAINT with the variant it shows, as one
+// stroke would (one undo step; its pictures found, the people let in, an earlier variant under it thinned)
+const FULL_PAINT = 0.75;
+function paintWhole() {
+  if (!roomImage || drawing || !zones.zones.length) return;
+  brushForStroke();
+  strokeParts = new Map();
+  strokeBoxes = zones.zones.map((_, i) => zoneBox(i));
+  strokes.begin();
+  let laid = false;
+  zones.zones.forEach((z, i) => {
+    const part = partFor(i);
+    if (!part) return;
+    const b = strokeBoxes[i];
+    part.ctx.save();
+    part.ctx.clip(part.clip);
+    part.ctx.globalAlpha = FULL_PAINT;
+    part.ctx.drawImage(part.art, 0, 0);
+    part.ctx.restore();
+    if (part.base) {
+      part.base.save();
+      part.base.clip(part.clip);
+      part.base.globalCompositeOperation = 'destination-out';
+      part.base.globalAlpha = FULL_PAINT;
+      part.base.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+      part.base.restore();
+    }
+    strokes.grow(z.id, b);
+    laid = true;
+  });
+  if (!laid) { strokes.end(); return; }
+  ink += FULL_PAINT;
+  for (const part of strokeParts.values()) if (part) checkReveals(part);
+  strokes.end();
+  render(); // the paint measured as it now is, for the people
+  revealPeople();
+}
+
 stage.addEventListener('pointerup', endStroke);
 stage.addEventListener('pointercancel', endStroke);
 stage.addEventListener('pointerleave', () => { if (!drawing) stage.classList.remove('is-pointing'); });
@@ -810,8 +907,13 @@ addEventListener('keydown', e => {
     return;
   }
   if (params['edit-zones'] && zones.key(e)) { e.preventDefault(); return; }
-  // painting: Ctrl+Z takes back the last stroke, Ctrl+Shift+Z or Ctrl+Y brings it back (the zones tab has its own)
+  // painting: Ctrl+Z takes back the last stroke, Ctrl+Shift+Z or Ctrl+Y brings it back (the zones tab has its own);
+  // Ctrl+Q paints every wall at once (paintWhole), Shift+Q clears them (as the trashcan)
   const key = e.key.toLowerCase();
+  if (!params['edit-zones'] && !params['edit-people'] && key === 'q') {
+    if (e.ctrlKey || e.metaKey) { e.preventDefault(); paintWhole(); return; }
+    if (e.shiftKey && !e.altKey) { e.preventDefault(); clearButton.click(); return; }
+  }
   if (!params['edit-zones'] && !params['edit-people'] && (e.ctrlKey || e.metaKey) && (key === 'z' || key === 'y')) {
     e.preventDefault();
     if (key === 'y' || e.shiftKey) strokes.redo(); else strokes.undo();
@@ -849,10 +951,14 @@ function keepZoneIds(name) {
 // here. The people tab places them (painting and drawing zones wait meanwhile). ----
 let peopleByRoom = {};
 // people.json may also hold the people's opacity ("opacity", beside the rooms), as copied: the slider opens at it
-// unless this tab has moved it off the page's own default
+// unless this tab has moved it off the page's own default. And the eye levels dragged off where the planes put them
+// ("eyeLevel": room -> { v0, v1 }, showEyeLevel).
+let eyeLevels = {};
 const peopleReady = loadMerged('rooms/people.json', PEOPLE_KEY).then(all => {
-  const { opacity, ...rooms } = all;
+  const { opacity, eyeLevel, ...rooms } = all;
   peopleByRoom = rooms;
+  eyeLevels = eyeLevel && typeof eyeLevel === 'object' ? eyeLevel : {};
+  showEyeLevel();
   const input = panel.querySelector('input[name="people-opacity"]');
   if (typeof opacity === 'number' && input && input.value === input.defaultValue) {
     input.value = String(opacity);
@@ -1000,19 +1106,73 @@ function setMode(name, on) {
 }
 // The camera's eye level over the room (eye-level.js: where the walls' level lines meet, from this room's zones'
 // planes), while the People tab's "eye level" is ticked: in the photo's frame, as the people are, so it follows the
-// crop and the zoom out while drawing zones. None to find (no plane at an angle): nothing shown.
-function showEyeLevel() {
-  const svg = stage.querySelector('.eye-level');
+// crop and the zoom out while drawing zones. Dragged up or down, it stays where it was let go, for the room: kept in
+// this browser with the people (people.json's eyeLevel) and copied with them; a double-click puts it back where the
+// planes put it. None found and none dragged (no plane at an angle): nothing shown.
+const eyeSvg = stage.querySelector('.eye-level');
+// every room's dragged eye level: the loaded ones under what this browser keeps now (another tab may have dragged)
+const eyeLevelsNow = () => ({ ...eyeLevels, ...(storedNow(PEOPLE_KEY).eyeLevel || {}) });
+let eyeDrag = null; // { y, v0, v1, id, at } while the line is dragged: where the press was, the line then and now
+let lastEyePress = 0;
+function eyeNow() {
+  if (!params['eye-level'] || !roomImage) return null;
+  if (eyeDrag?.at) return eyeDrag.at;
+  const kept = eyeLevelsNow()[ROOMS[params.room]?.name];
+  if (kept && Number.isFinite(kept.v0) && Number.isFinite(kept.v1)) return kept;
   const planes = (zones?.zones || []).filter(z => z.plane).map(z => z.plane);
-  const eye = params['eye-level'] && roomImage ? eyeLevel(planes, roomImage.naturalWidth / roomImage.naturalHeight) : null;
-  svg.toggleAttribute('hidden', !eye); // an svg has no hidden property, only the attribute
+  return eyeLevel(planes, roomImage.naturalWidth / roomImage.naturalHeight);
+}
+function showEyeLevel() {
+  const eye = eyeNow();
+  eyeSvg.toggleAttribute('hidden', !eye); // an svg has no hidden property, only the attribute
   if (!eye) return;
   const [x0, y0] = toPx(0, eye.v0), [x1, y1] = toPx(1, eye.v1);
   const line = cls => `<line class="${cls}" x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}"/>`;
   // its name at the window's left, on the line there
   const tx = Math.max(x0, 0) + 12, ty = y0 + (y1 - y0) * (tx - x0) / ((x1 - x0) || 1) - 6;
-  svg.innerHTML = `${line('edge')}${line('line')}<text x="${tx}" y="${ty}">EYE LEVEL</text>`;
+  // the hit line: wide and unseen, the one that takes the pointer
+  eyeSvg.innerHTML = `${line('edge')}${line('line')}${line('hit')}<text x="${tx}" y="${ty}">EYE LEVEL</text>`;
 }
+function keepEyeLevel(eye) {
+  const name = ROOMS[params.room]?.name;
+  if (!name) return;
+  const all = eyeLevelsNow();
+  if (eye) all[name] = { v0: round(eye.v0), v1: round(eye.v1) }; else delete all[name];
+  eyeLevels = all;
+  storeRoom(PEOPLE_KEY, 'eyeLevel', all); // the whole map, beside the rooms
+}
+eyeSvg.addEventListener('pointerdown', e => {
+  if (e.button !== 0 || !e.target.classList.contains('hit')) return;
+  e.stopPropagation(); // not a stroke, a zone or a person
+  e.preventDefault();
+  // a second press soon after the first: a double-click, back where the planes put it (the line is drawn anew on each
+  // press, so the browser's own dblclick doesn't reach it)
+  const now = performance.now();
+  if (now - lastEyePress < 400) { lastEyePress = 0; keepEyeLevel(null); showEyeLevel(); return; }
+  lastEyePress = now;
+  const eye = eyeNow();
+  if (!eye) return;
+  eyeSvg.setPointerCapture(e.pointerId);
+  eyeDrag = { y: e.clientY, v0: eye.v0, v1: eye.v1, id: e.pointerId, at: null };
+  eyeSvg.classList.add('is-dragging');
+});
+eyeSvg.addEventListener('pointermove', e => {
+  if (eyeDrag?.id !== e.pointerId) return;
+  e.stopPropagation();
+  const dv = (e.clientY - eyeDrag.y) * dpr / roomRect().h; // up and down only: it keeps its slope
+  eyeDrag.at = { v0: eyeDrag.v0 + dv, v1: eyeDrag.v1 + dv };
+  showEyeLevel();
+});
+const endEyeDrag = e => {
+  if (eyeDrag?.id !== e.pointerId) return;
+  const at = eyeDrag.at;
+  eyeDrag = null;
+  eyeSvg.classList.remove('is-dragging');
+  if (at) { keepEyeLevel(at); showEyeLevel(); }
+};
+eyeSvg.addEventListener('pointerup', endEyeDrag);
+eyeSvg.addEventListener('pointercancel', endEyeDrag);
+
 const showPeopleOpacity = () => stage.style.setProperty('--people-opacity', params['people-opacity'] ?? 1);
 
 // The + box (the people list's last row) drops down the silhouettes as tiles: a click on one stands it in the room,
@@ -1086,7 +1246,7 @@ function buildZoneMask() {
   const a = featherA.getContext('2d'), b = featherB.getContext('2d');
   // zones gone (deleted, or undone): their paint and masks go too
   const ids = new Set(zones.zones.map(z => z.id));
-  for (const map of [zoneLayers, zoneMasks, zoneBases, zoneTouches, zoneVariant, zoneLayerNo]) for (const id of map.keys()) if (!ids.has(id)) map.delete(id);
+  for (const map of [zoneLayers, zoneMasks, zoneBases, zoneVariant, zoneLayerNo]) for (const id of map.keys()) if (!ids.has(id)) map.delete(id);
 
   zones.zones.forEach((z, i) => {
     const path = zonePath(i);
@@ -1343,6 +1503,8 @@ function pickVariants() {
   return changed;
 }
 const variantOfZone = z => zoneVariant.get(z.id) ?? startVariant.get(z.id) ?? 0;
+// a wall on its initial state (the composer's checkmark): what is in it shows from the start, found, without painting
+const showsInitial = z => { const first = initialOf(storedOf(z)); return first >= 0 && variantOfZone(z) === first; };
 const compositionOf = z => variantOf(storedOf(z), variantOfZone(z)); // variants.js
 const hasComposition = z => { const c = compositionOf(z); return !!(z?.plane && (c?.items?.length || c?.background)); }; // pictures, or only a background
 
@@ -1368,7 +1530,31 @@ function prepareCompositions() {
   if (!roomImage) return Promise.resolve();
   const ready = [...zones.zones.map(prepareZone), buildWallPictures()];
   queueRender();
+  warmArt.clear(); // another room, or its compositions anew: nothing drawn ahead holds
+  warmBrushes(roomBrushes().slice(0, 1));
   return Promise.all(ready.map(p => p.catch(() => {}))); // a picture that fails is left out, as when painting
+}
+// Brushes drawn ahead (their pictures loaded and laid out flat) on every wall that has them and doesn't show them yet,
+// so a wall turning to one paints at once instead of waiting to be got ready: on entering a room the first brush
+// (the lowest dot: the first stroke takes it, brushForStroke), and on each pick the brushes one notch either side of
+// it. Only those: what lies further round is drawn when it comes near, and what was drawn ahead for other brushes is
+// let go. Kept with the stored composition it was drawn from: a change in the composer meanwhile and it is drawn anew.
+const warmArt = new Map(); // 'zone id:variant' -> { stored, job, art (once drawn) }
+function warmBrushes(list) {
+  const keep = new Set();
+  for (const b of new Set(list)) {
+    if (b === undefined) continue;
+    for (const z of zones.zones) {
+      const stored = storedOf(z), key = `${z.id}:${b}`;
+      if (b === variantOfZone(z) || !filledOf(stored).includes(b)) continue;
+      keep.add(key);
+      if (warmArt.get(key)?.stored === stored) continue; // drawn ahead already
+      const w = { stored, art: null };
+      w.job = buildCompositionArt(z, variantOf(stored, b)).then(art => (w.art = art), () => null);
+      warmArt.set(key, w);
+    }
+  }
+  for (const key of [...warmArt.keys()]) if (!keep.has(key)) warmArt.delete(key);
 }
 // one zone's composition (and its pictures shown from the start) made ready; resolves once those it shows from the
 // start are drawn flat (warped in the next render)
@@ -1387,11 +1573,18 @@ function prepareZone(z) {
     entry.ready = buildCompositionArt(z, { items: normal }).then(art => { if (normalArt.get(z.id) === entry) { entry.art = art; queueRender(); } });
     ready.push(entry.ready);
   }
-  const job = buildCompositionArt(z).then(art => { if (compositionArt.get(z.id) === job) compositionArt.set(z.id, art); return art; });
-  compositionArt.set(z.id, job);
-  // its pictures marked visible (the composer's checkbox): drawn alone, to show from the start. Only the variant the
-  // wall shows on entering the room: a wall turned to another (it has a base) paints them in like the rest.
-  const shown = compositionOf(z).items.filter(it => it.visible);
+  // drawn ahead (warmBrushes) for this very variant: ready at once, or once that drawing is done
+  const key = `${z.id}:${variantOfZone(z)}`, w = warmArt.get(key);
+  const warm = w && w.stored === storedOf(z) ? w : null;
+  warmArt.delete(key);
+  if (warm?.art) compositionArt.set(z.id, warm.art);
+  else {
+    const job = (warm ? warm.job.then(a => a ?? buildCompositionArt(z)) : buildCompositionArt(z)).then(art => { if (compositionArt.get(z.id) === job) compositionArt.set(z.id, art); return art; });
+    compositionArt.set(z.id, job);
+  }
+  // its initial state's pictures (the composer's checkmark): drawn alone, to show from the start. Only while the wall
+  // shows it as on entering the room: a wall turned to another (it has a base) paints its pictures in like the rest.
+  const shown = showsInitial(z) ? compositionOf(z).items : [];
   if (shown.length && !zoneBases.has(z.id)) {
     const entry = { art: null, warped: null, key: '' };
     visibleArt.set(z.id, entry);
@@ -1401,7 +1594,7 @@ function prepareZone(z) {
   return Promise.all(ready);
 }
 
-// ---- pictures shown from the start (visible in the composer): each zone's drawn flat, laid on its plane at the
+// ---- pictures shown from the start (a wall's initial state, showsInitial): each zone's drawn flat, laid on its plane at the
 // window's size (again when it changes), and drawn under the paint through the zone's edge mask, so they sit in the
 // room as painted ones do. They count as found: clickable, filled in. ----
 const visibleLayer = z => warpedLayer(visibleArt.get(z.id), z);
@@ -1436,28 +1629,11 @@ function warpedLayer(entry, z) {
   }
   return entry.warped;
 }
-// the visible ones count as found (after the pictures are set, and again after the walls are cleared); on a wall
-// turned to another variant they are painted in and found like the rest
+// the initial state's pictures count as found (after the pictures are set, and again after the walls are cleared); on
+// a wall turned to another variant they are painted in and found like the rest
 function revealVisible() {
-  for (const e of wallPictures.entries) if (e.item.visible && !zoneBases.has(e.zone.id)) wallPictures.reveal(e.key);
-  turnFoundWalls();
+  for (const e of wallPictures.entries) if (showsInitial(e.zone) && !zoneBases.has(e.zone.id)) wallPictures.reveal(e.key);
 }
-// A wall whose pictures are (nearly) all found from the start, the visible ones (one visible piece, say), turns at
-// once: the first stroke paints its next variant. Its visible pieces wait to be drawn first, so they go under it.
-async function turnFoundWalls() {
-  let turned = false;
-  for (const z of zones.zones) {
-    const pieces = readPieces(z);
-    if (zoneBases.has(z.id) || pieceShare(z, pieces) < PIECES_TURN || !piecesFound(z, pieces)) continue;
-    const entry = visibleArt.get(z.id);
-    await entry?.ready;
-    // laid anew meanwhile (another room, the walls cleared, a new build): that build decides
-    if (visibleArt.get(z.id) !== entry || zoneBases.has(z.id) || !zones.zones.includes(z)) continue;
-    if (turnVariant(z)) turned = true;
-  }
-  if (turned) { strokes.reset(); buildWallPictures(); }
-}
-
 // ---- the composed walls' pictures as crisp elements (wall-pictures.js): hidden until brushed in past REVEAL of
 // their area, then their paint filled in (fillIn) and opened large by a click (a press that hardly moves) ----
 const wallPictures = createWallPictures({ layer: stage.querySelector('.wall-pictures') });
@@ -1504,10 +1680,9 @@ function placeWallPictures() {
 }
 
 // A zone's pictures (its current layer's) read on its paint: each at 9 x 9 points across its front, only where paint
-// can reach (inside the zone, not its soft edge; on screen; not under the panel). Per picture: its size on screen
-// there (area), how many points paint can reach (seen), their paint summed (alpha, 0 to 1 each) and how many are
-// clearly painted (hit, past TOUCHED). A picture paint can't reach at all has seen 0: it can't be found, and doesn't
-// count.
+// can reach (inside the zone, not its soft edge; on screen; not under the panel). Per picture: how many points paint
+// can reach (seen) and their paint summed (alpha, 0 to 1 each). A picture paint can't reach at all has seen 0: it
+// can't be found.
 function readPieces(z) {
   const m = zoneMasks.get(z.id), layer = zoneLayers.get(z.id);
   if (!m || !W || !H) return [];
@@ -1515,11 +1690,11 @@ function readPieces(z) {
   const list = [];
   for (const e of wallPictures.entries) {
     if (e.zone !== z || !e.corners) continue;
-    const piece = { e, area: 0, seen: 0, alpha: 0, hit: 0 };
+    const piece = { e, seen: 0, alpha: 0 };
     list.push(piece);
     const read = readOverPicture(e, [m, layer]);
     if (!read) continue; // off screen
-    const { c, q, at, data: [reach, painted] } = read;
+    const { q, at, data: [reach, painted] } = read;
     for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) {
       const [x, y] = apply(q, (i + 0.5) / 9, (j + 0.5) / 9);
       const k = at(x, y);
@@ -1529,10 +1704,7 @@ function readPieces(z) {
       piece.seen++;
       const a = painted ? painted[k] : 0;
       piece.alpha += a / 255;
-      if (a > TOUCHED) piece.hit++;
     }
-    const whole = Math.abs(c.reduce((sum, [x, y], i) => { const [nx, ny] = c[(i + 1) % c.length]; return sum + x * ny - nx * y; }, 0)) / 2;
-    piece.area = whole * piece.seen / 81;
   }
   return list;
 }
@@ -1548,71 +1720,11 @@ function checkReveals(part) {
   }
 }
 
-// ---- a wall turning to another variant: once the brush has clearly painted TURN of the zone since it last turned
-// (its touches past TOUCHED, over pictures or bare wall alike), as seen (on screen, not under the panel), or PIECES_TURN
-// of its pictures' area is painted (turnFoundWalls: at once, when the visible ones already are), and every picture it
-// can reach is found, its paint
-// and its pictures shown from the start are laid into the zone's base, the layer and the touches start empty, and
-// another of the zone's variants (at random) is made ready for the next stroke. A zone with one variant stays as it is. ----
-const TURN = 0.85; // of the zone's surface clearly painted by the brush (TOUCHED), though not necessarily to full paint
-const TOUCHED = 100; // the alpha (of 255) from which a spot counts as painted: the brush's faint edge doesn't
-const PIECES_TURN = 0.9; // or this share of the area of all the wall's pictures painted
-// The share of the zone's pictures' area (its current layer's, as far as paint can reach them) painted: one shown
-// from the start wholly, another as far as its paint goes (a found one's filled-in paint too). A wall without pictures
-// turns by its surface only.
-const shownFromStart = (e, z) => e.item.visible && !zoneBases.has(z.id); // on the wall from the start, not in the paint
-function pieceShare(z, pieces = readPieces(z)) {
-  let covered = 0, total = 0;
-  for (const { e, area, seen, hit } of pieces) {
-    if (!seen) continue;
-    total += area;
-    covered += shownFromStart(e, z) ? area : area * hit / seen;
-  }
-  return total ? covered / total : 0;
-}
-// every picture paint can reach found (a wall waits for them before it turns, so none is left half painted under the
-// next layer)
-const piecesFound = (z, pieces = readPieces(z)) => pieces.every(({ e, seen }) => !seen || wallPictures.isRevealed(e.key));
-// and not while the earlier layers (the base) still show through more than this share of the zone
-const HOLD_TURN = 0.3;
+// ---- a wall turning to another variant, picked on the palette (pickVariant): its paint and its pictures shown from
+// the start are laid into the zone's base, the layer starts empty, and that variant is made ready for the next stroke ----
 const BASE_WIPE = 0.4; // how much each dab of a new layer thins the earlier ones under it (0: not at all, 1: as strongly as it paints)
-function readyToTurn(z) {
-  const pieces = readPieces(z);
-  return (zoneShare(z) >= TURN || pieceShare(z, pieces) >= PIECES_TURN) && piecesFound(z, pieces) && baseShowing(z) <= HOLD_TURN;
-}
-// how much of the zone in sight (its solid part) still shows the earlier layers: the base, as far as the current
-// layer leaves it uncovered. 0 for a wall that never turned.
-function baseShowing(z) {
-  const base = zoneBases.get(z.id), m = zoneMasks.get(z.id);
-  if (!base || !m || !W || !H) return 0;
-  const layer = canvasOf(zoneLayers, z.id);
-  let showing = 0, reach = 0;
-  readInSight([base, layer, m], (i, [b, l, area]) => {
-    if (area[i] < 128) return; // outside the zone, or in its soft edge
-    reach++;
-    showing += (b[i] / 255) * (1 - l[i] / 255);
-  });
-  return reach ? showing / reach : 0;
-}
-// the share of the zone in sight the brush has touched since it last turned (its solid part: not the soft edge)
-function zoneShare(z) {
-  const touches = zoneTouches.get(z.id), m = zoneMasks.get(z.id);
-  if (!touches || !m || !W || !H) return 0;
-  let touched = 0, reach = 0;
-  readInSight([touches, m], (i, [t, area]) => {
-    if (area[i] < 128) return; // outside the zone, or in its soft edge
-    reach++;
-    if (t[i] > TOUCHED) touched++;
-  });
-  return reach ? touched / reach : 0;
-}
-function turnVariant(z) {
-  // the next of its variants (those that hold something, in the pool), in the composer's order, round and round,
-  // never the initial state: from the initial one, the first of the others
-  const now = variantOfZone(z), first = initialOf(storedOf(z));
-  const cycle = poolOf(storedOf(z)).filter(v => v !== first);
-  const next = cycle.find(v => v > now) ?? cycle[0];
-  if (next === undefined || next === now) return false;
+function turnVariant(z, next) {
+  if (next === variantOfZone(z)) return false;
   const g = canvasOf(zoneBases, z.id).getContext('2d');
   // its pictures still filling in carry on, in the base with the rest of this layer's paint (not finished at once)
   for (const job of fills) if (job.zone === z.id) job.moveTo(g);
@@ -1621,7 +1733,6 @@ function turnVariant(z) {
   const layer = canvasOf(zoneLayers, z.id);
   g.drawImage(layer, 0, 0);
   layer.getContext('2d').clearRect(0, 0, W, H);
-  canvasOf(zoneTouches, z.id).getContext('2d').clearRect(0, 0, W, H); // the next variant's touches counted afresh
   zoneVariant.set(z.id, next);
   zoneLayerNo.set(z.id, layerNoOf(z) + 1);
   prepareZone(z);
@@ -1922,7 +2033,7 @@ bindCopyButton(document.getElementById('copyPrompt'), () => {
     brush: panelValues('brush'),
     peopleSettings: panelValues('people'),
     zones: mergedNow(zonesByRoom, ZONES_KEY, own),
-    people: mergedNow(peopleByRoom, PEOPLE_KEY, room),
+    people: { ...mergedNow(peopleByRoom, PEOPLE_KEY, room), eyeLevel: eyeLevelsNow() },
     compositions: mergedNow(compositions, COMPOSITIONS_KEY, own),
   });
 });

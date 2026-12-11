@@ -44,6 +44,10 @@
     </div>
     <svg class="zones-view" aria-hidden="true"></svg>
     <div class="brush-cursor"></div>
+    <!-- the palette: a dot per brush (a variant of the room's walls, not their initial state), picked with the wheel over the room while painting (main.js
+         pickVariant); it stands in for the brush cursor for a moment, the variant shown lit. Its drawing comes from js/palette.js
+         (main.js fills it in); each dot its own circle, coloured by --dot-1 ... --dot-4 -->
+    <svg class="brush-palette" viewBox="24 32 230 240" aria-hidden="true"></svg>
     <span class="stage-badge" role="status" aria-live="polite"></span>
   </main>
 
@@ -65,7 +69,7 @@
          page's mode too (main.js setMode): brush paints, zones draws zones, people places people -->
     <div class="side-tabs" role="tablist" aria-orientation="vertical" aria-label="Panel">
       <button type="button" role="tab" class="side-tab" id="tab-brush" data-mark="brush" aria-controls="pane-brush" aria-selected="true" title="Brush&#10;Paint the walls" aria-label="Brush"></button>
-      <button type="button" role="tab" class="side-tab" id="tab-zones" data-mark="tool-polygon" aria-controls="pane-zones" aria-selected="false" tabindex="-1" title="Zones&#10;Draw the room&#39;s zones: click each corner, then the first one (or double-click, or Enter) to close; drag corners, edges (they move parallel) or whole zones; drag the dot on a hovered edge to add a corner; right-click a corner to remove it; Delete removes the picked zone; Ctrl+Z / Ctrl+Shift+Z undo and redo" aria-label="Zones"></button>
+      <button type="button" role="tab" class="side-tab" id="tab-zones" data-mark="tool-polygon" aria-controls="pane-zones" aria-selected="false" tabindex="-1" title="Define zones" aria-label="Zones"></button>
       <button type="button" role="tab" class="side-tab" id="tab-compose" data-mark="compose" aria-controls="pane-compose" aria-selected="false" tabindex="-1" title="Compose&#10;Hang pictures on the room&#39;s walls, seen straight on: drag a picture to move it, its corners size it, the knob above turns it; a double-click crops it; Ctrl+Z / Ctrl+Shift+Z undo and redo; the wheel zooms, a drag on bare ground (or Space held) moves the view" aria-label="Compose"></button>
       <button type="button" role="tab" class="side-tab" id="tab-people" data-mark="person" aria-controls="pane-people" aria-selected="false" tabindex="-1" title="People&#10;Place people in the room: drag a person to move it; its top corners (or the wheel over it) size it, its feet staying put; F (or its flip button) mirrors it, arrows nudge it, Delete removes it, Esc lets go" aria-label="People"></button>
     </div>

@@ -92,7 +92,7 @@ test('compositions: every picture and background is a file in the project (no up
 test('people: only known rooms, every shape drawn', () => {
   const shapes = readdirSync(root + 'people').filter(f => /^person-\d+\.svg$/.test(f)).length;
   for (const [room, list] of Object.entries(people)) {
-    if (room === 'opacity') continue; // the panel's setting, kept with them
+    if (room === 'opacity' || room === 'eyeLevel') continue; // the panel's setting and the dragged eye levels, kept with them
     assert.ok(names.has(room), `people.json: room ${room} is not one of the rooms`);
     for (const p of list) {
       assert.ok(Number.isInteger(p.shape) && p.shape >= 1 && p.shape <= shapes, `people.json ${room} ${p.id}: shape ${p.shape}`);

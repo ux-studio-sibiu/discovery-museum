@@ -29,7 +29,7 @@
    } */
 
 import { squareToQuad } from './homography.js';
-import { edgeUrl, cropRect } from './compose.js';
+import { edgeUrl, cropRect, tornEdgeOf } from './compose.js';
 
 const PLAY_FROM = 0.2; // a hidden video plays once this share of it is painted; before, it holds its frame
 import { pointInPolygon } from './zones.js';
@@ -85,7 +85,7 @@ export function createWallPictures({ layer }) {
   // one of the four torn-edge masks (compose.js), the one its paper mount has, else one picked by the picture, so it
   // keeps it. The element is sized to the picture itself, so the mask follows its outline.
   const MARGIN = { top: 64, right: 88, bottom: 48, left: 88 };
-  const edgeOf = entry => ['paper', 'plain'].includes(entry.item?.mount) && entry.item.edge ? entry.item.edge : 1 + ([...entry.src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 4);
+  const edgeOf = entry => (entry.item && tornEdgeOf(entry.item)) || 1 + ([...entry.src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 4);
   function fitBig() {
     const el = showing?.video ? bigVideo : big;
     const iw = showing?.video ? bigVideo.videoWidth : big.naturalWidth, ih = showing?.video ? bigVideo.videoHeight : big.naturalHeight;
@@ -181,7 +181,7 @@ export function createWallPictures({ layer }) {
       Object.assign(win.style, { left: `${entry.win.l * 100}%`, top: `${entry.win.t * 100}%`, width: `${entry.win.ww * 100}%`, height: `${entry.win.wh * 100}%` });
       win.width = Math.max(2, Math.round(BASE * entry.win.ww));
       win.height = Math.max(2, Math.round(((item.h * BASE) / item.w) * entry.win.wh));
-      const torn = item.mount === 'paper' ? item.edge ?? 1 : item.mount === 'plain' ? item.edge : 0;
+      const torn = tornEdgeOf(item);
       if (torn) { // its torn edge, cut each frame
         const edge = new Image();
         edge.onload = () => { entry.edge = edge; };

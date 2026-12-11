@@ -9,6 +9,14 @@ export function variantOf(stored, v) {
   return stored.variants?.[v - 1] ?? null;
 }
 
+// The brushes (the main page's palette dots, the composer's row icons): the rows that are neither the initial state
+// nor left out of the pool, in the composer's order, at most `max` of them. Rows past that stay unused.
+export function brushesOf(rows, initial, skip, max = 4) {
+  const out = [], skipped = new Set(skip);
+  for (let v = 0; v < rows && out.length < max; v++) if (v !== initial && !skipped.has(v)) out.push(v);
+  return out;
+}
+
 // the variants that hold something (pictures, or a background): the only ones the main page shows. The composer
 // keeps a row for every wall, so a wall may have empty ones; shown, those would leave the wall bare.
 export const filledOf = stored => (stored ? [stored, ...(stored.variants ?? [])].flatMap((v, i) => (v?.items?.length || v?.background ? [i] : [])) : []);

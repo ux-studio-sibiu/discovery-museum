@@ -138,8 +138,15 @@ export const PANEL_HTML = `
     <div class="row bg-scale-row bg-option" hidden><label>scale</label><input type="range" id="bgScale" min="0.05" max="2" step="0.01" value="1" title="The background's size: 1 covers the wall, smaller repeats it as tiles, larger zooms in. Drag the photo on the wall to move it, double-click it to put it back in the middle"><output>1.00</output></div>
     <div class="row bg-option" hidden><label>rotation</label><input type="range" id="bgRot" min="-180" max="180" step="1" value="0" title="The background turned round the wall's middle, in degrees"><output>0</output></div>
     <div class="row bg-option" hidden><label for="bgMirror">mirror</label><input id="bgMirror" type="checkbox" title="Every other tile flipped, so the tiles meet seamlessly (shows once the photo repeats: scale below 1, or moved)"></div>
-    <div class="row bg-option" hidden><label>tone</label><input type="range" id="bgTone" min="-1" max="1" step="0.01" value="0" title="Darken (left) or lighten (right) the background photo; 0 as it is"><output>0.00</output></div>
-    <div class="row bg-option" hidden><label>saturation</label><input type="range" id="bgSaturation" min="0" max="2" step="0.01" value="1" title="The background photo's colour: 0 grey, 1 as it is, 2 twice as strong"><output>1.00</output></div>
+        <!-- the background photo's colour: the same drop-down and four adjustments as a picture's (0: as it is) -->
+    <div class="row adjust-row bg-option" hidden><label>colour</label><button type="button" id="bgAdjustPick" class="uploadbtn adjust-pick" popovertarget="bgAdjustPop" title="Adjust colour"><span class="adjust-swatch"></span>Adjust</button></div>
+    <div id="bgAdjustPop" class="drop-pop adjust-pop" popover>
+      <div class="row"><label>brightness</label><input type="range" id="bgBrightness" min="-0.5" max="0.5" step="0.01" value="0" title="Lighter or darker"><output>0.00</output></div>
+      <div class="row"><label>contrast</label><input type="range" id="bgContrast" min="-0.5" max="0.5" step="0.01" value="0" title="More or less contrast"><output>0.00</output></div>
+      <div class="row"><label>saturation</label><input type="range" id="bgSaturation" min="-1" max="1" step="0.01" value="0" title="Stronger or greyer colour"><output>0.00</output></div>
+      <div class="row"><label>hue</label><input type="range" id="bgHue" min="-180" max="180" step="1" value="0" title="Shift the colours"><output>0</output></div>
+      <div class="btnrow"><button type="button" id="bgAdjustReset" class="uploadbtn" title="Back to as it is">Reset</button></div>
+    </div>
     <div class="row bg-option" hidden><label>opacity</label><input type="range" id="bgOpacity" min="0" max="1" step="0.01" value="1" title="How solid the background is: 1 covers the wall, lower lets the wall show through"><output>1.00</output></div>
     <!-- the zone's own edges, as on the main page's zone settings (saved with the zone): what paint can reach -->
     <div class="row"><label>padding</label><input type="range" id="wallPad" min="0" max="0.1" step="0.002" value="0" title="How far in from the zone's outline the paint stops, with a hard edge (a share of the photo's height); the soft edge starts from there"><output>0.000</output></div>

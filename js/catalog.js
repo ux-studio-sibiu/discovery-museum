@@ -6,6 +6,8 @@ import { isTextSrc, textImage } from './text-item.js';
 // the rooms painted in, rooms/01.jpg to 10.jpg in order (the photos left out are in rooms/not used/)
 export const ROOMS = Array.from({ length: 10 }, (_, i) => String(i + 1).padStart(2, '0'))
   .map(name => ({ name, src: `rooms/${name}.jpg` }));
+// the room `dir` steps on from room number i (its index in ROOMS), round the list; an unknown room counts as the first
+export const roomAfter = (i, dir) => (Math.max(0, i) + dir + ROOMS.length) % ROOMS.length;
 // the built-in lists of the art folder, its painters' folders and its wall textures: used only when the folder itself
 // can't be read (listFolder)
 export const ART = ['art.jpeg', 'gallery-wall.png'];
@@ -13,6 +15,8 @@ export const ART_FOLDERS = {
   'art/van-gogh': ['van_gogh_adv.gif', 'vg1.jpg'],
   'art/hundertwasser': ["218.webp","End-of-the-Waters.jpg","h.jpeg","h2.jpeg","images (1).jpeg","images.jpeg","The-30-Days-Fax-Painting.jpg","untitled-1952.jpg"],
   'art/brutalist': ["b.jpg","b1.avif","b1.jpg","b2.jpg","b3.jpg","b4.jpeg","b5.jpeg","b5.jpg","b6.jpg"],
+  'art/kids': ["1.jpg","2.jpg","3.jpg","4.jpg","5.jpg","6.jpg","7.jpg"],
+  'art/random': ["2.jpg"],
   'art/kandinsky': ["1925.jpg","84.jpg","Munich-Schwabing.jpg","Wassily-Kandinsky.jpg","cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDI2LTA1L3BkMTQwLTExLWpqLXJtMzE1Ni1tcDFkbHJuMC5qcGc.jpg","images (1).jpeg","images.jpeg","img_1595.webp","k2.jpg","kan.jpg","kandi-crop.webp","s-l1200.jpg","s58.jpg"],
 };
 export const WALL_TEXTURES = ["360_F_127918575_dtXyKURRY5Ik8wZ6iKFo70WQHL7sfPJ8.jpg","360_F_47318993_OocX1bMGM5neV5KB6NvumwpQvbl6tcF7.jpg","695.jpg","9032.jpg","building-facade-with-repetitive-pattern-windows_23-2151966502.avif","e06f672346fb4b4976c20c9e76ddcf8f.jpg","graffiti.webp","images (2).jpeg","images (3).jpeg","istockphoto-1355531876-612x612.jpg","osb-60899ec6904aa-1200.jpg","res_a9de1a3a4f9fbd0d429bf466baceb9f8.avif","rough-wood-wall.jpg","texture-lines.png","weathered-brick-wall-texture.jpg"];
@@ -62,27 +66,6 @@ export const ZONES_KEY = 'discovery-museum:zones';
 export const COMPOSITIONS_KEY = 'discovery-museum:compositions';
 export const PEOPLE_KEY = 'discovery-museum:people';
 
-// The rooms were numbered by their photos' names, with gaps (01-07, 09, 10, 12); since 2026-12-09 the photos run 01
-// to 10, so 09 is 08, 10 is 09 and 12 is 10. What this browser saved under the old names (zones, people, walls) is
-// moved to the new ones once, before anything reads it (every browser and every address keeps its own storage:
-// localhost and Live Server's 127.0.0.1:5500 each move theirs on their first load); a flag says it is done, so it never moves twice.
-// Since 2026-12-11 they are shown in another order, renumbered so the numbers still run 01 to 10: 09 is 02, 05 is 03,
-// 10 is 04, 02 is 05, 04 is 06, 06 is 07, 07 is 08, 08 is 09, 03 is 10 (01 stays). The same once-only move, after the
-// first (the people's eye levels, kept by room inside the people, move with them).
-const RENAMES = [['1-10', { 10: '09', 12: '10', '09': '08' }], ['order-2', { '09': '02', '05': '03', 10: '04', '02': '05', '04': '06', '06': '07', '07': '08', '08': '09', '03': '10' }]];
-const ROOMS_FLAG = 'discovery-museum:room-names';
-const renamed = (o, names) => Object.fromEntries(Object.entries(o).map(([room, value]) => [names[room] ?? room, room === 'eyeLevel' && value && typeof value === 'object' ? renamed(value, names) : value]));
-try {
-  const done = localStorage.getItem(ROOMS_FLAG);
-  for (const [flag, names] of RENAMES.slice(RENAMES.findIndex(([f]) => f === done) + 1)) {
-    for (const key of [ZONES_KEY, COMPOSITIONS_KEY, PEOPLE_KEY]) {
-      const saved = JSON.parse(localStorage.getItem(key) || 'null');
-      if (saved && typeof saved === 'object') localStorage.setItem(key, JSON.stringify(renamed(saved, names)));
-    }
-    localStorage.setItem(ROOMS_FLAG, flag);
-  }
-} catch {} // no storage (a private window): nothing saved to move
-
 export function loadImage(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -115,7 +98,7 @@ export async function storePicture(file) {
   return `idb:${id}`;
 }
 // an upload's file as it was put in, by its "idb:<id>" (null if it is not in this browser)
-export const uploadedFile = src => storedPicture(src.slice(4)).then(f => f ?? null, () => null);
+const uploadedFile = src => storedPicture(src.slice(4)).then(f => f ?? null, () => null);
 // The project's own copy of a picked file, by its name: the photo of that name in art/wall-textures/ or art/, as its
 // path there (src), or null. So a photo uploaded from the project is referred to by its path, as the shipped ones
 // are, and loads for anyone.
@@ -227,11 +210,11 @@ async function storedPicture(id) {
 
 // ---- videos: hung like pictures. Loaded as a <video>, muted (so it may play by itself), looping, playing from the
 // start; drawn like an image (its current frame). A path is a video by its extension, an upload by its file's type. ----
-export const VIDEO = /\.(mp4|webm|mov|m4v|ogv)(\?|$)/i;
+const VIDEO = /\.(mp4|webm|mov|m4v|ogv)(\?|$)/i;
 export const isVideo = m => typeof HTMLVideoElement !== 'undefined' && m instanceof HTMLVideoElement;
 // a loaded picture's or video's own size, px
 export const mediaSize = m => (isVideo(m) ? [m.videoWidth, m.videoHeight] : [m.naturalWidth || m.width, m.naturalHeight || m.height]);
-export function loadVideo(src) {
+function loadVideo(src) {
   return new Promise((resolve, reject) => {
     const v = document.createElement('video');
     v.crossOrigin = 'anonymous';

@@ -1,11 +1,10 @@
 import { shapeSrc } from './people.js';
 
-// The room's people as a list in the panel, in order: a row each with its silhouette and the share of the walls
-// painted that lets it in. A click picks it; dragging a row's thumbnail moves it up or down; the trash takes it out.
+// The room's people as a list in the panel, in order: a row each with its silhouette and when it comes in. A click picks it; dragging a row's thumbnail moves it up or down; the trash takes it out.
 // list: the panel's .people-list (its .people-add box kept as the last row); people: the room's people (people.js);
-// step(): the share of the walls between two people coming in; shuffleFrom: the share after which they come at
-// random; onPick(person or null): a row clicked; onSorted(): a drag let go, the order maybe new.
-export function createPeopleList({ list, people, step, shuffleFrom, onPick, onSorted }) {
+// every(): the seconds between two people coming or going; floor: how many come in first, in order (the rest come and
+// go at random); onPick(person or null): a row clicked. A drag reorders through people.move.
+export function createPeopleList({ list, people, every, floor, onPick }) {
   const add = list.querySelector('.people-add');
   let sorting = null; // a row being dragged: { at, id }
   let press = null; // a press on a thumbnail, not yet a drag: { i, id, y }
@@ -32,8 +31,7 @@ export function createPeopleList({ list, people, step, shuffleFrom, onPick, onSo
       thumb.append(img);
       const when = document.createElement('span');
       when.className = 'when';
-      const at = Math.round((i + 1) * step() * 100);
-      when.textContent = at <= shuffleFrom * 100 ? `at ${at}% painted` : `after ${shuffleFrom * 100}%: at random`;
+      when.textContent = i < floor ? `after ${+((i + 1) * every()).toFixed(1)}s` : 'at random';
       load.append(thumb, when);
       load.addEventListener('click', () => onPick(person === people.picked ? null : person));
       const trash = document.createElement('button');
@@ -80,7 +78,6 @@ export function createPeopleList({ list, people, step, shuffleFrom, onPick, onSo
     list.classList.remove('is-sorting');
     if (list.hasPointerCapture(e.pointerId)) list.releasePointerCapture(e.pointerId);
     render();
-    onSorted();
   };
   list.addEventListener('pointerup', endSort);
   list.addEventListener('pointercancel', endSort);

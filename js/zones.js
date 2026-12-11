@@ -20,6 +20,7 @@
    createZoneEditor({ svg, toPx, toUv, onChange, onMessage }) -> { zones, setZones, setEditing, zoneAt,
    select, remove, down, move, up, dblclick, contextmenu, key, render } */
 
+import { createUndo } from './helpers.js';
 import { squareToQuad, apply, cornersOf } from './homography.js';
 
 export const MAX = 5;
@@ -28,7 +29,7 @@ const EDGE_HIT = 7; // px: how near an edge counts as on it
 const SNAP = 11; // px: how near another corner pulls a point onto it
 const MERGE = 8; // px: neighbouring corners of a zone closer than this become one
 const HISTORY = 100; // undo steps kept
-export const DEFAULT_SOFT = 0.04; // a zone's soft edge: how far in from its outline the paint fades, as a share of the photo's height
+const DEFAULT_SOFT = 0.04; // a zone's soft edge: how far in from its outline the paint fades, as a share of the photo's height
 // a zone's id: stable through edits and undo (the page keeps each zone's paint by it), made fresh on each load
 const newId = () => Math.random().toString(36).slice(2, 10);
 
@@ -177,8 +178,7 @@ export function createZoneEditor({ svg, toPx, toUv, onChange = () => {}, onMessa
     ed.selected = -1;
     draft = null;
     drag = null;
-    history.past = []; // another room: its own history
-    history.future = [];
+    edits.reset(); // another room: its own history
     ed.render();
   };
   ed.setEditing = on => {
@@ -197,10 +197,8 @@ export function createZoneEditor({ svg, toPx, toUv, onChange = () => {}, onMessa
   // ---- every edit: begin() before it, commit() after. commit merges corners that ended up on top of each other and
   // keeps the zones as they were for undo (up to HISTORY steps; a room change starts a new history) ----
 
-  const history = { past: [], future: [] };
-  let pending = null; // the zones as they were when the edit began
-  const snapshot = () => JSON.stringify(ed.zones);
-  function begin() { pending = snapshot(); }
+  const edits = createUndo({ snapshot: () => JSON.stringify(ed.zones), restore, limit: HISTORY });
+  const begin = () => edits.begin(true); // the zones as they are now, whatever came before
 
   // neighbouring corners closer than MERGE px become one (a zone keeps three at least); `keep` is the corner being
   // dragged, which stays where it was put
@@ -220,13 +218,7 @@ export function createZoneEditor({ svg, toPx, toUv, onChange = () => {}, onMessa
 
   function commit(zone = -1, keep = -1) {
     if (zone >= 0) mergeClose(zone, keep);
-    const now = snapshot();
-    if (pending !== null && pending !== now) {
-      history.past.push(pending);
-      if (history.past.length > HISTORY) history.past.shift();
-      history.future = [];
-    }
-    pending = null;
+    edits.commit();
     ed.render();
     onChange('edit');
   }
@@ -248,21 +240,13 @@ export function createZoneEditor({ svg, toPx, toUv, onChange = () => {}, onMessa
       onChange('select');
       return true;
     }
-    if (!history.past.length) return false;
-    history.future.push(snapshot());
-    restore(history.past.pop());
-    return true;
+    return edits.undo();
   };
-  ed.redo = () => {
-    if (!history.future.length) return false;
-    history.past.push(snapshot());
-    restore(history.future.pop());
-    return true;
-  };
+  ed.redo = () => edits.redo();
   // soft edges: the picked zone's, or every zone's in the room when none is picked. Live while the slider moves
   // (onChange 'soft'), one undo step when it is let go (done)
   ed.setSoft = (value, done) => {
-    if (pending === null) begin();
+    edits.begin();
     for (const [i, z] of ed.zones.entries()) if (ed.selected < 0 || i === ed.selected) z.soft = value;
     if (done) commit(); else onChange('soft');
   };
@@ -271,14 +255,14 @@ export function createZoneEditor({ svg, toPx, toUv, onChange = () => {}, onMessa
   // padding: a hard edge set in from the outline (same units as the soft edge, which then starts from it). The
   // picked zone's, or every zone's when none is picked; live while it moves, one undo step once it rests.
   ed.setPad = (value, done) => {
-    if (pending === null) begin();
+    edits.begin();
     for (const [i, z] of ed.zones.entries()) if (ed.selected < 0 || i === ed.selected) z.pad = value;
     if (done) commit(); else onChange('soft');
   };
   ed.padOf = () => (ed.selected >= 0 ? ed.zones[ed.selected].pad ?? 0 : ed.zones[0]?.pad ?? 0);
 
-  ed.canUndo = () => !!draft || history.past.length > 0;
-  ed.canRedo = () => history.future.length > 0;
+  ed.canUndo = () => !!draft || edits.canUndo;
+  ed.canRedo = () => edits.canRedo;
 
   function close() {
     if (!draft || draft.length < 3) { onMessage('A zone needs three corners at least'); return; }

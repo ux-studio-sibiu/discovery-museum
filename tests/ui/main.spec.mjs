@@ -106,6 +106,21 @@ test('people: one added from the + box, then deleted', async ({ page }) => {
   await expect(rows).toHaveCount(before);
 });
 
+test('people come in on a clock, whatever is painted: one by one, then never fewer than two', async ({ page }) => {
+  await openMain(page);
+  await openTab(page, 'people');
+  await page.locator('#pane-people input[name="people-every"]').evaluate(r => { r.value = 1; r.dispatchEvent(new Event('input', { bubbles: true })); });
+  await openTab(page, 'brush');
+  await goToRoom(page, '03'); // five people: room for them to come and go
+  const shown = () => page.locator('.stage .people').first().locator(':scope > .is-shown').count();
+  expect(await shown()).toBeLessThan(2); // a new room starts empty: they come one interval apart, nothing painted
+  await expect.poll(shown, { timeout: 5000 }).toBe(2);
+  const counts = [];
+  for (let i = 0; i < 20; i++) { counts.push(await shown()); await page.waitForTimeout(300); }
+  expect(Math.min(...counts)).toBeGreaterThanOrEqual(2);
+  expect(Math.max(...counts)).toBeGreaterThan(2); // at two, the next one always comes
+});
+
 test('the panel keeps its values over a reload', async ({ page }) => {
   await openMain(page);
   const size = page.locator('#pane-brush input[name="size"]');

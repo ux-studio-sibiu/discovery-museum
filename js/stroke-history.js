@@ -1,7 +1,7 @@
 // Undo and redo for brush strokes (the main page). A step is one stroke, from press to release, with what it set off:
-// the pictures it filled in, the people it let in. For each zone the stroke painted, the step keeps the zone's
+// the pictures it filled in. For each zone the stroke painted, the step keeps the zone's
 // canvases (its paint layer, its base) as they were, cut to the part the stroke and its fills reached, and the page's
-// own state (readState: the ink, the people, the found pictures). Undo puts that back; what it replaces is kept for redo,
+// own state (readState: the found pictures). Undo puts that back; what it replaces is kept for redo,
 // read at that moment (fills still running are finished first, so the redo has them whole).
 //
 //   const history = createStrokeHistory({ limit, layersOf, setBase, settle, readState, writeState, onChange });

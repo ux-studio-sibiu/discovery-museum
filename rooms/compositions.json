@@ -549,9 +549,7 @@
           "background": {
             "src": "art/wall-textures/9032.jpg",
             "opacity": 0.37,
-            "scale": 0.41,
-            "x": 0,
-            "y": 0
+            "scale": 0.41
           },
           "name": "glass wall"
         },
@@ -832,7 +830,78 @@
         "opacity": 0.34,
         "scale": 0.35,
         "rot": 25
-      }
+      },
+      "variants": [
+        {
+          "items": [
+            {
+              "id": "fftl1ojk",
+              "src": "art/kids/8.jpg",
+              "x": 1.1684099016861738,
+              "y": 0.5,
+              "w": 0.7642430282365358,
+              "h": 0.5614149880742506,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.01375,
+                "color": "#ffffff"
+              },
+              "frameW": 0.0088,
+              "depth": 0,
+              "shadow": 0.35,
+              "edge": 0,
+              "mount": "paper",
+              "shadowDir": 186,
+              "brightness": -0.03
+            },
+            {
+              "id": "qlg5mb2l",
+              "src": "art/kids/5.jpg",
+              "x": 0.35592727886179665,
+              "y": 0.5,
+              "w": 0.4440270090191127,
+              "h": 0.6458398740084614,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.01375,
+                "color": "#ffffff"
+              },
+              "frameW": 0.0088,
+              "depth": 0,
+              "shadow": 0.35,
+              "edge": 0,
+              "mount": "paper",
+              "shadowDir": 186,
+              "brightness": -0.15
+            }
+          ],
+          "background": {
+            "src": "art/wall-textures/2.webp",
+            "scale": 0.46,
+            "opacity": 0.17,
+            "x": -0.2005,
+            "y": 1.0842
+          }
+        },
+        {
+          "items": [],
+          "background": {
+            "src": "art/wall-textures/1.webp",
+            "opacity": 0.62,
+            "saturation": 0.05,
+            "contrast": 0.31,
+            "brightness": 0.31
+          }
+        }
+      ]
     },
     "mt9ghh91": {
       "items": [
@@ -864,7 +933,54 @@
         "opacity": 0.44,
         "scale": 0.35,
         "rot": 25
-      }
+      },
+      "variants": [
+        {
+          "items": [
+            {
+              "id": "omks2mp6",
+              "src": "art/kids/6.jpg",
+              "x": 0.2309360671303172,
+              "y": 0.5000773735800101,
+              "w": 0.4052308766103514,
+              "h": 0.6013013003559787,
+              "rot": 0,
+              "frame": {
+                "w": 0,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.01,
+                "color": "#ffffff"
+              },
+              "frameW": 0.0088,
+              "depth": 0,
+              "shadow": 0.25,
+              "edge": 0,
+              "mount": "paper",
+              "shadowDir": 224,
+              "brightness": -0.17
+            }
+          ],
+          "background": {
+            "src": "art/wall-textures/2.webp",
+            "scale": 0.46,
+            "opacity": 0.11,
+            "x": -0.2005,
+            "y": 1.0842
+          }
+        },
+        {
+          "items": [],
+          "background": {
+            "src": "art/wall-textures/1.webp",
+            "opacity": 0.62,
+            "saturation": 0.05,
+            "contrast": 0.31,
+            "brightness": 0.31
+          }
+        }
+      ]
     }
   },
   "03": {
@@ -1010,8 +1126,8 @@
           "background": {
             "src": "art/wall-textures/k2.jpg",
             "opacity": 0.07,
-            "saturation": 0,
-            "scale": 0.77
+            "scale": 0.77,
+            "saturation": -1
           }
         },
         {
@@ -1170,8 +1286,8 @@
           "background": {
             "src": "art/wall-textures/k2.jpg",
             "opacity": 0.07,
-            "saturation": 0,
-            "scale": 0.6
+            "scale": 0.6,
+            "saturation": -1
           }
         },
         {
@@ -1298,12 +1414,7 @@
           },
           "depth": 0,
           "shadow": 0.2,
-          "edge": 4,
-          "crop": {
-            "zoom": 1,
-            "x": 0,
-            "y": 0
-          }
+          "edge": 4
         }
       ],
       "background": {
@@ -1376,27 +1487,19 @@
               },
               "depth": 0,
               "shadow": 0.2,
-              "edge": 4,
-              "crop": {
-                "zoom": 1,
-                "x": 0,
-                "y": 0
-              }
+              "edge": 4
             }
           ],
           "background": {
             "src": "art/wall-textures/straight-to-the-pointillism-art.avif",
-            "opacity": 0.08,
+            "opacity": 0.18,
             "scale": 1.72,
             "x": 0.623,
             "y": 0.378,
             "rot": -24,
-            "saturation": 0.46
+            "saturation": -0.54
           }
         }
-      ],
-      "skip": [
-        1
       ]
     },
     "birs1gfy": {
@@ -1543,16 +1646,13 @@
           ],
           "background": {
             "src": "art/wall-textures/vangogh.jpg",
-            "opacity": 0.08,
+            "opacity": 0.18,
             "scale": 1.68,
-            "x": -0.3412,
+            "x": -0.3386,
             "y": 0.6846,
-            "saturation": 0.68
+            "saturation": -0.32
           }
         }
-      ],
-      "skip": [
-        1
       ]
     },
     "c9o6q0v3": {
@@ -1569,16 +1669,13 @@
           "items": [],
           "background": {
             "src": "art/wall-textures/vg.jpg",
-            "saturation": 0.98,
             "opacity": 0.43,
             "x": 0.6656,
             "y": -0.0243,
-            "rot": -64
+            "rot": -64,
+            "saturation": -0.02
           }
         }
-      ],
-      "skip": [
-        1
       ]
     },
     "9f6ord21": {
@@ -1593,13 +1690,10 @@
           "items": [],
           "background": {
             "src": "art/wall-textures/vg.jpg",
-            "saturation": 0.98,
-            "opacity": 0.33
+            "opacity": 0.33,
+            "saturation": -0.02
           }
         }
-      ],
-      "skip": [
-        1
       ]
     }
   },
@@ -1696,8 +1790,7 @@
         "x": -0.0004,
         "y": 0.1677,
         "opacity": 0.3,
-        "saturation": 0.2,
-        "tone": 0
+        "saturation": -0.8
       },
       "name": "brutalist",
       "variants": [
@@ -1835,9 +1928,9 @@
         "x": -0.2629,
         "y": 0.1612,
         "opacity": 0.3,
-        "saturation": 0.2,
-        "tone": -0.27,
-        "mirror": true
+        "mirror": true,
+        "brightness": -0.27,
+        "saturation": -0.8
       },
       "name": "brutalist",
       "variants": [
@@ -1970,7 +2063,7 @@
         "src": "art/wall-textures/seamless.webp",
         "opacity": 0.18,
         "scale": 0.44,
-        "tone": 0.04
+        "brightness": 0.04
       },
       "variants": [
         {
@@ -2026,9 +2119,7 @@
             "src": "art/wall-textures/istockphoto-1355531876-612x612.jpg",
             "opacity": 0.39,
             "scale": 0.41,
-            "rot": 12,
-            "x": 0,
-            "y": 0
+            "rot": 12
           }
         }
       ],
@@ -2133,11 +2224,15 @@
               "shadow": 0.5,
               "flip": true
             }
-          ]
+          ],
+          "background": {
+            "src": "art/wall-textures/2.png",
+            "opacity": 0.47,
+            "x": -0.8087,
+            "y": -0.0034,
+            "rot": -58
+          }
         }
-      ],
-      "skip": [
-        1
       ]
     },
     "7gzkmoh3": {
@@ -2153,16 +2248,10 @@
         {
           "items": [],
           "background": {
-            "src": "art/wall-textures/360_F_47318993_OocX1bMGM5neV5KB6NvumwpQvbl6tcF7.jpg",
-            "scale": 0.5,
-            "mirror": true,
-            "x": 0.0206,
-            "y": 0.2271
+            "src": "art/wall-textures/2.png",
+            "opacity": 0.46
           }
         }
-      ],
-      "skip": [
-        1
       ]
     },
     "iuh2jrps": {
@@ -2176,65 +2265,12 @@
       },
       "variants": [
         {
-          "items": [
-            {
-              "id": "ipoqbde1",
-              "src": "art/hundertwasser/untitled-1952.jpg",
-              "x": 1.0625083598841472,
-              "y": 0.5,
-              "w": 0.5418643319938007,
-              "h": 0.8958823622297504,
-              "rot": 0,
-              "frame": {
-                "w": 0,
-                "color": "#1b1b1b"
-              },
-              "mat": {
-                "w": 0,
-                "color": "#ffffff"
-              },
-              "frameW": 0.0088,
-              "depth": 0,
-              "shadow": 0.35,
-              "mount": "paper",
-              "edge": 1,
-              "shadowDir": 227
-            },
-            {
-              "id": "x71bipga",
-              "src": "art/rothko.jpeg",
-              "x": 0.34935917006395895,
-              "y": 0.5,
-              "w": 0.6697548412682808,
-              "h": 0.6697548412682808,
-              "rot": 0,
-              "frame": {
-                "w": 0,
-                "color": "#1b1b1b"
-              },
-              "mat": {
-                "w": 0.022000000000000002,
-                "color": "#ffffff"
-              },
-              "frameW": 0.0088,
-              "depth": 0,
-              "shadow": 0.35,
-              "mount": "paper",
-              "edge": 1,
-              "shadowDir": 221
-            }
-          ],
+          "items": [],
           "background": {
-            "src": "art/wall-textures/360_F_47318993_OocX1bMGM5neV5KB6NvumwpQvbl6tcF7.jpg",
-            "scale": 0.5,
-            "mirror": true,
-            "x": 0.0206,
-            "y": 0.2271
+            "src": "art/wall-textures/2.png",
+            "opacity": 0.46
           }
         }
-      ],
-      "skip": [
-        1
       ]
     }
   },
@@ -2269,7 +2305,37 @@
         "opacity": 0.27,
         "scale": 0.48,
         "mirror": true
-      }
+      },
+      "variants": [
+        {
+          "items": [
+            {
+              "id": "k9ud2l3g",
+              "src": "art/kids/3.jpg",
+              "x": 0.23872803110276472,
+              "y": 0.46664335822629965,
+              "w": 0.3831729894662011,
+              "h": 0.5201166730353999,
+              "rot": 0,
+              "frame": {
+                "w": 0.0175,
+                "color": "#1b1b1b"
+              },
+              "mat": {
+                "w": 0.022000000000000002,
+                "color": "#f4f1ea"
+              },
+              "depth": 0,
+              "shadow": 0.2,
+              "shadowDir": 186
+            }
+          ],
+          "background": {
+            "src": "art/wall-textures/doodle.jpg",
+            "opacity": 0.43
+          }
+        }
+      ]
     },
     "12oyk1fa": {
       "items": [
@@ -2325,7 +2391,19 @@
         "opacity": 0.27,
         "scale": 0.48,
         "rot": 90
-      }
+      },
+      "variants": [
+        {
+          "items": [],
+          "background": {
+            "src": "art/wall-textures/doodle.jpg",
+            "scale": 0.59,
+            "x": -0.0615,
+            "y": 0.262,
+            "opacity": 0.43
+          }
+        }
+      ]
     },
     "iz173rre": {
       "items": [
@@ -2400,222 +2478,245 @@
         "src": "art/wall-textures/695.jpg",
         "opacity": 0.27,
         "scale": 0.48
-      }
+      },
+      "variants": [
+        {
+          "items": [],
+          "background": {
+            "src": "art/wall-textures/doodle.jpg",
+            "opacity": 0.42
+          }
+        }
+      ]
     }
   },
   "09": {
     "ysm8md3j": {
-      "items": [],
-      "variants": [
+      "items": [
         {
-          "items": [
-            {
-              "id": "lowut2lm",
-              "src": "art/kandinsky/s58.jpg",
-              "x": 0.5722417168668794,
-              "y": 0.5,
-              "w": 0.8489415295911885,
-              "h": 0.5621109447633266,
-              "rot": 0,
-              "frame": {
-                "w": 0,
-                "color": "#1b1b1b"
-              },
-              "mat": {
-                "w": 0,
-                "color": "#ffffff"
-              },
-              "depth": 0,
-              "shadow": 0.5,
-              "mount": "paper",
-              "frameW": 0.0088,
-              "edge": 2
-            }
-          ],
-          "background": {
-            "src": "art/raum/restaurant-via.webp",
-            "scale": 0.39,
-            "mirror": true,
-            "opacity": 0.13,
-            "x": 0.0021,
-            "y": 0
-          }
+          "id": "lowut2lm",
+          "src": "art/kandinsky/s58.jpg",
+          "x": 0.5722417168668794,
+          "y": 0.5,
+          "w": 0.8489415295911885,
+          "h": 0.5621109447633266,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0,
+            "color": "#ffffff"
+          },
+          "depth": 0,
+          "shadow": 0.5,
+          "mount": "paper",
+          "frameW": 0.0088,
+          "edge": 2
         }
       ],
-      "initial": 0
+      "background": {
+        "src": "art/raum/restaurant-via.webp",
+        "scale": 0.39,
+        "mirror": true,
+        "opacity": 0.13,
+        "x": 0.0021,
+        "y": 0
+      },
+      "variants": [
+        {
+          "items": [],
+          "background": {
+            "src": "art/wall-textures/3.jpg",
+            "mirror": true,
+            "scale": 1.55,
+            "x": -1.0231,
+            "y": -0.2859,
+            "opacity": 0.47
+          }
+        }
+      ]
     },
     "mjq3mr76": {
-      "items": [],
-      "variants": [
+      "items": [
         {
-          "items": [
-            {
-              "id": "wdw7pzv1",
-              "src": "art/raum/poarta-raum.webp",
-              "x": 0.6152810106455039,
-              "y": 0.5,
-              "w": 0.6288931415718535,
-              "h": 0.759950604157917,
-              "rot": 0,
-              "frame": {
-                "w": 0,
-                "color": "#1b1b1b"
-              },
-              "mat": {
-                "w": 0.00375,
-                "color": "#ffffff"
-              },
-              "depth": 0,
-              "shadow": 0.5,
-              "mount": "paper",
-              "frameW": 0.0088,
-              "edge": 2
-            },
-            {
-              "id": "0r6ozw0y",
-              "src": "art/raum/amfiteatru.webp",
-              "x": 1.5717466962755653,
-              "y": 0.45858018444201887,
-              "w": 0.6747296496747829,
-              "h": 0.5676491448917597,
-              "rot": 0,
-              "frame": {
-                "w": 0,
-                "color": "#1b1b1b"
-              },
-              "mat": {
-                "w": 0.00375,
-                "color": "#ffffff"
-              },
-              "depth": 0,
-              "shadow": 0.5,
-              "mount": "paper",
-              "frameW": 0.0088,
-              "edge": 2
-            },
-            {
-              "id": "yt15n0nh",
-              "src": "art/raum/cartierul-dealul-lomb.webp",
-              "x": 2.4888723130737125,
-              "y": 0.5829014752336666,
-              "w": 0.5848764358212984,
-              "h": 0.5135179019218542,
-              "rot": 0,
-              "frame": {
-                "w": 0,
-                "color": "#1b1b1b"
-              },
-              "mat": {
-                "w": 0.00375,
-                "color": "#ffffff"
-              },
-              "depth": 0,
-              "shadow": 0.5,
-              "mount": "paper",
-              "frameW": 0.0088,
-              "edge": 2
-            },
-            {
-              "id": "pw2s6pp4",
-              "src": "art/raum/banca-roaba.webp",
-              "x": 2.2286310283079196,
-              "y": 0.07834744075233824,
-              "w": 0.3074810709653064,
-              "h": 0.37481977978225545,
-              "rot": 0,
-              "frame": {
-                "w": 0,
-                "color": "#1b1b1b"
-              },
-              "mat": {
-                "w": 0.00375,
-                "color": "#ffffff"
-              },
-              "depth": 0,
-              "shadow": 0.5,
-              "mount": "paper",
-              "frameW": 0.0088,
-              "edge": 2
-            },
-            {
-              "id": "p5mq8vpv",
-              "src": "art/raum/gradina-raum.webp",
-              "x": 4.352916396377857,
-              "y": 0.45858018444201887,
-              "w": 0.761212666806613,
-              "h": 0.619910054854918,
-              "rot": 0,
-              "frame": {
-                "w": 0,
-                "color": "#1b1b1b"
-              },
-              "mat": {
-                "w": 0.00375,
-                "color": "#ffffff"
-              },
-              "depth": 0,
-              "shadow": 0.5,
-              "mount": "paper",
-              "frameW": 0.0088,
-              "edge": 2
-            },
-            {
-              "id": "znwdwmql",
-              "src": "art/raum/casa-plescan.webp",
-              "x": 2.692544792611166,
-              "y": 0.07834744075233824,
-              "w": 0.3841656960585836,
-              "h": 0.31610346112983717,
-              "rot": 0,
-              "frame": {
-                "w": 0,
-                "color": "#1b1b1b"
-              },
-              "mat": {
-                "w": 0.00375,
-                "color": "#ffffff"
-              },
-              "depth": 0,
-              "shadow": 0.5,
-              "mount": "paper",
-              "frameW": 0.0088,
-              "edge": 2
-            },
-            {
-              "id": "5g3bzgp8",
-              "src": "art/raum/casa-din-gradina.webp",
-              "x": 3.4333470909139994,
-              "y": 0.45858018444201887,
-              "w": 0.6289375034505232,
-              "h": 0.5063217381224067,
-              "rot": 0,
-              "frame": {
-                "w": 0,
-                "color": "#1b1b1b"
-              },
-              "mat": {
-                "w": 0.022000000000000002,
-                "color": "#ffffff"
-              },
-              "depth": 0,
-              "shadow": 0.5,
-              "mount": "paper",
-              "frameW": 0.0088,
-              "edge": 1
-            }
-          ],
-          "background": {
-            "src": "art/raum/restaurant-via.webp",
-            "scale": 0.16,
-            "mirror": true,
-            "opacity": 0.13,
-            "x": 0.0021,
-            "y": 0,
-            "rot": 90
-          }
+          "id": "wdw7pzv1",
+          "src": "art/raum/poarta-raum.webp",
+          "x": 0.6152810106455039,
+          "y": 0.5,
+          "w": 0.6288931415718535,
+          "h": 0.759950604157917,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0.00375,
+            "color": "#ffffff"
+          },
+          "depth": 0,
+          "shadow": 0.5,
+          "mount": "paper",
+          "frameW": 0.0088,
+          "edge": 2
+        },
+        {
+          "id": "0r6ozw0y",
+          "src": "art/raum/amfiteatru.webp",
+          "x": 1.5717466962755653,
+          "y": 0.45858018444201887,
+          "w": 0.6747296496747829,
+          "h": 0.5676491448917597,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0.00375,
+            "color": "#ffffff"
+          },
+          "depth": 0,
+          "shadow": 0.5,
+          "mount": "paper",
+          "frameW": 0.0088,
+          "edge": 2
+        },
+        {
+          "id": "yt15n0nh",
+          "src": "art/raum/cartierul-dealul-lomb.webp",
+          "x": 2.4888723130737125,
+          "y": 0.5829014752336666,
+          "w": 0.5848764358212984,
+          "h": 0.5135179019218542,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0.00375,
+            "color": "#ffffff"
+          },
+          "depth": 0,
+          "shadow": 0.5,
+          "mount": "paper",
+          "frameW": 0.0088,
+          "edge": 2
+        },
+        {
+          "id": "pw2s6pp4",
+          "src": "art/raum/banca-roaba.webp",
+          "x": 2.2286310283079196,
+          "y": 0.07834744075233824,
+          "w": 0.3074810709653064,
+          "h": 0.37481977978225545,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0.00375,
+            "color": "#ffffff"
+          },
+          "depth": 0,
+          "shadow": 0.5,
+          "mount": "paper",
+          "frameW": 0.0088,
+          "edge": 2
+        },
+        {
+          "id": "p5mq8vpv",
+          "src": "art/raum/gradina-raum.webp",
+          "x": 4.352916396377857,
+          "y": 0.45858018444201887,
+          "w": 0.761212666806613,
+          "h": 0.619910054854918,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0.00375,
+            "color": "#ffffff"
+          },
+          "depth": 0,
+          "shadow": 0.5,
+          "mount": "paper",
+          "frameW": 0.0088,
+          "edge": 2
+        },
+        {
+          "id": "znwdwmql",
+          "src": "art/raum/casa-plescan.webp",
+          "x": 2.692544792611166,
+          "y": 0.07834744075233824,
+          "w": 0.3841656960585836,
+          "h": 0.31610346112983717,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0.00375,
+            "color": "#ffffff"
+          },
+          "depth": 0,
+          "shadow": 0.5,
+          "mount": "paper",
+          "frameW": 0.0088,
+          "edge": 2
+        },
+        {
+          "id": "5g3bzgp8",
+          "src": "art/raum/casa-din-gradina.webp",
+          "x": 3.4333470909139994,
+          "y": 0.45858018444201887,
+          "w": 0.6289375034505232,
+          "h": 0.5063217381224067,
+          "rot": 0,
+          "frame": {
+            "w": 0,
+            "color": "#1b1b1b"
+          },
+          "mat": {
+            "w": 0.022000000000000002,
+            "color": "#ffffff"
+          },
+          "depth": 0,
+          "shadow": 0.5,
+          "mount": "paper",
+          "frameW": 0.0088,
+          "edge": 1
         }
       ],
-      "initial": 0
+      "background": {
+        "src": "art/raum/restaurant-via.webp",
+        "scale": 0.16,
+        "mirror": true,
+        "opacity": 0.13,
+        "x": 0.0021,
+        "y": 0,
+        "rot": 90
+      },
+      "variants": [
+        {
+          "items": [],
+          "background": {
+            "src": "art/wall-textures/3.jpg",
+            "mirror": true,
+            "scale": 0.53,
+            "x": -0.2069,
+            "y": -0.0166,
+            "opacity": 0.48
+          }
+        }
+      ]
     }
   }
 }

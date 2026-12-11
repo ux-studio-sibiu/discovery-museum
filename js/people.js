@@ -38,7 +38,7 @@ export function createPeople({ layer, toPx, toUv, onChange, onPick }) {
   let editing = false;
   let picked = null; // the person picked, while placing
   let drag = null;
-  let shown = new Set(); // the people let in while painting
+  let shown = new Set(); // the people in the room now (the page brings them in and out on its clock)
   const els = new Map(); // person -> element
 
   // css px per share of the photo's height
@@ -119,7 +119,6 @@ export function createPeople({ layer, toPx, toUv, onChange, onPick }) {
     changed();
   };
 
-  api.reveal = n => api.show(api.list.slice(0, Math.max(0, n)));
   // exactly these let in (any of them, in any order): the others fade out
   api.show = list => {
     const next = new Set(list);

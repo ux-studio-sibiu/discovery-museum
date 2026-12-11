@@ -21,10 +21,10 @@
 
 import { fineTune } from './shared/fine-tune.js';
 import { foldSections } from './shared/fold.js';
-import { round4, jsonText, createSay, keepForTab } from './helpers.js';
+import { round4, jsonText, createSay, keepForTab, createUndo } from './helpers.js';
 import { holdSpace, panDrag } from './shared/pan-view.js';
 import { variantOf, packVariants, brushesOf } from './variants.js';
-import { ROOMS, listArt, listWallTextures, ZONES_KEY, COMPOSITIONS_KEY, PEOPLE_KEY, loadImage, loadPicture, storePicture, loadMerged, storeRoom, mergedNow, isVideo, mediaSize, tidyUploads, projectPath } from './catalog.js';
+import { ROOMS, roomAfter, listArt, listWallTextures, ZONES_KEY, COMPOSITIONS_KEY, PEOPLE_KEY, loadImage, loadPicture, storePicture, loadMerged, storeRoom, mergedNow, isVideo, mediaSize, tidyUploads, projectPath } from './catalog.js';
 import { textSrc, textWindow, TEXT_COLOR, TEXT_SIZE } from './text-item.js';
 import { viewOf, straighten } from './plane-view.js';
 import { squareToQuad, apply } from './homography.js';
@@ -33,6 +33,7 @@ import { STAGE_HTML, PANEL_HTML } from './composer-markup.js';
 import { createRoomPreview } from './composer-preview.js';
 import { fitJpeg, downloadBlob } from './export-jpeg.js';
 import { createVariantList } from './variant-list.js';
+import { dropDown, makeDial } from './drop-down.js';
 import { drawPalette, DOTS } from './palette.js';
 
 // mountComposer({ host, panelBody, panel, room, zone, variant, onRoom, onShow }) -> { destroy, flush, stepRoom, copyText }
@@ -660,7 +661,7 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
   // (they are laid out by number), and so do the initial state and the pool boxes. The main page runs them in this order.
   function moveVariant(from, to) {
     if (from === to || from < 0 || to < 0 || from >= variantCount || to >= variantCount) return;
-    if (active) { clearTimeout(restTimer); commit(); active.comp = comp; active.history = history; }
+    if (active) { clearTimeout(restTimer); commit(); active.comp = comp; active.history = edits.steps; }
     const was = active;
     const move = n => (n === from ? to : from < to && n > from && n <= to ? n - 1 : from > to && n >= to && n < from ? n + 1 : n);
     for (const w of walls) w.variant = move(w.variant);
@@ -674,7 +675,7 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
   // a row taken away; the ones under it move up a number (one is always left)
   function removeVariant(v) {
     if (variantCount < 2) return;
-    if (active) { clearTimeout(restTimer); commit(); active.comp = comp; active.history = history; }
+    if (active) { clearTimeout(restTimer); commit(); active.comp = comp; active.history = edits.steps; }
     const zoneOf = active?.id;
     walls = walls.filter(w => w.variant !== v);
     for (const w of walls) if (w.variant > v) w.variant--;
@@ -690,19 +691,10 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
   }
   byId('addVariant').addEventListener('click', () => addVariant());
 
-  let history = { past: [], future: [] }; // the active wall's undo steps: each wall keeps its own
-  let pending = null;
-  const snapshot = () => JSON.stringify(comp);
-  function begin() { if (pending === null) pending = snapshot(); }
-  function commit() {
-    if (pending !== null && pending !== snapshot()) {
-      history.past.push(pending);
-      if (history.past.length > 100) history.past.shift();
-      history.future = [];
-    }
-    pending = null;
-    store();
-  }
+  // the active wall's undo steps (each wall keeps its own: activate() swaps them)
+  const edits = createUndo({ snapshot: () => JSON.stringify(comp), restore });
+  const begin = () => edits.begin();
+  function commit() { edits.commit(); store(); }
   function restore(state) {
     comp = JSON.parse(state);
     group = new Set([...group].filter(id => itemOf(id)));
@@ -713,8 +705,8 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     render();
     store();
   }
-  function undo() { if (history.past.length) { history.future.push(snapshot()); restore(history.past.pop()); } }
-  function redo() { if (history.future.length) { history.past.push(snapshot()); restore(history.future.pop()); } }
+  const undo = () => edits.undo();
+  const redo = () => edits.redo();
 
   // ---- adding pictures ----
   // where a new piece goes: the middle of the zone (its outline's box), each next one a little lower right
@@ -971,6 +963,7 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
   const cropAt = (start, total, shown) => (total - shown > 1e-6 ? Math.max(-1, Math.min(1, start / ((total - shown) / 2) - 1)) : 0);
   function setZoom(it, zoom) {
     it.crop = { ...(it.crop || {}), zoom: Math.max(1, Math.min(ZOOM_MAX, zoom)) };
+    if (it.crop.zoom === 1 && !it.crop.x && !it.crop.y) delete it.crop; // just covering, in the middle: as no crop
   }
 
   // the mount: passe-partout, paper (its margin then labelled so, and its torn edge offered) or plain (straight on the
@@ -1193,8 +1186,7 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
   }
   function stepRoom(dir) {
     flush();
-    const n = ROOMS.length, at = Math.max(0, ROOMS.findIndex(r => r.name === roomName));
-    onRoom(ROOMS[(at + dir + n) % n].name);
+    onRoom(ROOMS[roomAfter(ROOMS.findIndex(r => r.name === roomName), dir)].name);
   }
   for (const { input, key, digits = 3 } of zoneInputs) {
     input.addEventListener('input', () => {
@@ -1248,6 +1240,7 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
       input.value = back[key] ?? def;
       setOutput(input, Number(input.value).toFixed(digits));
     }
+    markBgAdjust();
   }
   // its options, shown while it has one: scale and rotation, for a photo (1 covers the wall, smaller repeats it as
   // tiles, larger zooms in; turned round the wall's middle, in degrees), and opacity (1 solid, lower lets the wall show through). Live; one undo step once a slider rests.
@@ -1255,10 +1248,11 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     { input: byId('bgScale'), key: 'scale', photoOnly: true },
     { input: byId('bgRot'), key: 'rot', photoOnly: true, def: 0, digits: 0 },
     { input: byId('bgMirror'), key: 'mirror', photoOnly: true, check: true },
-    // darker (below 0, towards black) or lighter (above 0, towards white), as far as the share says
-    { input: byId('bgTone'), key: 'tone', photoOnly: true, def: 0 },
-    // its colour: grey at 0, as it is at 1, twice as strong at 2
-    { input: byId('bgSaturation'), key: 'saturation', photoOnly: true },
+    // its colour, as a picture's (ADJUSTS): 0 as it is, and then left out of the record
+    { input: byId('bgBrightness'), key: 'brightness', photoOnly: true, def: 0, zero: true },
+    { input: byId('bgContrast'), key: 'contrast', photoOnly: true, def: 0, zero: true },
+    { input: byId('bgSaturation'), key: 'saturation', photoOnly: true, def: 0, zero: true },
+    { input: byId('bgHue'), key: 'hue', photoOnly: true, def: 0, digits: 0, zero: true },
     { input: byId('bgOpacity'), key: 'opacity' },
   ];
   // the colour: live while picked, one undo step once it rests; it replaces a photo
@@ -1271,7 +1265,13 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     restTimer = setTimeout(commit, 500);
   });
   bgColor.addEventListener('change', () => { clearTimeout(restTimer); commit(); });
-  for (const { input, key, check, digits = 2 } of bgOptions) {
+  const bgAdjustPick = byId('bgAdjustPick');
+  function markBgAdjust() { // the Adjust row shown for a photo, its swatch in colour while any is set
+    const pick = byId('bgAdjustPick');
+    pick.closest('.row').hidden = !comp?.background?.src;
+    pick.classList.toggle('has-adjust', ADJUSTS.some(k => comp?.background?.[k]));
+  }
+  for (const { input, key, check, zero, digits = 2 } of bgOptions) {
     if (check) {
       // a checkbox: one undo step a click; off, it leaves the record
       input.addEventListener('change', () => {
@@ -1286,8 +1286,10 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     input.addEventListener('input', () => {
       if (!comp?.background) return;
       begin();
-      comp.background[key] = parseFloat(input.value);
+      const v = parseFloat(input.value);
+      if (zero && !v) delete comp.background[key]; else comp.background[key] = v;
       setOutput(input, Number(input.value).toFixed(digits));
+      markBgAdjust();
       render();
       clearTimeout(restTimer);
       restTimer = setTimeout(commit, 500);
@@ -1312,26 +1314,17 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
     showBackground(); // the wall's own texture marked
   }
   buildTextures();
-  // Every drop-down (a popover: the textures, the pictures, the colour, the dials) under its button: its left edge on
-  // the button's (end: its right edge on the button's), above the button when there is no room below, then moved as
-  // far as it takes to stay in the window. In the top layer, so the panel's scroll can't clip it. Placed once it is
-  // open (closed, it has no size), then onOpen. The button is drawn pressed while it is open.
-  function dropDown(pop, button, { end = false, onOpen } = {}) {
-    pop.addEventListener('toggle', e => {
-      const open = e.newState === 'open';
-      button.classList.toggle('is-open', open);
-      button.setAttribute('aria-expanded', open);
-      if (!open) return;
-      const box = button.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
-      const left = end ? box.right - w : box.left;
-      const top = box.bottom + 4 + h > innerHeight - 8 ? box.top - 4 - h : box.bottom + 4;
-      pop.style.left = `${Math.max(8, Math.min(left, innerWidth - w - 8))}px`;
-      pop.style.top = `${Math.max(8, Math.min(top, innerHeight - h - 8))}px`;
-      onOpen?.();
-    });
-    pop.addEventListener('keydown', e => e.stopPropagation()); // its keys stay its own (Esc closes it), not the wall's
-  }
   dropDown(bgPop, bgPick);
+  // the background photo's colour drop-down; its Reset puts all four back to 0, one undo step
+  dropDown(byId('bgAdjustPop'), bgAdjustPick);
+  byId('bgAdjustReset').addEventListener('click', () => {
+    if (!comp?.background) return;
+    begin();
+    for (const k of ADJUSTS) delete comp.background[k];
+    commit();
+    showBackground();
+    render();
+  });
   dropDown(picPop, picThumb);
   // the colour adjustments' drop-down; its Reset puts all four back to 0 for the picked pictures, one undo step
   dropDown(byId('adjustPop'), adjustPick);
@@ -1470,10 +1463,11 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
       clearTimeout(restTimer);
       commit();
       active.comp = comp;
-      active.history = history;
+      active.history = edits.steps;
     }
     active = w;
-    ({ zone, view, comp, history, layout } = w);
+    ({ zone, view, comp, layout } = w);
+    edits.steps = w.history;
     zoneId = w.id;
     zoneNumber = w.number;
     pickOnly(null);
@@ -1902,47 +1896,13 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
   // ---- the shadow dial: the shadow row's cog drops it down. The knob's angle round the ring is where the shadow
   // falls (clockwise from up), its distance from the middle the shadow's strength. It sets the shadow slider and the
   // hidden direction one, so the picture, the panel and undo follow as if they were dragged. Shift snaps to 15
-  // degrees. A click outside or Esc closes it (a popover). ----
+  // degrees. A click outside or Esc closes it (a popover; drop-down.js makeDial). ----
   // The thickness dial (a canvas's): the same, its knob's angle where the sides show (depthDir), its distance the
   // thickness (the depth slider, 0 to its max). Double-click: auto, the sides following the photographer's place;
   // the knob then shows where that puts them.
-  const KNOB_INSET = 4; // the knob's reach stops this far inside the ring
   function setSlider(input, v) {
     input.value = v;
     input.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-  // one dial: its popover, its cog, how it reads (dir, degrees, or null; amount 0 to 1), sets and labels its values
-  function makeDial(pop, cog, { read, write, label, paint, commit }) {
-    const dial = pop.querySelector('.dial');
-    const show = () => {
-      const { dir, amount } = read();
-      const a = (dir * Math.PI) / 180, r = dial.clientWidth / 2 - KNOB_INSET;
-      const dx = Math.sin(a), dy = -Math.cos(a);
-      pop.querySelector('.dial-knob').style.transform = `translate(${dx * r * amount}px, ${dy * r * amount}px)`;
-      paint(pop, dx, dy, amount);
-      const [d, s] = label(dir, amount);
-      pop.querySelector('.dial-dir').textContent = d;
-      pop.querySelector('.dial-strength').textContent = s;
-    };
-    const to = e => {
-      const box = dial.getBoundingClientRect();
-      const x = e.clientX - (box.left + box.width / 2), y = e.clientY - (box.top + box.height / 2);
-      let dir = ((Math.atan2(x, -y) * 180) / Math.PI + 360) % 360;
-      if (e.shiftKey) dir = (Math.round(dir / 15) * 15) % 360;
-      write(Math.round(dir), Math.min(1, Math.hypot(x, y) / (box.width / 2 - KNOB_INSET)));
-      show();
-    };
-    dial.addEventListener('pointerdown', e => {
-      if (e.button !== 0) return;
-      dial.setPointerCapture(e.pointerId);
-      to(e);
-    });
-    dial.addEventListener('pointermove', e => { if (dial.hasPointerCapture(e.pointerId)) to(e); });
-    dial.addEventListener('pointerup', commit); // one undo step
-    // dropping down under the cog, its right edge on the cog's; the knob placed once it is open (before, the dial
-    // has no size to place it by)
-    dropDown(pop, cog, { end: true, onOpen: show });
-    return { dial, show };
   }
   const shadowDial = makeDial(byId('shadowPop'), byId('shadowDial'), {
     read: () => ({ dir: Number(control('shadow-dir').value), amount: Number(control('shadow').value) }),
@@ -2104,7 +2064,7 @@ export function mountComposer({ host, panelBody, panel: panelBox, room: roomAske
   addEventListener('storage', e => {
     if (e.key === ZONES_KEY) { followZones(e.newValue); return; }
     if (e.key === PEOPLE_KEY) { loadMerged('rooms/people.json', PEOPLE_KEY).then(all => { if (!signal.aborted) preview.setPeople(all); }); return; }
-    if (e.key !== COMPOSITIONS_KEY || pending !== null || !comp) return;
+    if (e.key !== COMPOSITIONS_KEY || edits.busy || !comp) return;
     try { compositions = JSON.parse(e.newValue) || {}; } catch { return; }
     for (const w of walls) {
       const theirs = variantOf(compositions[roomName]?.[w.id], w.variant);

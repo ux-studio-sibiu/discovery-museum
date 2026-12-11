@@ -22,7 +22,7 @@ Node's own test runner, nothing to install (Node 22 or later):
 - `data.test.mjs`: the shipped data holds together: rooms 01 to 10 each with a photo, every composition on a zone of
   its room that has a plane, every picture named a file in the project, the files laid out as the copy buttons
   write them, the moved uploads pointing at files that are there.
-- `storage.test.mjs`: what a browser saved, carried forward: the rooms' renaming (once), the moved uploads, stored
+- `storage.test.mjs`: what a browser saved, carried forward: the moved uploads, stored
   rooms over shipped ones. With a stand-in `localStorage` and `fetch`.
 
 ## UI tests: `npm run test:ui` (`npx playwright test`)

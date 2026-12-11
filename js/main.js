@@ -18,7 +18,7 @@ import { createZoneEditor, MAX as MAX_ZONES } from './zones.js';
 import { warpArt } from './warp.js';
 import { squareToQuad, apply } from './homography.js';
 import { createWallPictures } from './wall-pictures.js';
-import { ROOMS, ZONES_KEY, COMPOSITIONS_KEY, PEOPLE_KEY, loadImage, loadPicture, loadMerged, storeRoom, storedNow, mergedNow, isVideo, tidyUploads } from './catalog.js';
+import { ROOMS, roomAfter, ZONES_KEY, COMPOSITIONS_KEY, PEOPLE_KEY, loadImage, loadPicture, loadMerged, storeRoom, storedNow, mergedNow, isVideo, tidyUploads } from './catalog.js';
 import { createPeople, SHAPES, shapeSrc } from './people.js';
 import { viewOf } from './plane-view.js';
 import { variantOf, poolOf, initialOf, filledOf, brushesOf } from './variants.js';
@@ -58,7 +58,6 @@ const zoneMasks = new Map(); // id -> canvas: that zone alone, faded at its soft
 // A wall turned to another variant on the palette (pickVariant, turnVariant): the paint so far, and its pictures shown
 // from the start, are kept under (its base), and the next strokes paint the other variant over them, on a fresh layer.
 const zoneBases = new Map(); // id -> canvas: the zone's paint from its earlier variants, under the current one
-let ink = 0, reachPx = 0; // the paint added, and the walls' area it is counted over (addInk)
 const zoneVariant = new Map(); // id -> the variant the zone shows, once it has turned from the one it started with (startVariant)
 const zoneLayerNo = new Map(); // id -> how many times the zone has turned: its pictures are found anew on each layer,
                                // even when a variant comes round again
@@ -79,17 +78,11 @@ const strokes = createStrokeHistory({
   layersOf: id => (zones?.zones.some(z => z.id === id) ? { layer: canvasOf(zoneLayers, id), base: zoneBases.get(id) } : null),
   setBase: (id, on) => (on ? canvasOf(zoneBases, id) : (zoneBases.delete(id), null)),
   settle: id => { for (const job of [...fills]) if (!id || job.zone === id) job.finish(); },
-  readState: () => ({
-    ink, shuffling: shuffling && { ...shuffling },
-    shown: people.list.filter(p => people.isShown(p)),
-    revealed: wallPictures.revealedKeys(),
-  }), // the variants aren't in it: only the palette turns a wall, and that starts a fresh history
+  // the found pictures (the variants aren't in it: only the palette turns a wall, and that starts a fresh history; the
+  // people come and go on their own clock)
+  readState: () => ({ revealed: wallPictures.revealedKeys() }),
   writeState: s => {
-    ink = s.ink;
-    shuffling = s.shuffling && { ...s.shuffling };
     wallPictures.setReveals(s.revealed);
-    people.show(s.shown.filter(p => people.list.includes(p)));
-    idleInk = -1; // the paint went back or forward: measured again
     strokeParts = null;
     queueVideoMasks();
     queueRender();
@@ -113,8 +106,6 @@ function clearPaint() {
   resetTurns();
   wallPictures.resetReveals(); // nothing painted: nothing found
   revealVisible(); // but the ones shown from the start
-  people.reveal(0); // and nobody in yet
-  resetPeopleShuffle();
 }
 // drawing zones: each zone's soft edge in red, solid where no picture can show, fading as more of it can
 const softView = stage.querySelector('.soft-view');
@@ -349,15 +340,14 @@ function drawMasked(g, src, m) {
   layerTempCtx.drawImage(m, 0, 0);
   g.drawImage(layerTemp, 0, 0);
 }
-// withShown: the pictures shown from the start too (left out when measuring how much is painted)
-function composePaint(g, withShown = true) {
+function composePaint(g) {
   g.clearRect(0, 0, W, H);
   // each zone, faded by its own edge: its earlier variants' paint (its base), then its pictures shown from the start
   // (visibleLayer), then its strokes
   for (const z of zones?.zones ?? []) {
     const m = zoneMasks.get(z.id);
     if (!m) continue;
-    for (const src of [zoneBases.get(z.id), withShown && visibleLayer(z), zoneLayers.get(z.id)]) if (src) drawMasked(g, src, m);
+    for (const src of [zoneBases.get(z.id), visibleLayer(z), zoneLayers.get(z.id)]) if (src) drawMasked(g, src, m);
   }
 }
 
@@ -496,8 +486,6 @@ function keepPaint(room) {
   paintByRoom.set(room, {
     layers: blobs(zoneLayers), bases: blobs(zoneBases),
     variant: new Map(zoneVariant), layerNo: new Map(zoneLayerNo),
-    ink, shuffling: shuffling && { ...shuffling },
-    shown: people.list.filter(p => people.isShown(p)).map(p => p.id),
     revealed: wallPictures.revealedKeys(),
   });
 }
@@ -510,10 +498,6 @@ function restorePaint(room, token) {
   const ids = new Set(zones.zones.map(z => z.id)); // a zone deleted meanwhile is left out
   for (const [id, v] of kept.variant) if (ids.has(id)) zoneVariant.set(id, v);
   for (const [id, n] of kept.layerNo) if (ids.has(id)) zoneLayerNo.set(id, n);
-  ink = kept.ink;
-  shuffling = kept.shuffling && { ...kept.shuffling };
-  idleInk = -1;
-  people.show(people.list.filter(p => kept.shown.includes(p.id)));
   wallPictures.setReveals(kept.revealed);
   const draw = (pairs, map) => pairs.filter(([id]) => ids.has(id)).map(async ([id, blob]) => {
     const b = await blob;
@@ -550,9 +534,9 @@ async function setRoom(index) {
     zoneMasks.clear();
     zones.setZones(zonesByRoom[room.name]);
     keepZoneIds(room.name);
-    people.set(peopleByRoom[room.name]); // nobody in yet: the room starts unpainted
+    people.set(peopleByRoom[room.name]); // nobody in yet
     showEyeLevel();
-    resetPeopleShuffle();
+    startPeople(); // the first comes in one interval from now
     shownRoom = room.name;
     const paintBack = restorePaint(room.name, token); // as it was left, if it was painted before
     renderPeopleList();
@@ -597,14 +581,12 @@ function dab(x, y) {
   stampCtx.setTransform(1, 0, 0, 1, 0, 0);
   stampCtx.globalAlpha = 1;
 
-  let laid = false;
   strokeBoxes.forEach((b, i) => {
     if (left > b.x1 || top > b.y1 || left + s < b.x0 || top + s < b.y0) return; // nowhere near this zone
     const part = partFor(i);
     if (!part) return;
     fillDab(part, part.ctx, part.clip, s, left, top);
     strokes.grow(part.z.id, { x0: left, y0: top, x1: left + s, y1: top + s });
-    laid = true;
     // on a wall turned to another variant, each dab also thins the earlier layers under it (BASE_WIPE of its
     // strength): the new variant takes over quicker where it is painted, the old one fading there stroke by stroke
     if (part.base) {
@@ -616,7 +598,6 @@ function dab(x, y) {
       part.base.restore();
     }
   });
-  if (laid) addInk(s);
 }
 // The stamp filled with an artwork and laid on a layer, clipped. Filled with a fill of the whole square, the artwork
 // a pattern shifted under the dab, rather than a copied cut-out rectangle of it: a cut-out reaching past the
@@ -643,10 +624,6 @@ function scatterDab(x, y) {
 }
 
 let drawing = false;
-// while a stroke goes on, the people are looked at again every PEOPLE_EVERY ms (as at its end): the room fills up, or
-// shuffles, under the brush, not only once it is let go
-const PEOPLE_EVERY = 2000;
-let peopleTimer = 0;
 let last = null;
 let carry = 0; // distance travelled since the last stamp
 
@@ -764,8 +741,6 @@ stage.addEventListener('pointerdown', e => {
   stamp = stamps[Math.floor(Math.random() * stamps.length)];
   stage.setPointerCapture(e.pointerId);
   drawing = true;
-  clearInterval(peopleTimer);
-  peopleTimer = setInterval(() => { if (drawing) revealPeople(); }, PEOPLE_EVERY);
   last = toCanvas(e);
   carry = 0;
   strokes.begin();
@@ -821,7 +796,6 @@ const endStroke = e => {
   if (params['edit-zones']) zones.up();
   const painted = drawing;
   drawing = false;
-  clearInterval(peopleTimer);
   if (stage.hasPointerCapture(e.pointerId)) stage.releasePointerCapture(e.pointerId);
   if (params['edit-zones']) return;
   // a press that hardly moved and let go soon, on a revealed picture: open it
@@ -834,11 +808,10 @@ const endStroke = e => {
   }
   // on every wall the stroke crossed: a picture brushed in far enough shows
   if (painted && strokeParts) for (const part of strokeParts.values()) if (part) checkReveals(part);
-  if (painted) strokes.end(); // one undo step: the stroke and its fills (the people after it count too)
-  if (painted) revealPeople(); // the walls fuller: the next people in, in order
+  if (painted) strokes.end(); // one undo step: the stroke and its fills
 };
 // Ctrl+Q while painting: every wall of the room painted at once to FULL_PAINT with the variant it shows, as one
-// stroke would (one undo step; its pictures found, the people let in, an earlier variant under it thinned)
+// stroke would (one undo step; its pictures found, an earlier variant under it thinned)
 const FULL_PAINT = 0.75;
 function paintWhole() {
   if (!roomImage || drawing || !zones.zones.length) return;
@@ -868,11 +841,9 @@ function paintWhole() {
     laid = true;
   });
   if (!laid) { strokes.end(); return; }
-  ink += FULL_PAINT;
   for (const part of strokeParts.values()) if (part) checkReveals(part);
   strokes.end();
-  render(); // the paint measured as it now is, for the people
-  revealPeople();
+  render();
 }
 
 stage.addEventListener('pointerup', endStroke);
@@ -888,8 +859,7 @@ const roomNumbers = document.querySelectorAll('.room-number'); // the titlebar's
 panel.querySelector('input[name="room"]').max = ROOMS.length - 1;
 function stepRoom(dir) {
   const input = panel.querySelector('input[name="room"]');
-  const n = ROOMS.length, at = Math.max(0, parseInt(input.value, 10) || 0);
-  input.value = (at + dir + n) % n;
+  input.value = roomAfter(parseInt(input.value, 10) || 0, dir);
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
 document.getElementById('roomPrev').addEventListener('click', () => stepRoom(-1));
@@ -977,80 +947,34 @@ const people = createPeople({
   onPick: () => renderPeopleList(),
 });
 
-// ---- the room's people as a list, in order (people-list.js) ----
-// the panel's "people every" (people-step, % of the walls): the first comes in at that much painted, the second at
-// twice as much... up to SHUFFLE_FROM; then one in or out every that much more paint (revealPeople)
-const peopleStep = () => Math.max(0.01, (params['people-step'] ?? 20) / 100);
-const SHUFFLE_FROM = 0.4;
-const peopleRows = createPeopleList({
-  list: panel.querySelector('.people-list'), people, step: peopleStep, shuffleFrom: SHUFFLE_FROM,
-  onPick: person => { setMode('edit-people', true); people.pick(person); },
-  onSorted: () => revealPeople(), // the new order may let in someone else
-});
-function renderPeopleList() { peopleRows.render(); }
-
-// ---- how much of the walls is painted: the paint as shown (masked to the zones) over the
-// area paint can reach, both read small. Only what is in sight counts: the canvases are the window's size (walls the
-// photo's crop leaves off the screen are not in them), and the wall under the edit panel is left out, whatever the
-// screen. The people come in by it, in order. ----
-const COVER_W = 160;
-const coverCanvases = []; // the small reads, one per canvas read at once
-// The canvases (window-sized) read small, COVER_W wide, and count(i, alphas) called for each pixel in sight (not
-// under the panel, unless it is minimized away): alphas[k][i] is canvas k's alpha there.
-function readInSight(sources, count) {
-  const cw = COVER_W, ch = Math.max(1, Math.round((COVER_W * H) / W));
-  const alphas = sources.map((src, k) => {
-    const c = coverCanvases[k] ||= document.createElement('canvas');
-    c.width = cw; c.height = ch;
-    const g = c.getContext('2d', { willReadFrequently: true });
-    g.drawImage(src, 0, 0, cw, ch);
-    return g.getImageData(0, 0, cw, ch).data;
-  });
-  // the panel's box, in the small read's pixels
-  const r = panel.getBoundingClientRect();
-  const sx = cw / innerWidth, sy = ch / innerHeight;
-  const hidden = !document.body.classList.contains('panel-hidden') && r.width && r.height
-    ? [Math.floor(r.left * sx), Math.floor(r.top * sy), Math.ceil(r.right * sx), Math.ceil(r.bottom * sy)]
-    : null;
-  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
-    if (hidden && x >= hidden[0] && x < hidden[2] && y >= hidden[1] && y < hidden[3]) continue; // under the panel
-    count((y * cw + x) * 4 + 3, alphas);
-  }
+// ---- the room's people: they come and go on their own clock, whatever is painted. Every "people every" seconds
+// (people-every): on entering a room nobody is in; the first comes in after one interval, the second after two (in the
+// list's order); from then on one comes in or goes each interval, at random, never fewer than PEOPLE_FLOOR in. The
+// clock stands still while placing people, drawing zones or composing, and in a hidden tab. ----
+const PEOPLE_FLOOR = 2;
+const peopleEvery = () => Math.max(0.5, params['people-every'] ?? 3) * 1000;
+let peopleClock = 0;
+// the clock (re)started: anew on entering a room (fresh), or at a new pace with the people as they are
+function startPeople(fresh = true) {
+  clearTimeout(peopleClock);
+  if (fresh) lastShuffled = null;
+  peopleClock = setTimeout(peopleTick, peopleEvery());
 }
-function paintedShare() {
-  if (!W || !H || !zones?.zones.length) return 0;
-  composePaint(composeCtx, false); // what was painted: the pictures shown from the start don't count
-  let painted = 0, reach = 0;
-  readInSight([compose, zoneMask], (i, [paint, area]) => { painted += paint[i]; reach += area[i]; });
-  return reach ? Math.min(1, painted / reach) : 0;
-}
-// Up to SHUFFLE_FROM of the walls painted (or until all are in) they come in in order, one each peopleStep(). From
-// then on the room keeps changing: every peopleStep() more paint (the paint added, ink: painting over painted wall
-// counts too) one person comes in or goes, at random, more likely to come the fewer are in. With one or none in,
-// someone comes; with all or all but one in, someone goes.
-let shuffling = null; // { from: the ink when it began, steps: the changes made since }
-function resetPeopleShuffle() { shuffling = null; ink = 0; idleInk = -1; lastShuffled = null; }
-function revealPeople() {
-  const list = people.list;
-  if (!shuffling) {
-    const share = paintedShare();
-    const n = Math.floor(share / peopleStep() + 1e-6);
-    people.reveal(n);
-    if (list.length > 1 && (share >= SHUFFLE_FROM || n >= list.length)) shuffling = { from: ink, steps: 0 };
-    return;
-  }
-  const due = Math.floor((ink - shuffling.from) / peopleStep() + 1e-6);
-  if (due <= shuffling.steps) return;
-  const shown = list.filter(p => people.isShown(p));
-  for (; shuffling.steps < due; shuffling.steps++) shuffleOnce(list, shown);
+function peopleTick() {
+  peopleClock = setTimeout(peopleTick, peopleEvery());
+  if (document.hidden || params['edit-people'] || params['edit-zones'] || params.compose) return;
+  const list = people.list, shown = list.filter(p => people.isShown(p));
+  const next = shown.length < PEOPLE_FLOOR && list.find(p => !shown.includes(p)); // the beginning: in order
+  if (next) shown.push(next); else shuffleOnce(list, shown);
   people.show(shown);
 }
-// one person in or out of shown, at random (see above), never the one changed last time (the one who just came or
-// went, so nobody flickers in and out), unless there is nobody else to pick
+// one person in or out of shown, at random, more likely to come the fewer are in: with PEOPLE_FLOOR or fewer in,
+// someone comes; with all or all but one in, someone goes. Never the one changed last time (the one who just came or
+// went, so nobody flickers in and out), unless there is nobody else to pick.
 let lastShuffled = null;
 function shuffleOnce(list, shown) {
   const hidden = list.filter(p => !shown.includes(p));
-  const come = shown.length <= 1 ? true : hidden.length <= 1 ? false : Math.random() < hidden.length / list.length;
+  const come = shown.length <= PEOPLE_FLOOR ? true : hidden.length <= 1 ? false : Math.random() < hidden.length / list.length;
   const pool = come ? hidden : shown;
   if (!pool.length) return;
   const others = pool.filter(p => p !== lastShuffled);
@@ -1060,35 +984,12 @@ function shuffleOnce(list, shown) {
   lastShuffled = p;
 }
 
-// The room alive between strokes: once IDLE_FROM of its walls are painted, every IDLE_EVERY one person comes in or
-// goes, at random as above, while nobody is painting (and not while placing people, drawing zones or composing, nor
-// in a hidden tab). The painted share is measured again only when paint changed (ink, or an undo / redo / clear).
-const IDLE_FROM = 0.5, IDLE_EVERY = 3000;
-let idleShare = 0, idleInk = -1; // the share last measured, and the ink then (-1: measure again)
-setInterval(() => {
-  if (drawing || document.hidden || params['edit-people'] || params['edit-zones'] || params.compose) return;
-  const list = people.list;
-  if (list.length < 2) return;
-  if (ink !== idleInk) { idleShare = paintedShare(); idleInk = ink; }
-  if (idleShare < IDLE_FROM) return;
-  const shown = list.filter(p => people.isShown(p));
-  shuffleOnce(list, shown);
-  people.show(shown);
-}, IDLE_EVERY);
-
-// ---- the paint added (ink), a share of the walls' area: each dab laid on a wall adds the strip of wall it sweeps (its
-// size across, the spacing between dabs along: the dabs overlap) times its strength, about what a soft round stamp
-// lays, over the area paint can reach on screen (reachPx, measured when needed). Painting over painted wall counts too. ----
-function addInk(s) {
-  if (!reachPx) {
-    let n = 0;
-    readInSight([zoneMask], (i, [area]) => { if (area[i] >= 128) n++; });
-    const cw = COVER_W, ch = Math.max(1, Math.round((COVER_W * H) / W));
-    reachPx = Math.max(1, n * (W * H) / (cw * ch));
-  }
-  const along = Math.min(s, Math.max(1, params.spacing * params.size * dpr)); // as the stroke spaces its dabs
-  ink += (s * along * params.flow * 0.6) / reachPx;
-}
+// ---- the room's people as a list, in order (people-list.js) ----
+const peopleRows = createPeopleList({
+  list: panel.querySelector('.people-list'), people, every: () => peopleEvery() / 1000, floor: PEOPLE_FLOOR,
+  onPick: person => { setMode('edit-people', true); people.pick(person); },
+});
+function renderPeopleList() { peopleRows.render(); }
 
 function setPlacing(on) {
   stage.classList.toggle('is-placing', on);
@@ -1239,7 +1140,6 @@ function queueZoneMask() {
   requestAnimationFrame(() => { zoneMaskQueued = false; buildZoneMask(); });
 }
 function buildZoneMask() {
-  reachPx = 0; // the walls' area, measured again when next needed
   zoneMaskCtx.clearRect(0, 0, W, H);
   softViewCtx.clearRect(0, 0, W, H);
   const h = roomRect().h;
@@ -1981,7 +1881,7 @@ function onChange(e) {
     case 'compose': setComposing(params.compose); showModeTab(); break;
     case 'people-opacity': showPeopleOpacity(); break;
     case 'eye-level': showEyeLevel(); break;
-    case 'people-step': renderPeopleList(); break; // the list's "at X% painted" follows
+    case 'people-every': renderPeopleList(); startPeople(false); break; // the list's "after Xs" follows, the clock at the new pace
   }
 }
 panel.addEventListener('input', onChange);

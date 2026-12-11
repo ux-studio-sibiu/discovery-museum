@@ -18,6 +18,37 @@ export function createSay(badge) {
 // JSON as the shipped rooms/*.json are laid out: two spaces, each [x, y] pair on one line, a newline at the end
 export const jsonText = o => JSON.stringify(o, null, 2).replace(/\[\s+(-?[\d.e-]+),\s+(-?[\d.e-]+)\s+\]/g, '[$1, $2]') + '\n';
 
+// Undo / redo by snapshots: begin() before an edit (the state as it was, unless an edit is already under way; begin(true)
+// takes it again), commit() after it (a step kept only if something changed, up to `limit`; true if one was).
+// snapshot() -> the state as a string; restore(string) puts one back. steps ({ past, future }) can be swapped, for
+// an editor that keeps a history per thing edited; reset() starts a new one; busy: an edit under way.
+//   const edits = createUndo({ snapshot, restore });  edits.begin(); ...change...; edits.commit();  edits.undo()
+export function createUndo({ snapshot, restore, limit = 100 }) {
+  let steps = { past: [], future: [] }, pending = null;
+  const move = (from, to) => { if (!from.length) return false; to.push(snapshot()); restore(from.pop()); return true; };
+  return {
+    get steps() { return steps; },
+    set steps(s) { steps = s; },
+    get busy() { return pending !== null; },
+    get canUndo() { return steps.past.length > 0; },
+    get canRedo() { return steps.future.length > 0; },
+    begin(again = false) { if (again || pending === null) pending = snapshot(); },
+    commit() {
+      const changed = pending !== null && pending !== snapshot();
+      if (changed) {
+        steps.past.push(pending);
+        if (steps.past.length > limit) steps.past.shift();
+        steps.future = [];
+      }
+      pending = null;
+      return changed;
+    },
+    undo: () => move(steps.past, steps.future),
+    redo: () => move(steps.future, steps.past),
+    reset() { steps = { past: [], future: [] }; },
+  };
+}
+
 // A list's trashcan that deletes on the second click: the first arms that row (redraw shows it armed), the second,
 // within `ms`, does it; otherwise it disarms by itself.
 //   const arm = armTwice(redraw);  arm.armed -> the armed row, or -1;  arm.press(i, remove) on the trashcan's click

@@ -38,7 +38,7 @@ export function frameOf(zoneSquare) {
 
 // where the photographer stood, roughly, in wall units: the photo's centre seen through the plane. A frame's side
 // faces show on the side facing it (compose.js).
-export function footOf(q, iw, ih, a = aspectOf(q, iw, ih)) {
+function footOf(q, iw, ih, a = aspectOf(q, iw, ih)) {
   const [p] = toSquare(q, [[iw / 2, ih / 2]]);
   return p ? [p[0] * a, p[1]] : [0.5 * a, 0.5];
 }

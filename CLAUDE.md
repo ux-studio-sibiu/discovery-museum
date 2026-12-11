@@ -15,7 +15,7 @@ single-control tweaks get no tests, as the workspace's fast-iteration rule says.
 | logic | `node --test tests/logic.test.mjs tests/eye-level.test.mjs` | `variants.js`, `helpers.js`, the plane maths (`homography.js`, `plane-view.js`, `warp.js`), picture geometry in `compose.js`, `eye-level.js` |
 | storage | `node --test tests/storage.test.mjs` | saving and loading in `catalog.js` (`loadMerged`, `storeRoom`, `mergedNow`, `tidyUploads`), migrations |
 | ui-main | `npx playwright test tests/ui/main.spec.mjs --workers=2` | `main.js` flows (rooms, brush and undo, zones list, people list, panel persistence, copy JSON) and the `index.html` they click |
-| ui-compose | `npx playwright test tests/ui/compose.spec.mjs --workers=1` | `composer-app.js`, `composer-markup.js`, `composer-preview.js`, the compose tab's mounting, `composer.html` |
+| ui-compose | `npx playwright test tests/ui/compose.spec.mjs --workers=1` | `composer-app.js`, `composer-markup.js`, `composer-preview.js`, `drop-down.js`, the compose tab's mounting, `composer.html` |
 
 `npm test` and `npm run test:ui` still run everything; keep them for a refactor that moves code between files.
 

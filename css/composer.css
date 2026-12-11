@@ -183,16 +183,17 @@
   #bgRemove[hidden] { display: none; }
 }
 .bg-option[hidden] { display: none; }
-/* the picture's colour: a button dropping down brightness, contrast, saturation and hue, its swatch a colour wheel,
-   filled once any of them is set */
+/* the picture's (and the wall photo's) colour: a button dropping down brightness, contrast, saturation and hue. Its
+   swatch is the design system's adjust mark, black and white in ink: a ring half filled (as it is), filled whole once
+   any of the four is set; inverted with the button while it is open (currentColor) */
 .adjust-row {
   .adjust-pick { flex: 1 1 auto; justify-content: flex-start; gap: 8px; padding-left: 2px; margin: 0; }
   .adjust-pick.is-open { background: var(--ink); color: var(--bg); }
   .adjust-swatch {
-    flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1px solid currentColor;
-    background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); filter: grayscale(1) opacity(.5);
+    flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid currentColor; box-sizing: border-box;
+    background: linear-gradient(90deg, currentColor 50%, transparent 50%);
   }
-  .adjust-pick.has-adjust .adjust-swatch { filter: none; }
+  .adjust-pick.has-adjust .adjust-swatch { background: currentColor; }
 }
 .adjust-pop {
   width: 300px; padding: 8px;

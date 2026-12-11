@@ -5,7 +5,7 @@
    Its src is 'text:' and the text and colour, so everything that loads a picture by its src (thumbnails, the main
    page's found pictures) gets an image of it (catalog.js loadPicture: textImage). */
 
-export const TEXT_FONT = '600 {px}px "Helvetica Neue", Helvetica, Arial, sans-serif';
+const TEXT_FONT = '600 {px}px "Helvetica Neue", Helvetica, Arial, sans-serif';
 export const TEXT_COLOR = '#1b1b1b';
 export const TEXT_SIZE = 0.03; // wall units: a little under a picture's frame at hand height
 const LEADING = 1.25; // line height, in letter heights
@@ -13,7 +13,7 @@ const PAD = 0.5; // the room round the text in its window, in letter heights (ea
 
 export const isTextSrc = src => typeof src === 'string' && src.startsWith('text:');
 export const textSrc = (text, color) => 'text:' + encodeURIComponent(JSON.stringify({ t: text, c: color }));
-export function textOfSrc(src) {
+function textOfSrc(src) {
   try { const o = JSON.parse(decodeURIComponent(src.slice(5))); return { text: String(o.t ?? ''), color: o.c || TEXT_COLOR }; } catch { return { text: '', color: TEXT_COLOR }; }
 }
 const fontAt = px => TEXT_FONT.replace('{px}', px.toFixed(2));
@@ -21,7 +21,7 @@ const linesOf = text => String(text ?? '').split('\n');
 
 let measurer = null;
 // the text's own size at letter height `size` (any unit): its widest line and its lines' height, without the room
-export function textBox(text, size) {
+function textBox(text, size) {
   measurer ??= document.createElement('canvas').getContext('2d');
   const k = 100 / size; // measured at 100px, scaled back
   measurer.font = fontAt(100);
